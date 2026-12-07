@@ -16,7 +16,7 @@
 
 <body>
 
-    <h1>Selamat datang Baginda <?= esc($username) ?></h1>
+    <h1>Selamat datang <?= esc($username) ?></h1>
 
 
 

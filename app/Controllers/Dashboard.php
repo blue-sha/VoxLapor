@@ -9,10 +9,10 @@ class Dashboard extends BaseController
         helper('auth');
 
         if (in_groups('admin')) {
-            return redirect()->to('/admin');
+            return redirect()->to('admin');
         }
         if (in_groups('petugas')) {
-            return redirect()->to('/petugas');
+            return redirect()->to('petugas/Dashboard');
         }
 
         return view('Users/dashboard', [

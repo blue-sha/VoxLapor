@@ -73,7 +73,7 @@ class LaporanModel extends Model
         return $kepalaNomor . "-" . $urutan;
     }
 
-    public function getLaporanWithUsers($id = false){
+    public function getLaporanWithUsers($lap_id = false){
         $laporan = $this->select('laporan.*, 
         pel.username AS pelapor_username,
         pel.email AS pelapor_email,
@@ -85,18 +85,67 @@ class LaporanModel extends Model
 
         $laporan->join('users as pet', 'pet.id = laporan.petugas_id', 'left');
 
-        if ($id === false){
+        if ($lap_id === false){
             return $this->findAll();
         }
 
-        return $this->where("laporan.id", $id)->first();
+        return $this->where("laporan.id", $lap_id)->first();
     }
 
-    public function getLaporanByUser($id){
+    public function getLaporanByUser(int $user_id){
         $laporan = $this->select('laporan.*')
-            ->where('laporan.id', $id)
+            ->where('laporan.id', $user_id)
             ->findAll();
         
         return $laporan;
     }
+
+    public function updateStatusLaporan(int $lap_id, string $statusBaru, ?int $pet_id = null): bool
+    {
+        $allowedTransition = [
+            'menunggu' => ['diproses', 'ditolak'],
+            'diproses' => ['selesai', 'tindak lanjut'],
+            'tindak lanjut' => ['selesai', 'ditolak'],
+            'selesai' => [],
+            'ditolak' => [],
+        ];
+
+        $laporan = $this->find($lap_id);
+        if(! $laporan){
+            return false;
+        }
+
+        $sttusSekarang = $laporan['status'];
+
+        if($statusSekarang === $statusBaru){
+            return true;
+        }
+
+        $tujuanDiizinkan = $allowedTransition[$statusSekarang] ?? [];
+
+        if (! in_array($statusBaru, $tujuanDiizinkan, true)){
+            return false;
+        }
+
+        $dataUpdate = ['status' => $statusBaru];
+        if($pet_id !== null) {
+            $dataUpdate['petugas_id'] = $pet_id;
+        }
+
+        return (bool) $this->update($lap_id, $dataUpdate);
+
+        // $statusValid = ['menunggu', 'diproses', 'selesai', 'tindak lanjut', 'ditolak'];
+
+        // if(!in_array($statusBaru, $statusValid, true)){
+        //     return "Status baru tidak valid, mohon beri status yang valid dan terdaftar";
+        // }
+        // $this->update($lap_id, [
+        //     'status'    => $statusBaru,
+        //     'petugas_id' => $pet_id,
+        // ]);
+    }
+
+    // public function getStatistikBulanan($status = false){
+        
+    // }
 }

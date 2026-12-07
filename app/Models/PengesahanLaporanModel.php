@@ -12,7 +12,7 @@ class PengesahanLaporanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['laporan_id', 'pihak_role', 'pihak_label', 'nama', 'tanggal', 'tanda_tangan', 'user_id'];
+    protected $allowedFields    = ['laporan_id', 'pihak_role', 'pihak_label', 'nama', 'jabatan', 'tanggal', 'tanda_tangan', 'user_id'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

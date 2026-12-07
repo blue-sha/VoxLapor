@@ -34,6 +34,11 @@ class PengesahanLaporan extends Migration
                 'constraint'=> 100,
                 'null'      => false,
             ],
+            'jabatan' => [
+                'type'      => 'VARCHAR',
+                'constraint'=> 120,
+                'null'      => true,
+            ],
             'tanggal' => [
                 'type'      => 'DATE',
                 'null'      => true,
