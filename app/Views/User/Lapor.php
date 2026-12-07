@@ -13,7 +13,7 @@
         <p style="color:green"><?= esc(session()->getFlashdata('pesan')) ?></p>
     <?php endif ?>
     <h1>Pengaduan/Keluhan Sarana Prasarana</h1>
-    <form action="<?= base_url('lapor/simpan') ?>" method="post" enctype="multipart/form-data">
+    <form action="<?= base_url('user/lapor/simpan') ?>" method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <!-- // Identitas pelapod  -->
         <fieldset>

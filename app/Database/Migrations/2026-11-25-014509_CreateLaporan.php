@@ -100,6 +100,10 @@ class CreateLaporan extends Migration
                 'default'    => 'menunggu',
                 'null'       => false,
             ],
+            'alasan_ditolak' => [
+                'type'      => 'TEXT',
+                'null'      => true,
+            ],
             'petugas_id' => [
                 'type'       => 'INT',
                 'constraint' => 11,

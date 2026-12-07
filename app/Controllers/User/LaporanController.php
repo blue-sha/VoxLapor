@@ -1,13 +1,13 @@
 <?php
-namespace App\Controllers;
-
+namespace App\Controllers\User;
+use App\Controllers\BaseController;
 use App\Models\LaporanModel;
 
-class Lapor extends BaseController
+class LaporanController extends BaseController
 {
     public function index()
     {
-        return view('Lapor/Lapor');   // sesuai lokasi view form Anda
+        return view('User/Lapor');   // sesuai lokasi view form Anda
     }
 
     public function simpan()
@@ -51,6 +51,6 @@ class Lapor extends BaseController
             'user_id'           => $userId,
         ]);
 
-        return redirect()->to('/lapor')->with('pesan', 'Laporan berhasil dikirim.');
+        return redirect()->to('user/lapor')->with('pesan', 'Laporan berhasil dikirim.');
     }
 }

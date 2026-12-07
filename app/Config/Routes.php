@@ -23,6 +23,10 @@ $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
 $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->get('dashboard', 'Admin\Dashboard::index');
     $routes->resource('users', ['controller' => 'Admin\UserController']);
+    $routes->get('pengesahan', 'Admin\PengesahanController::index');
+    $routes->post('sahkan/(:num)', 'Admin\PengesahanController::sahkan/$1');
+    $routes->post('tambah-kepala-unit', 'Admin\PengesahanController::tambahKepalaUnit');
+    $routes->put('update-kepala-unit', 'Admin\PengesahanController::updateKepalaUnit');
     $routes->get('settings', 'Admin\SettingController::index');
 });
 
@@ -45,8 +49,7 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
 
 // EXPORT ROUTES
 $routes->group('ekspor', ['filter' => 'role:user, petugas, admin'], static function ($routes) {
-    $routes->get('/', 'Export\ExportController::index');
-    $routes->get('ekspor', 'Export\ExportController::exports');
+    $routes->get('ekspor', 'Export\ExportController::index');
     $routes->get('ekspor/(:num)', 'Export\ExportController::exportSingle/$1');
     $routes->get('ekspor/bulan/(:segment)', 'Export\ExportController::exportByMonth/$1');
     $routes->get('ekspor/minggu/(:segment)', 'Export\ExportController::exportByWeek/$1');

@@ -94,7 +94,7 @@ class LaporanModel extends Model
 
     public function getLaporanByUser(int $user_id){
         $laporan = $this->select('laporan.*')
-            ->where('laporan.id', $user_id)
+            ->where('laporan.user_id', $user_id)
             ->findAll();
         
         return $laporan;
@@ -115,7 +115,7 @@ class LaporanModel extends Model
             return false;
         }
 
-        $sttusSekarang = $laporan['status'];
+        $statusSekarang = $laporan['status'];
 
         if($statusSekarang === $statusBaru){
             return true;
