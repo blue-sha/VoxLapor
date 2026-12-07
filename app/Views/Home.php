@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxLapor</title>
+</head>
+<body>
+    <h1>Selamat Datang di VoxLapor</h1>
+    <a href="<?= url_to('login'); ?>">Login</a>
+</body>
+</html>

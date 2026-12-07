@@ -8,7 +8,7 @@ class Auth extends BaseAuth
 {
     public $requireActivation = 'false';
     public $activeResetter    = false;
-    public $landingRoute = 'Dashboard';
+    public $landingRoute = 'dashboard';
     public $validFields    = ['username'];
     public $personalFields = ['nama', 'email'];
 
