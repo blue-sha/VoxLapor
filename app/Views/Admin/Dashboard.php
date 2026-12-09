@@ -55,15 +55,13 @@
 
     <!-- USER MANAGEMENT -->
     <div>
-        <a href="<?= url_to('admin/users'); ?>">User Management</a>
+        <a href="<?= url_to('user_management'); ?>">User Management</a>
     </div>
 
     <!-- SYSTEM CONFIGURATION -->
     <div>
-        <a href="<?= url_to('admin/settings'); ?>">System Configuration</a>
+        <a href="<?= url_to('system_configuration'); ?>">System Configuration</a>
     </div>
-
-    
 </body>
 
 </html>
