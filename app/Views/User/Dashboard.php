@@ -26,12 +26,13 @@ helper('auth'); ?>
 
     <div class="menu-kanan">
         <a href="<?= base_url('user/lapor') ?>">Lapor</a>
-        <a href="<?= base_url('export') ?>">export</a>
-        <a href="<?= base_url('profil') ?>">Profil</a>
+        <a href="<?= base_url('ekspor/ekspor') ?>">export</a>
+        <a href="<?= base_url('avatar/profil') ?>">Profil</a>
+          <a href="<?= base_url('user/riwayat') ?>">Riwayat</a>
         <a href="<?= url_to('logout') ?>">Logout</a>
     </div>
 
-    <h2>Riwayat Laporan <?= esc(user()->username) ?></h2>
+    <h2>Selamat Datang Tuan <?= esc(user()->username) ?></h2>
     <hr>
     <?php if (session()->getFlashdata('pesan')): ?>
         <p style="color:green"><?= esc(session()->getFlashdata('pesan')) ?></p>
@@ -58,10 +59,11 @@ helper('auth'); ?>
                 <td><?= esc($l['gedung']) ?> - <?= esc($l['lantai']) ?> - <?= esc($l['ruangan']) ?> |
                     <?= esc($l['keluhan']) ?></td>
                 <td><?= esc($l['status']) ?></td>
-                <td ><a href="<?= base_url('detail/' . $l['id']) ?>">Detail</a></td>
+                
             </tr>
         <?php endforeach ?>
     </table>
+    <a href="riwayat"><button type="button">Selengkapnya</button></a>
 
 </body>
 

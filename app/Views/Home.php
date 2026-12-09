@@ -6,7 +6,9 @@
     <title>VoxLapor</title>
 </head>
 <body>
+    <center>
     <h1>Selamat Datang di VoxLapor</h1>
     <a href="<?= url_to('login'); ?>">Login</a>
+    </center>
 </body>
 </html>

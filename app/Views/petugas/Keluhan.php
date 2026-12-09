@@ -6,7 +6,7 @@
  */
 ?>
 <nav>
-    <a href="<?= base_url('petugas') ?>">Dashboard</a> |
+    <a href="<?= base_url('petugas/dashboard') ?>">Dashboard</a> |
     <a href="<?= base_url('petugas/keluhan') ?>">Keluhan</a>
 </nav>
 
@@ -40,9 +40,24 @@
         <td><?= esc($l['objek']) ?></td>
         <td><?= esc($l['prioritas']) ?></td>
         <td><?= esc($l['status']) ?></td>
-        <td><a href="<?= base_url('petugas/detail/' . $l['id']) ?>">Detail</a></td>
+       <td>
+    <a href="<?= base_url('petugas/detail/' . $l['id']) ?>">Detail</a>
+
+    <?php if ($l['status'] === 'menunggu'): ?>
+        <form action="<?= base_url('petugas/setujui/' . $l['id']) ?>" method="post" style="display:inline">
+            <?= csrf_field() ?>
+            <button type="submit">Approve</button>
+        </form>
+
+        <form action="<?= base_url('petugas/tolak/' . $l['id']) ?>" method="post" style="display:inline">
+            <?= csrf_field() ?>
+            <button type="submit">Reject</button>
+        </form>
+    <?php endif ?>
+    </td>
     </tr>
     <?php endforeach ?>
 </table>
-
-<?= $pager->links() ?>
+ <div>
+        <?= $pager->links('laporan', 'default_full') ?>
+    </div>

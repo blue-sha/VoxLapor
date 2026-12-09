@@ -139,6 +139,18 @@
                 <label for="foto">Lampiran Foto (opsional):</label>
                 <input type="file" name="foto" id="foto" accept="image/*">
             </fieldset>
+            <fieldset>
+<legend>Tanda Tangan</legend>
+                <table border="1">
+                    <tr>
+                        <th>Tanda Tangan Pelapor</th>
+                    </tr>
+                    <tr>
+                        <td><canvas id="ttd" width="300" height="120" style="border: none;"></canvas>
+                        <button type="button" onclick="hapus()">hapus</button>
+                        <button type="button" id="btnSavePng" class="btn btn-primary">Simpan</button></td>
+</tr>
+            </table>
         </fieldset>
         <pre><button type="submit">Kirim Laporan</button>    <a href="<?= base_url('/') ?>"><button type="button">Kembali</button></a></pre>
     </form>
@@ -173,6 +185,31 @@
 
             select.addEventListener('change', () => ToggleLainnya(index));
         })
+           var canvas = document.getElementById("ttd");
+        var ctx = canvas.getContext("2d");
+        var lagiGambar = false;
+
+        canvas.addEventListener("mousedown", function(e) {
+            lagiGambar = true;
+            ctx.beginPath();
+            ctx.moveTo(e.offsetX, e.offsetY);
+        });
+
+        canvas.addEventListener("mousemove", function(e) {
+            if (lagiGambar) {
+                ctx.lineTo(e.offsetX, e.offsetY);
+                ctx.stroke();
+            }
+        });
+
+        canvas.addEventListener("mouseup", function() {
+            lagiGambar = false;
+        });
+
+        function hapus() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
     </script>
 </body>
 

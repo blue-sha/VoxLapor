@@ -50,41 +50,12 @@
                     </td>
                     <td><input type="text" style="border: none;"></td>
                     <td><input type="Date" style="border: none;"></td>
-                    <td><canvas id="ttd" width="300" height="120" style="border: none;"></canvas>
-                        <button type="button" onclick="hapus()">hapus</button>
-                    </td>
 
                 </tr>
             </table>
         </fieldset>
         <button type="submit">Submit Balasan</button>
     </form>
-    <script>
-        var canvas = document.getElementById("ttd");
-        var ctx = canvas.getContext("2d");
-        var lagiGambar = false;
-
-        canvas.addEventListener("mousedown", function(e) {
-            lagiGambar = true;
-            ctx.beginPath();
-            ctx.moveTo(e.offsetX, e.offsetY);
-        });
-
-        canvas.addEventListener("mousemove", function(e) {
-            if (lagiGambar) {
-                ctx.lineTo(e.offsetX, e.offsetY);
-                ctx.stroke();
-            }
-        });
-
-        canvas.addEventListener("mouseup", function() {
-            lagiGambar = false;
-        });
-
-        function hapus() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-    </script>
 </body>
 
 </html>

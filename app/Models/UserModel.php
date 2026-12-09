@@ -26,7 +26,9 @@ class UserModel extends Model
         'force_pass_reset',
         'permissions',
         'deleted_at',
-        'full_name'
+        'full_name',
+        'foto',
+        'ttd'
     ];
 
     protected bool $allowEmptyInserts = false;

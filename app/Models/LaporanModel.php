@@ -14,7 +14,7 @@ class LaporanModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = ['nomor_laporan', 'nama_pelapor', 'no_identitas','jabatan','unit_program','kontak',
         'gedung','lantai','ruangan','objek','keluhan','tanggal_ditemukan',
-        'dampak','prioritas','foto','status','petugas_id', 'user_id',
+        'dampak','prioritas','foto','status','petugas_id', 'user_id', 
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -95,7 +95,7 @@ class LaporanModel extends Model
     public function getLaporanByUser(int $user_id){
         $laporan = $this->select('laporan.*')
             ->where('laporan.user_id', $user_id)
-            ->findAll();
+            ->findAll(5);
         
         return $laporan;
     }
