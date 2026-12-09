@@ -1,9 +1,10 @@
 <?php
-namespace App\Controllers;
+namespace App\Controllers\Petugas;
 
 use App\Models\LaporanModel;
+use App\Controllers\BaseController;
 
-class Petugas extends BaseController
+class PetugasController extends BaseController
 {
     public function dashboard()
     {

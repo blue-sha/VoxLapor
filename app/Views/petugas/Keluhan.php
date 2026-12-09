@@ -6,7 +6,7 @@
  */
 ?>
 <nav>
-    <a href="<?= base_url('petugas') ?>">Dashboard</a> |
+    <a href="<?= base_url('petugas/dashboard') ?>">Dashboard</a> |
     <a href="<?= base_url('petugas/keluhan') ?>">Keluhan</a>
 </nav>
 

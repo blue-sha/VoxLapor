@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use CodeIgniter\Model;
+use InvalidArgumentException;
+use RuntimeException;
 
 class LaporanModel extends Model
 {
@@ -14,7 +16,7 @@ class LaporanModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = ['nomor_laporan', 'nama_pelapor', 'no_identitas','jabatan','unit_program','kontak',
         'gedung','lantai','ruangan','objek','keluhan','tanggal_ditemukan',
-        'dampak','prioritas','foto','status','petugas_id', 'user_id',
+        'dampak','prioritas','foto','status','alasan_ditolak', 'petugas_id', 'user_id',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -47,7 +49,7 @@ class LaporanModel extends Model
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
 
-    public function generateNomorLaporan(){
+    public function generateNomorLaporan(): string{
         $prefix = "LAP";
         $tahunBulan = date('Ym');
         $kepalaNomor = $prefix . "-" . $tahunBulan;
@@ -73,32 +75,105 @@ class LaporanModel extends Model
         return $kepalaNomor . "-" . $urutan;
     }
 
-    public function getLaporanWithUsers($lap_id = false){
-        $laporan = $this->select('laporan.*, 
-        pel.username AS pelapor_username,
-        pel.email AS pelapor_email,
-        pet.username AS petugas_username,
-        pet.email AS petugas_email,
-        pet.full_name AS petugas_full_name');
+    public function getLaporanByAny(array $filters = []): array
+    {
+        $builder = $this->select([
+            'laporan.id',
+            'laporan.nomor_laporan',
+            'laporan.nama_pelapor',
+            'laporan.no_identitas',
+            'laporan.jabatan',
+            'laporan.unit_program',
+            'laporan.kontak',
+            'laporan.gedung',
+            'laporan.lantai',
+            'laporan.ruangan',
+            'laporan.objek',
+            'laporan.keluhan',
+            'laporan.tanggal_ditemukan',
+            'laporan.dampak',
+            'laporan.prioritas',
+            'laporan.foto',
+            'laporan.status',
+            'laporan.created_at',
+            'pelapor.username AS pelapor_username',
+            'pelapor.email AS pelapor_email',
+            'petugas.username AS petugas_username',
+            'petugas.full_name AS petugas_nama_lengkap',
+            'petugas.email AS petugas_email',
+        ])
+        ->join('users AS pelapor', 'pelapor.id = laporan.user_id', 'left')
+        ->join('users AS petugas', 'petugas.id = laporan.petugas_id', 'left');
 
-        $laporan->join('users as pel', 'pel.id = laporan.user_id', 'left');
-
-        $laporan->join('users as pet', 'pet.id = laporan.petugas_id', 'left');
-
-        if ($lap_id === false){
-            return $this->findAll();
+        if (! empty($filters['laporan_id'])) {
+            $builder->where('laporan.id', (int) $filters['laporan_id']);
+        }
+        if (! empty($filters['user_id'])) {
+            $builder->where('laporan.user_id', (int) $filters['user_id']);
+        }
+        if(! empty($filters['status'])) {
+            $builder->where('laporan.status', (int) $filters['status']);
         }
 
-        return $this->where("laporan.id", $lap_id)->first();
-    }
+        $builder->orderBy('created_at', 'DESC');
 
-    public function getLaporanByUser(int $user_id){
-        $laporan = $this->select('laporan.*')
-            ->where('laporan.user_id', $user_id)
-            ->findAll();
-        
-        return $laporan;
+        return $builder->findAll();
     }
+    
+    // public function getLaporanWithUsers(?int $lap_id = null): array{
+    //     $laporan = $this->select('laporan.*, 
+    //     pel.username AS pelapor_username,
+    //     pel.email AS pelapor_email,
+    //     pet.username AS petugas_username,
+    //     pet.email AS petugas_email,
+    //     pet.full_name AS petugas_full_name');
+
+    //     $laporan->join('users as pel', 'pel.id = laporan.user_id', 'left');
+
+    //     $laporan->join('users as pet', 'pet.id = laporan.petugas_id', 'left');
+
+    //     if ($lap_id === false){
+    //         return $this->findAll();
+    //     }
+
+    //     return $this->where("laporan.id", $lap_id)->first();
+    // }
+
+    // public function getLaporanByUser(int $user_id, ?string $status): array
+    // {
+    //     if ($user_id <= 0){
+    //         throw new InvalidArgumentException('ID pengguna harus berupa bilangan asli dan bulat.');
+    //     }
+
+    //     $builder = $this->select([
+    //         'laporan.nomor_laporan',
+    //         'laporan.nama_pelapor',
+    //         'laporan.no_identitas',
+    //         'laporan.jabatan',
+    //         'laporan.unit_program',
+    //         'laporan.kontak',
+    //         'laporan.gedung',
+    //         'laporan.lantai',
+    //         'laporan.ruangan',
+    //         'laporan.objek',
+    //         'laporan.keluhan',
+    //         'laporan.tanggal_ditemukan',
+    //         'laporan.dampak',
+    //         'laporan.prioritas',
+    //         'laporan.foto',
+    //         'laporan.status',
+    //         'laporan_created_at',
+    //     ])
+    //     ->
+
+
+
+    //     // $laporan = $this->select('laporan.*')
+    //     //     ->where('laporan.user_id', $user_id)
+    //     //     ->findAll();
+        
+    //     // return $laporan;
+    // }
 
     public function updateStatusLaporan(int $lap_id, string $statusBaru, ?int $pet_id = null): bool
     {

@@ -20,3 +20,8 @@
         
     </tr>
 </table>
+
+<div class="display: none;">
+    <p>Alasan ditolak:</p>
+    <textarea name="" id=""></textarea>
+</div>
