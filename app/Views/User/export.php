@@ -39,7 +39,7 @@
 						<a class="nav-link" href="<?= base_url('user/riwayat') ?>">Riwayat</a>
 					</li>
 					<li class="nav-item">
-						<a class="nav-link" href="<?= base_url('user/profil') ?>">Profil</a>
+						<a class="nav-link" href="<?= base_url('avatar/profil') ?>">Profil</a>
 					</li>
 				</ul>
 

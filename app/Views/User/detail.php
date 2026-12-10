@@ -1,5 +1,5 @@
 <?php /** @var array $laporan */ ?>
-<a href="<?= base_url('user/riwayat') ?>"><button type="button">Kembali</button></a>
+<a href="<?= base_url('riwayat') ?>"><button type="button">Kembali</button></a>
 <h2>Detail Laporan</h2>
 
 <p><b>Tanggal:</b> <?= esc($laporan['created_at']) ?></p>
@@ -12,12 +12,6 @@
 <?php if ($laporan['foto']): ?>
     <img src="<?= base_url('uploads/laporan/' . $laporan['foto']) ?>" width="300">
 <?php endif ?>
- <?php if (!empty($row['ttd'])): ?>
-    <img src="<?= base_url('uploads/canvas/' . esc($row['ttd'])) ?>"
-         alt="Tanda Tangan">
-<?php else: ?>
-    <span class="text-muted">Belum ada TTD</span>
-<?php endif; ?>
 
 <hr>
 <p><b>Status:</b> <?= esc($laporan['status']) ?></p>

@@ -14,6 +14,7 @@ use CodeIgniter\Router\RouteCollection;
 
 // PUBLIC ROUTES
 $routes->get('/', 'PublicController::index');
+$routes->get('beranda', 'PublicController::beranda');
 $routes->get('login', 'PublicController::login');
 $routes->get('register', 'PublicController::register');
 
@@ -49,7 +50,6 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
     $routes->post('lapor/simpan', 'User\LaporanController::simpan');
     $routes->get('detail/(:num)', 'User\LaporanController::detail/$1');
     $routes->get('riwayat', 'User\UserController::riwayat');
-    $routes->get('profil', 'User\UserController::profil');
 });
 
 

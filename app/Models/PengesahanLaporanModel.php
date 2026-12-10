@@ -171,7 +171,7 @@ class PengesahanLaporanModel extends Model
 
         $byRole = [];
         foreach ($rows as $row) {
-            $byRole[$row{'pihak_role'}] = $row;
+            $byRole[$row['pihak_role']] = $row;
         }
 
         if (isset($byRole['pihak_role'])) {

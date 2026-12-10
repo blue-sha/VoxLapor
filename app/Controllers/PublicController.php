@@ -22,6 +22,10 @@ class PublicController extends BaseController
         }
     }
 
+    public function beranda() {
+        return view('Home');
+    }
+
     public function login()
     {
         $data = [

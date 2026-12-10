@@ -34,7 +34,7 @@ class Dashboard extends BaseController
         ]);
     }
 
-    public function detail($id)
+    public function detail(int $id)
     {
         $laporan = (new LaporanModel())->getLaporanWithUsers($id);
         return view('admin/detailadmin', ['laporan' => $laporan]);
