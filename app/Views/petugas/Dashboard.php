@@ -1,26 +1,3 @@
-<!-- <?php
-/**
- * @var int $total
- */
-?>
-
-<nav>
-    <a href="<?= base_url('petugas') ?>">Dashboard</a> |
-    <a href="<?= base_url('petugas/keluhan') ?>">Keluhan</a>
-   <a href="<?= url_to('logout') ?>">Logout</a>
-</nav>
-
-<h2>Dashboard Petugas</h2>
-<p>Total keluhan: <?= $total ?></p>
-<p>Belum ditangani: <?= $baru ?></p>
-
-<table>
-    <tr>
-        <th>No Laporan</th>
-        
-    </tr>
-</table> -->
-
 <?= $this->extend('layout/main') ?>
 <?= $this->section('styles') ?>
 <style>
@@ -75,9 +52,12 @@
  */
 ?>
 
-<div class="sambutan-hero" id="content-1">
+<div class="sambutan-hero d-flex align-items-center" id="content-1">
     <div class="container text-light">
-        <div class="row flex-column ">
+        <div class="row flex-column align-items-center justify-content-center text-center">
+            <div class="col">
+                <img src="<?= base_url('/assets/Polban.png') ?>" id="Polban" alt="Logo Politeknik Negeri Bandung">
+            </div>
             <div class="col">
                 <h1 class="">Selamat datang di VoxLapor</h1>
             </div>
@@ -185,11 +165,6 @@
         </tbody>
     </table>
 </div>
-
-<!-- <nav>
-    <a href="<?= base_url('petugas') ?>">Dashboard</a> |
-    <a href="<?= base_url('petugas/keluhan') ?>">Keluhan (<?= $baru ?> baru)</a>
-</nav> -->
 
 <div class="container mt-5">
     <div class="row g-4 align-items-start">

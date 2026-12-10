@@ -38,7 +38,7 @@
         /* dashboar css */
         .sambutan-hero {
             background-image:
-                linear-gradient(rgba(62, 62, 62, 0.7), rgba(54, 54, 55, 0.7)),
+                linear-gradient(rgba(50, 49, 49, 0.84)),
                 url("<?= base_url('assets/bg-gedung.jpg') ?>");
             background-position: center, center;
             background-size: cover, 100% 100%;
@@ -75,7 +75,21 @@
 
 <body>
     <?php if (empty($hideNavbar)): ?>
-        <?= $this->include('layout/header') ?>
+        <?php
+        helper('auth');
+        $navbarView = 'layout/navbar/Public';
+
+        if (logged_in()) {
+            if (in_groups('admin')) {
+                $navbarView = 'layout/navbar/Admin';
+            } elseif (in_groups('petugas')) {
+                $navbarView = 'layout/navbar/Petugas';
+            } elseif (in_groups('user')) {
+                $navbarView = 'layout/navbar/User';
+            }
+        }
+        ?>
+        <?= $this->include($navbarView) ?>
     <?php endif ?>
 
     <main>

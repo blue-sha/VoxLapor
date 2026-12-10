@@ -2,6 +2,8 @@
 namespace App\Controllers\User;
 use App\Controllers\BaseController;
 use App\Models\LaporanModel;
+use CodeIgniter\Exceptions\PageNotFoundException;
+
 
 class LaporanController extends BaseController
 {
@@ -52,5 +54,25 @@ class LaporanController extends BaseController
         ]);
 
         return redirect()->to('user/lapor')->with('pesan', 'Laporan berhasil dikirim.');
+    }
+    public function detail($id = null)
+    {
+        if (!$id) {
+            throw PageNotFoundException::forPageNotFound('ID laporan tidak ditemukan.');
+        }
+
+        $laporanModel = new LaporanModel();
+        $laporan = $laporanModel->find($id);
+
+        if (!$laporan) {
+            throw PageNotFoundException::forPageNotFound('Data laporan tidak ditemukan.');
+        }
+
+        $data = [
+            'title'   => 'Detail Laporan',
+            'laporan' => $laporan,
+        ];
+
+        return view('User/detail', $data);
     }
 }

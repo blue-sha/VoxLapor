@@ -44,7 +44,36 @@ helper('auth'); ?>
         --bs-table-border-color: #334155;
         --bs-table-hover-bg: #334155;
         --bs-table-hover-color: #fff;
-        white-space: nowrap;
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .dashboard-history-table td {
+        white-space: normal;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        vertical-align: middle;
+        padding: 0.75rem 0.75rem;
+    }
+
+    .dashboard-history-table td:nth-child(1) {
+        width: 13%;
+    }
+
+    .dashboard-history-table td:nth-child(2) {
+        width: 20%;
+    }
+
+    .dashboard-history-table td:nth-child(3) {
+        width: 50%;
+    }
+
+    .dashboard-history-table td:nth-child(4) {
+        width: 8%;
+    }
+
+    .dashboard-history-table td:nth-child(5) {
+        width: 9%;
     }
 
     .dashboard-history-table .text-secondary {
@@ -53,57 +82,11 @@ helper('auth'); ?>
 </style>
 <?= $this->endsection() ?>
 <?= $this->section('content') ?>
-<nav class="navbar navbar-expand-lg bg-light sticky-top shadow p-3 bg-body-tertiary rounded">
-    <div class="container-fluid ">
-        <div class="d-flex align-items-center gap-2">
-            <a href="<?= site_url('/') ?>">
-                <img src="<?= base_url('/assets/VoxLogo.svg') ?>" width="50" height="50" alt="Logo Politeknik Negeri Bandung">
-            </a>
-            <a class="nav-link d-flex flex-column" href="<?= site_url('/') ?>">
-                <p class="mb-0 nama-kampus">Politeknik Negri Bandung</p>
-                <h6 class="mb-0 nama-aplikasi">VoxLaporan</h6>
-            </a>
-        </div>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Buka navigasi">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ms-auto fs-4 gap-md-5">
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('/') ?>">Beranda</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('user/lapor') ?>">Lapor</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('user/export') ?>">Ekspor</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('user/profil') ?>">Profil</a>
-                </li>
-            </ul>
-            <ul class="navbar-nav ms-auto gap-3">
-                <?php if (service('authentication')->check()): ?>
-                    <li class="nav-item border rounded-3">
-                        <a href="<?= url_to('logout') ?>" class="btn btn-primary">Logout</a>
-                    </li>
-                <?php else: ?>
-                    <li class="nav-item border rounded-3">
-                        <a href="<?= url_to('login') ?>" class="btn btn-secondary">Masuk</a>
-                    </li>
-                    <li class="nav-item border rounded-3">
-                        <a href="<?= site_url('register') ?>" class="btn btn-primary text-decoration-none">Daftar</a>
-                    </li>
-                <?php endif; ?>
-            </ul>
-        </div>
-    </div>
-</nav>
 
 <div class="sambutan-hero d-flex align-items-center" id="content-1">
     <div class="container text-light">
         <div class="row flex-column align-items-center justify-content-center text-center">
-            <div class="col pb-5">
+            <div class="col">
                 <img src="<?= base_url('/assets/Polban.png') ?>" id="Polban" alt="Logo Politeknik Negeri Bandung">
             </div>
             <div class="col">
@@ -181,21 +164,25 @@ helper('auth'); ?>
                                 'ditolak' => 'text-bg-light',
                             ];
                             $prioritasClasses = [
-                                'rendah' => 'text-bg-light',
-                                'sedang' => 'text-bg-light',
-                                'tinggi' => 'text-bg-light',
-                                'sangat mendesak' => 'text-bg-light',
+                                'rendah' => '',
+                                'sedang' => '',
+                                'tinggi' => '',
+                                'sangat mendesak' => '',
                             ];
                             $statusClass = $statusClasses[$status] ?? 'text-bg-light';
-                            $prioritasClass = $prioritasClasses[$prioritas] ?? 'text-bg-light';
+                            $prioritasClass = $prioritasClasses[$prioritas] ?? '';
                             $prioritasLabel = $prioritas === '' ? '-' : ucwords($prioritas);
                             ?>
                             <tr data-report-row data-status="<?= esc($status, 'attr') ?>">
-                                <td class="text-nowrap small"><?= esc($l['nomor_laporan'] ?? '-') ?></td>
                                 <td>
-                                    <div class="fw-semibold"><?= esc($l['objek'] ?? '-') ?></div>
+                                    <div><?= esc($l['nama_pelapor'])  ?></div>
                                 </td>
-                                <td><span class="badge rounded-pill <?= esc($prioritasClass, 'attr') ?>"><?= esc($prioritasLabel) ?></span></td>
+                                <td class="small"><span class="fw-bold fs-5"><?= esc($l['objek'] ?? '-') ?></span>
+                                    <div class=""><?= esc($l['nomor_laporan'] ?? '-') ?></div>
+                                    <div class="<?= esc($prioritasClass, 'attr') ?>"><?= esc($prioritasLabel) ?></div>
+                                    <div>Jabatan : <?= esc($l['jabatan']) ?></div>
+                                </td>
+
                                 <td>
                                     <div class="fw-semibold"><?= esc($l['gedung'] ?? '-') ?>, Lantai <?= esc($l['lantai'] ?? '-') ?>, <?= esc($l['ruangan'] ?? '-') ?></div>
                                     <span class="small text-secondary"><?= esc($l['keluhan'] ?? '-') ?></span>
@@ -209,7 +196,7 @@ helper('auth'); ?>
                             </tr>
                         <?php endforeach; ?>
                         <tr data-report-empty class="<?= $totalLaporan > 0 ? 'd-none' : '' ?>">
-                            <td colspan="6" class="text-center text-secondary py-4">
+                            <td colspan="5" class="text-center text-secondary py-4">
                                 <?= $totalLaporan > 0 ? 'Tidak ada laporan yang sesuai dengan filter ini.' : 'Anda belum memiliki laporan.' ?>
                             </td>
                         </tr>
@@ -219,7 +206,6 @@ helper('auth'); ?>
         </section>
     </div>
 </section>
-
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const filterButtons = document.querySelectorAll('[data-report-filter]');
