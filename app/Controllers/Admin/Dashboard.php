@@ -9,7 +9,7 @@ class Dashboard extends BaseController
 {
     public function index()
     {
-        $laporan = (new LaporanModel())->getLaporanByAny();
+        $laporan = (new LaporanModel())->getLaporanWithUsers();
         $total = count($laporan);
         $rekapStatus = [];
 

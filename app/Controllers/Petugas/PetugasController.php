@@ -1,8 +1,10 @@
 <?php
+
 namespace App\Controllers\Petugas;
 
-use App\Models\LaporanModel;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use App\Controllers\BaseController;
+use App\Models\LaporanModel;
 
 class PetugasController extends BaseController
 {
@@ -11,16 +13,16 @@ class PetugasController extends BaseController
         $model = new LaporanModel();
         return view('petugas/dashboard', [
             'total' => $model->countAllResults(),
-            'baru'  => $model->where('status', 'baru')->countAllResults(),
+            'baru'  => $model->where('status', 'menunggu')->countAllResults(),
         ]);
     }
 
     public function keluhan()
     {
-        $status = $this->request->getGet('status') ?? 'aktif';
+        $status = $this->request->getGet('status') ?? 'menunggu';
         $model  = new LaporanModel();
 
-        if ($status === 'aktif') {
+        if ($status === 'menunggu') {
             $model->where('status !=', 'selesai');
         } elseif ($status !== 'semua') {
             $model->where('status', $status);
@@ -50,5 +52,46 @@ class PetugasController extends BaseController
         ]);
         return redirect()->to('/petugas/keluhan')->with('pesan', 'Laporan diperbarui.');
     }
+    public function setujui($id)
+    {
+        $model   = new LaporanModel();
+        $laporan = $model->find($id);
 
+        if (! $laporan) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if ($laporan['status'] === 'menunggu') {
+            $model->update($id, ['status' => 'diproses']);
+        }
+
+        return redirect()->back();
+    }
+
+    public function tolak($id)
+    {
+        $model   = new LaporanModel();
+        $laporan = $model->find($id);
+
+        if (! $laporan) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if ($laporan['status'] === 'menunggu') {
+            $model->update($id, ['status' => 'ditolak']);
+        }
+
+        return redirect()->back();
+    }
+    public function index()
+{
+    $model = new LaporanModel();
+
+    $laporan = $model->orderBy('created_at', 'DESC')->paginate(10);
+
+    return view('Users/riwayat', [
+        'laporan' => $laporan,
+        'pager'   => $model->pager,
+    ]);
+}
 }

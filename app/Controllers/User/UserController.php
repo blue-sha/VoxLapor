@@ -12,9 +12,29 @@ class UserController extends BaseController
 
         $data = [
             'username' => user()->full_name ?: user()->username,
-            'laporan' => (new LaporanModel())->getLaporanByAny(['user_id' => user_id()]),
-        ];
+            'laporan' => (new LaporanModel())->getLaporanByUser(user_id()),
+            ];
 
         return view('User/Dashboard', $data);
+    }
+
+ public function riwayat()
+    {
+        $userId = user()->id; 
+        
+        $laporanModel = new LaporanModel();
+
+        $data = [
+            'laporan' => $laporanModel->where('user_id', $userId)
+                                     ->orderBy('id', 'DESC')
+                                     ->paginate(10, 'laporan'),
+            'pager'   => $laporanModel->pager,
+        ];
+
+        return view('User/riwayat', $data);
+    }
+    public function profil()
+    {
+        return view('User/profil');
     }
 }
