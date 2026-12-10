@@ -10,7 +10,10 @@ class UserController extends BaseController
 {
     public function index()
     {
-        
+        $data = [
+            'users' => new UserModel()->get(),
+        ];
+        return view('Admin/users', $data);
     }
     public function new()
     {

@@ -15,6 +15,12 @@ class NamaLengkapUser extends Migration
                 'null' => true,
                 'after' => 'username',
             ],
+            'foto_profil' => [
+                'type' => 'VARCHAR',
+                'constraint' => 255,
+                'null' => true,
+                'after' => 'full_name',
+            ],
         ];
 
         $this->forge->addColumn('users', $fields);

@@ -16,7 +16,7 @@ class LaporanModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = ['nomor_laporan', 'nama_pelapor', 'no_identitas','jabatan','unit_program','kontak',
         'gedung','lantai','ruangan','objek','keluhan','tanggal_ditemukan',
-        'dampak','prioritas','foto','status','alasan_ditolak', 'petugas_id', 'user_id',
+        'dampak','prioritas','foto','status','tanda_tangan', 'alasan_ditolak', 'petugas_id', 'user_id',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -75,7 +75,7 @@ class LaporanModel extends Model
         return $kepalaNomor . "-" . $urutan;
     }
 
-    public function getLaporanByAny(array $filters = []): array
+    public function getLaporanByAny(array $filters = [], ?int $limit = null): array
     {
         $builder = $this->select([
             'laporan.id',
@@ -95,6 +95,7 @@ class LaporanModel extends Model
             'laporan.prioritas',
             'laporan.foto',
             'laporan.status',
+            'laporan.tanda_tangan',
             'laporan.created_at',
             'pelapor.username AS pelapor_username',
             'pelapor.email AS pelapor_email',
@@ -117,7 +118,7 @@ class LaporanModel extends Model
 
         $builder->orderBy('created_at', 'DESC');
 
-        return $builder->findAll();
+        return $builder->findAll($limit);
     }
     
     // public function getLaporanWithUsers(?int $lap_id = null): array{
@@ -179,8 +180,9 @@ class LaporanModel extends Model
     {
         $allowedTransition = [
             'menunggu' => ['diproses', 'ditolak'],
-            'diproses' => ['selesai', 'tindak lanjut'],
-            'tindak lanjut' => ['selesai', 'ditolak'],
+            'diproses' => ['tindak lanjut', 'menunggu pengesahan'],
+            'menunggu pengesahan' => ['selesai'],
+            'tindak lanjut' => ['menunggu pengesahan', 'ditolak'],
             'selesai' => [],
             'ditolak' => [],
         ];

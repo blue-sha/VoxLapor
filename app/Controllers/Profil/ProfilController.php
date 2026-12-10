@@ -12,12 +12,10 @@ class ProfilController extends BaseController
         helper('auth');
 
         $user  = (new UserModel())->find(user_id());
-        $email = strtolower(trim($user['email']));
 
-        // foto upload dulu, kalau belum ada pakai Gravatar
-        $foto = ! empty($user['foto'])
-            ? base_url('uploads/profil/' . $user['foto'])
-            : 'https://www.gravatar.com/avatar/' . md5($email) . '?s=200&d=identicon';
+        $foto = ! empty($user['foto_profil'])
+            ? base_url('uploads/foto_profil/' . $user['foto_profil'])
+            : 'default-profil.png';
 
         return view('User/profil', [
             'full_name'  => $user['full_name'] ?: $user['username'],

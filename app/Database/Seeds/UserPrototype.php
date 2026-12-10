@@ -25,6 +25,8 @@ class UserPrototype extends Seeder
                 'data' => [
                     'email' => 'user.demo@kampus.ac.id',
                     'username' => 'user_demo',
+                    'full_name' => 'Lukman Frontend',
+                    'foto_profil' => 'lukman-frontend.png',
                     'password_hash' => Password::hash('Password123!'),
                     'active' => 1,
                 ],
@@ -44,6 +46,7 @@ class UserPrototype extends Seeder
                 'data' => [
                     'email' => 'admin.demo@kampus.ac.id',
                     'username' => 'admin_demo',
+                    'full_name' => 'Desi Rosmiani S.T.',
                     'password_hash' => Password::hash('Password123!'),
                     'active' => 1,
                 ],

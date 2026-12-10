@@ -96,9 +96,14 @@ class CreateLaporan extends Migration
             ],
             'status' => [
                 'type'       => 'ENUM',
-                'constraint' => ['menunggu', 'diproses', 'selesai', 'tindak lanjut', 'ditolak'],
+                'constraint' => ['menunggu', 'diproses', 'menunggu pengesahan', 'selesai', 'tindak lanjut', 'ditolak'],
                 'default'    => 'menunggu',
                 'null'       => false,
+            ],
+            'tanda_tangan' => [
+                'type'      => 'VARCHAR',
+                'constraint'=> 255,
+                'null'      => true,
             ],
             'alasan_ditolak' => [
                 'type'      => 'TEXT',

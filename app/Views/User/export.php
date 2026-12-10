@@ -16,7 +16,7 @@
 	<nav class="navbar navbar-expand-md vox-navbar">
 		<div class="container-fluid px-4 px-md-5">
 			<a href="<?= base_url('/') ?>" class="vox-brand">
-				<img src="<?= base_url('assets/logo-voxlapor.png') ?>" alt="Logo VoxLapor">
+				<img src="<?= base_url('assets/VoxLogo.svg') ?>" alt="Logo VoxLapor">
 				<span class="vox-brand-text">
 					<span class="vox-brand-instansi">Politeknik Negeri Bandung</span>
 					<span class="vox-brand-title">VoxLapor</span>

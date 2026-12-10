@@ -38,7 +38,6 @@ class Filters extends BaseFilters
         'role'       => \Myth\Auth\Filters\RoleFilter::class,
         'permission' => \Myth\Auth\Filters\PermissionFilter::class,
         'captcha' => \App\Filters\CaptchaFilter::class,
-        'petugas'       => \App\Filters\PetugasFilter::class,
     ];
 
     /**

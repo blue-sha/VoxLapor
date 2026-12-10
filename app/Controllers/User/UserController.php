@@ -12,7 +12,7 @@ class UserController extends BaseController
 
         $data = [
             'username' => user()->full_name ?: user()->username,
-            'laporan' => (new LaporanModel())->getLaporanByUser(user_id()),
+            'laporan' => (new LaporanModel())->getLaporanByAny(['user_id' => user_id(), 5]),
             ];
 
         return view('User/Dashboard', $data);

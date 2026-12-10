@@ -79,7 +79,7 @@ class PengesahanLaporanModel extends Model
                 'pihak_role' => 'petugas',
                 'pihak_label' => 'Petugas Penerima Laporan',
                 'nama' => null,
-                'jabatan' => null,
+                'jabatan' => null, 
                 'tanggal'      => null,
                 'tanda_tangan' => null,
                 'user_id'      => null,
