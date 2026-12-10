@@ -13,7 +13,7 @@
         <p style="color:green"><?= esc(session()->getFlashdata('pesan')) ?></p>
     <?php endif ?>
     <h1>Pengaduan/Keluhan Sarana Prasarana</h1>
-    <form action="<?= base_url('user/lapor/simpan') ?>" method="post" enctype="multipart/form-data">
+    <form id="formLapor" action="<?= base_url('user/lapor/simpan') ?>" method="post" enctype="multipart/form-data" >
         <?= csrf_field() ?>
         <!-- // Identitas pelapod  -->
         <fieldset>
@@ -147,8 +147,8 @@
                     </tr>
                     <tr>
                         <td><canvas id="ttd" width="300" height="120" style="border: none;"></canvas>
-                        <button type="button" onclick="hapus()">hapus</button>
-                        <button type="button" id="btnSavePng" class="btn btn-primary">Simpan</button></td>
+                        <input type="hidden" name="ttdData" id="ttdData">
+                        <button type="button" onclick="hapus()">hapus</button></td>
 </tr>
             </table>
         </fieldset>
@@ -185,7 +185,7 @@
 
             select.addEventListener('change', () => ToggleLainnya(index));
         })
-           var canvas = document.getElementById("ttd");
+        var canvas = document.getElementById("ttd");
         var ctx = canvas.getContext("2d");
         var lagiGambar = false;
 
@@ -210,6 +210,12 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
 
+        const formLapor = document.getElementById("formLapor");
+        const ttdDataInput = document.getElementById("ttdData");
+
+        formLapor.addEventListener("submit", function () {
+            ttdDataInput.value = canvas.toDataURL("image/png");
+        });
     </script>
 </body>
 

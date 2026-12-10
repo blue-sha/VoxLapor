@@ -12,9 +12,28 @@ class LaporanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['nomor_laporan', 'nama_pelapor', 'no_identitas','jabatan','unit_program','kontak',
-        'gedung','lantai','ruangan','objek','keluhan','tanggal_ditemukan',
-        'dampak','prioritas','foto','status','petugas_id', 'user_id', 
+    protected $allowedFields    = [
+        'nomor_laporan',
+        'nama_pelapor',
+        'no_identitas',
+        'jabatan',
+        'unit_program',
+        'kontak',
+        'gedung',
+        'lantai',
+        'ruangan',
+        'objek',
+        'keluhan',
+        'tanggal_ditemukan',
+        'dampak',
+        'prioritas',
+        'foto',
+        'tanda_tangan',
+        'status',
+        'petugas_id',
+        'user_id',
+        'tanggapan',
+        'alasan_ditolak'
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -47,7 +66,8 @@ class LaporanModel extends Model
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
 
-    public function generateNomorLaporan(){
+    public function generateNomorLaporan()
+    {
         $prefix = "LAP";
         $tahunBulan = date('Ym');
         $kepalaNomor = $prefix . "-" . $tahunBulan;
@@ -64,7 +84,7 @@ class LaporanModel extends Model
             $nomorBerikutnya = $digitTerakhir + 1;
         }
 
-        if($nomorBerikutnya > 9999){
+        if ($nomorBerikutnya > 9999) {
             throw new \RuntimeException(('Kuota nomor laporan bulan ini sudah mencapai batas maksimal (9999)'));
         }
 
@@ -73,7 +93,8 @@ class LaporanModel extends Model
         return $kepalaNomor . "-" . $urutan;
     }
 
-    public function getLaporanWithUsers($lap_id = false){
+    public function getLaporanWithUsers($lap_id = false)
+    {
         $laporan = $this->select('laporan.*, 
         pel.username AS pelapor_username,
         pel.email AS pelapor_email,
@@ -85,18 +106,20 @@ class LaporanModel extends Model
 
         $laporan->join('users as pet', 'pet.id = laporan.petugas_id', 'left');
 
-        if ($lap_id === false){
+        if ($lap_id === false) {
             return $this->findAll();
         }
 
         return $this->where("laporan.id", $lap_id)->first();
     }
 
-    public function getLaporanByUser(int $user_id){
+    public function getLaporanByUser(int $user_id)
+    {
         $laporan = $this->select('laporan.*')
+            ->orderBy('nomor_laporan', 'DESC')
             ->where('laporan.user_id', $user_id)
             ->findAll(5);
-        
+
         return $laporan;
     }
 
@@ -111,24 +134,24 @@ class LaporanModel extends Model
         ];
 
         $laporan = $this->find($lap_id);
-        if(! $laporan){
+        if (! $laporan) {
             return false;
         }
 
         $statusSekarang = $laporan['status'];
 
-        if($statusSekarang === $statusBaru){
+        if ($statusSekarang === $statusBaru) {
             return true;
         }
 
         $tujuanDiizinkan = $allowedTransition[$statusSekarang] ?? [];
 
-        if (! in_array($statusBaru, $tujuanDiizinkan, true)){
+        if (! in_array($statusBaru, $tujuanDiizinkan, true)) {
             return false;
         }
 
         $dataUpdate = ['status' => $statusBaru];
-        if($pet_id !== null) {
+        if ($pet_id !== null) {
             $dataUpdate['petugas_id'] = $pet_id;
         }
 
@@ -146,6 +169,6 @@ class LaporanModel extends Model
     }
 
     // public function getStatistikBulanan($status = false){
-        
+
     // }
 }

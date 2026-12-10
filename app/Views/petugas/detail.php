@@ -23,4 +23,4 @@
 <?php endif ?>
 
 <hr>
-<a href="<?= base_url('balasan/'); ?>"><button>Balas</button></a>
+<a href="<?= base_url('petugas/tanggap/' . $laporan['id']) ?>">Balas Laporan</a>

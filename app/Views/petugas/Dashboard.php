@@ -13,4 +13,4 @@
 
 <h2>Dashboard Petugas</h2>
 <p>Total keluhan: <?= $total ?></p>
-<p>Belum ditangani: <?= $baru ?></p>
+<p>Belum ditangani: <?= $baru ?></p>        

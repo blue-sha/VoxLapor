@@ -26,3 +26,20 @@
     border-radius: 6px;
     cursor: pointer;
 }
+.Balasan {
+    display: inline-block;
+    padding: 8px 16px;
+    background: #2563eb;
+    color: #fff;
+    border-radius: 6px;
+   cursor: pointer;
+}
+.Balasan a{
+  .menu-kanan a {
+  background: #3b82f6;
+  color: #fff;
+  padding: 8px 40px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+}

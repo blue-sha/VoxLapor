@@ -12,7 +12,8 @@ class TanggapanLaporanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['laporan_id', 'petugas_id', 'tanggal_pemeriksaan', 'hasil_pemeriksaan', 'tindakan_dilakukan', 'status_penanganan', 'target_penyelesaian'];
+    protected $allowedFields    = ['laporan_id', 'petugas_id', 'tanggal_pemeriksaan', 'hasil_pemeriksaan', 
+    'tindakan_dilakukan', 'status_penanganan', 'target_penyelesaian','ttd'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

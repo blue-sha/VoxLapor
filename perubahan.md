@@ -61,4 +61,16 @@ document.getElementById('foto').addEventListener('change', function () {
 </script>)
 10. menambahkan file riwayat di folder user
 11. penambahan menu home
-
+11. PetugasController ada penambahan alasan
+12. laporanConrtoller ada penambahan untuk post tanda tangan
+13. Laporan model ada penambahan allow field ada penambahan (tanda_tangan,tanggapan,alasan)
+14. file keluhan ada perubahan serta penambahan
+15. dashboard(user) ada penambhan 1 baris detail
+16. detail(user) ada perubahan serta penambahan
+17. file lapor(user) ada perubahan serta penambahan 676767
+18. petugasController
+19. LaporanController,UserController
+20. Models(LaporanModel,TanggapanLaporanModel)
+21. folder views(Petugas)
+22. views folder User(Dashboard,detail,Lapor) file baru tanggapan
+23. public

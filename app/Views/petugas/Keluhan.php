@@ -17,31 +17,38 @@
 <?php endif ?>
 
 <p>
-    <a href="?status=aktif">Aktif</a> |
-    <a href="?status=baru">Baru</a> |
+    <a href="?status=menunggu">Baru</a> |
     <a href="?status=diproses">Diproses</a> |
     <a href="?status=selesai">Selesai</a> |
     <a href="?status=semua">Semua</a>
 </p>
 
 <table border="1" cellpadding="6">
-    <tr>
-        <th>Tanggal</th><th>Pelapor</th><th>Lokasi</th><th>Objek</th>
-        <th>Prioritas</th><th>Status</th><th></th>
-    </tr>
-    <?php if (empty($laporan)): ?>
-        <tr><td colspan="7">Belum ada keluhan.</td></tr>
-    <?php endif ?>
-    <?php foreach ($laporan as $l): ?>
-    <tr>
-        <td><?= esc($l['created_at']) ?></td>
-        <td><?= esc($l['nama_pelapor']) ?></td>
-        <td><?= esc($l['gedung']) ?> / <?= esc($l['ruangan']) ?></td>
-        <td><?= esc($l['objek']) ?></td>
-        <td><?= esc($l['prioritas']) ?></td>
-        <td><?= esc($l['status']) ?></td>
-       <td>
-    <a href="<?= base_url('petugas/detail/' . $l['id']) ?>">Detail</a>
+     <tr>
+            <th colspan="5">Daftar Keseluruhan Pengaduan</th>
+        </tr>
+        <?php if (empty($laporan)): ?>
+            <tr>
+                <td colspan="5">Belum ada riwayat laporan.</td>
+            </tr>
+        <?php endif ?>
+
+        <?php foreach ($laporan as $l): ?>
+            <tr>
+                <td><?= esc($l['nama_pelapor']) ?></td>
+                <td>
+                    <b><?= esc($l['objek']) ?></b> |
+                    <?= esc($l['nomor_laporan']) ?>
+                    | <?= esc($l['prioritas']) ?> |
+                    <?= esc($l['jabatan']) ?>
+                </td>
+                <td>
+                    <?= esc($l['gedung']) ?> - <?= esc($l['lantai']) ?> - <?= esc($l['ruangan']) ?> |
+                    <?= esc($l['keluhan']) ?>
+                </td>
+                <td><?= esc($l['status']) ?></td>
+                <td><a href="<?= base_url('petugas/detail/' . $l['id']) ?>">Detail</a>
+    
 
     <?php if ($l['status'] === 'menunggu'): ?>
         <form action="<?= base_url('petugas/setujui/' . $l['id']) ?>" method="post" style="display:inline">
@@ -49,15 +56,32 @@
             <button type="submit">Approve</button>
         </form>
 
-        <form action="<?= base_url('petugas/tolak/' . $l['id']) ?>" method="post" style="display:inline">
+       <button type="submit" onclick="bukaTolak(<?= (int) $l['id'] ?>)">Reject</button>
             <?= csrf_field() ?>
-            <button type="submit">Reject</button>
         </form>
     <?php endif ?>
     </td>
     </tr>
     <?php endforeach ?>
 </table>
+<dialog id="popup-tolak">
+    <form method="post" id="form-tolak">
+        <?= csrf_field() ?>
+        <h3>Tolak Laporan</h3>
+        <label for="alasan">Alasan penolakan:</label><br>
+        <textarea name="alasan" id="alasan" rows="4" cols="40" required></textarea><br><br>
+        <button type="submit">Tolak</button>
+        <button type="button" onclick="document.getElementById('popup-tolak').close()">Batal</button>
+    </form>
+</dialog>
+
+<script>
+function bukaTolak(id) {
+    document.getElementById('form-tolak').action = '<?= base_url('petugas/tolak') ?>/' + id;
+    document.getElementById('alasan').value = '';
+    document.getElementById('popup-tolak').showModal();
+}
+</script>
  <div>
-        <?= $pager->links('laporan', 'default_full') ?>
+        <?= $pager->links() ?>
     </div>

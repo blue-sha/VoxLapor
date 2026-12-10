@@ -59,6 +59,7 @@ helper('auth'); ?>
                 <td><?= esc($l['gedung']) ?> - <?= esc($l['lantai']) ?> - <?= esc($l['ruangan']) ?> |
                     <?= esc($l['keluhan']) ?></td>
                 <td><?= esc($l['status']) ?></td>
+                  <td><a href="<?= base_url('user/detail/' . $l['id']) ?>">Detail</a></td>
                 
             </tr>
         <?php endforeach ?>
