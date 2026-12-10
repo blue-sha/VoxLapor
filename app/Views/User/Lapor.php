@@ -102,7 +102,7 @@
                         </div>
                         <div class="col-md-6">
                             <label for="tanggalLapor" class="form-label">Tanggal Laporan</label>
-                            <input type="date" class="form-control" name="tanggalLapor" id="tanggalLapor" required>
+                            <input type="date" class="form-control" name="tanggalLaporan" id="tanggalLaporan" required>
                         </div>
                     </div>
                 </div>

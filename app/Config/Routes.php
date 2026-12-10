@@ -23,9 +23,10 @@ $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
 
 // ADMIN ROUTES
 $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
-    $routes->get('dashboard', 'Admin\Dashboard::index');
+    $routes->get('dashboard', 'Admin\AdminController::index');
     $routes->resource('users', ['controller' => 'Admin\UserController']);
-    $routes->get('pengesahan', 'Admin\PengesahanController::index');
+    $routes->get('pengesahan', 'Admin\AdminController::pengesahan');
+    $routes->get('detail/(:num)', 'Admin\AdminController::detail/$1');
     $routes->post('sahkan/(:num)', 'Admin\PengesahanController::sahkan/$1');
     $routes->post('tambah-kepala-unit', 'Admin\PengesahanController::tambahKepalaUnit');
     $routes->put('update-kepala-unit', 'Admin\PengesahanController::updateKepalaUnit');

@@ -14,7 +14,7 @@ class LaporanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['nomor_laporan', 'nama_pelapor', 'no_identitas','jabatan','unit_program','kontak',
+    protected $allowedFields    = ['nomor_laporan', 'nama_pelapor', 'no_identitas','jabatan','unit_program','kontak', 'tanggal_laporan',
         'gedung','lantai','ruangan','objek','keluhan','tanggal_ditemukan',
         'dampak','prioritas','foto','status','tanda_tangan', 'alasan_ditolak', 'petugas_id', 'user_id',
     ];
@@ -85,6 +85,7 @@ class LaporanModel extends Model
             'laporan.jabatan',
             'laporan.unit_program',
             'laporan.kontak',
+            'laporan.tanggal_laporan',
             'laporan.gedung',
             'laporan.lantai',
             'laporan.ruangan',
@@ -107,13 +108,19 @@ class LaporanModel extends Model
         ->join('users AS petugas', 'petugas.id = laporan.petugas_id', 'left');
 
         if (! empty($filters['laporan_id'])) {
-            $builder->where('laporan.id', (int) $filters['laporan_id']);
+            $laporan_id = (int) $filters['laporan_id'];
+            if ($laporan_id <= 0){
+                throw new InvalidArgumentException('ID laporan harus berupa bilangan bulat positif.');
+            }
+
+            $single = $builder->where('laporan.id', $laporan_id)->first();
+            return is_array($single) ? $single : [];
         }
         if (! empty($filters['user_id'])) {
             $builder->where('laporan.user_id', (int) $filters['user_id']);
         }
         if(! empty($filters['status'])) {
-            $builder->where('laporan.status', (int) $filters['status']);
+            $builder->where('laporan.status', (string) $filters['status']);
         }
 
         $builder->orderBy('created_at', 'DESC');

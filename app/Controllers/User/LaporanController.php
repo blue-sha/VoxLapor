@@ -41,6 +41,7 @@ class LaporanController extends BaseController
             'jabatan'           => $jabatan,
             'unit_program'      => $this->request->getPost('unitProgram'),
             'kontak'            => $this->request->getPost('telEmail'),
+            'tanggal_laporan'   => $this->request->getPost('tanggalLaporan'),
             'gedung'            => $this->request->getPost('gedung'),
             'lantai'            => $this->request->getPost('lantai'),
             'ruangan'           => $this->request->getPost('ruanganLab'),
@@ -63,7 +64,6 @@ class LaporanController extends BaseController
 
         $laporanModel = new LaporanModel();
         $laporan = $laporanModel->find($id);
-
         if (!$laporan) {
             throw PageNotFoundException::forPageNotFound('Data laporan tidak ditemukan.');
         }

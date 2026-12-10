@@ -46,7 +46,7 @@ class CreateLaporan extends Migration
                 'constraint' => 100,
                 'null'       => false,
             ],
-            'tanggal_lapor' => [
+            'tanggal_laporan' => [
                 'type'      => 'DATE',
                 'null'      => false,
             ],
