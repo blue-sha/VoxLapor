@@ -17,6 +17,7 @@ class TanggapanLaporan extends Migration
             'tindakan_dilakukan' => ['type' => 'TEXT', 'null' => false],
             'status_penanganan' => ['type' => 'ENUM', 'constraint' => ['selesai', 'dalam proses', 'menunggu pengadaan/penggantian', 'diteruskan ke unit terkait'], 'null' => false],
             'target_penyelesaian' => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+            'ttd' => ['type' => 'VARCHAR', 'constraint' => 255, null => true],
             'created_at' => ['type' => 'DATETIME', 'null' => true],
             'updated_at' => ['type' => 'DATETIME', 'null' => true],
         ]);

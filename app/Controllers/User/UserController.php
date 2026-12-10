@@ -4,6 +4,8 @@ namespace App\Controllers\User;
 use App\Controllers\BaseController;
 use App\Models\LaporanModel;
 
+use function PHPUnit\Framework\returnValueMap;
+
 class UserController extends BaseController
 {
     public function index()
@@ -12,7 +14,7 @@ class UserController extends BaseController
 
         $data = [
             'username' => user()->full_name ?: user()->username,
-            'laporan' => (new LaporanModel())->getLaporanByAny(['user_id' => user_id(), 5]),
+            'laporan' => (new LaporanModel())->getLaporanByAny(['user_id' => user_id()], 5),
             ];
 
         return view('User/Dashboard', $data);
@@ -36,5 +38,9 @@ class UserController extends BaseController
     public function profil()
     {
         return view('User/profil');
+    }
+    public function tanggapan()
+    {
+        return view('user/tanggapan');
     }
 }
