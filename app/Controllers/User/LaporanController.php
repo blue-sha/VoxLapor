@@ -11,11 +11,13 @@ class LaporanController extends BaseController
 {
     public function index()
     {
-        return view('User/Lapor');  
+        return view('User/Lapor');
     }
 
     public function simpan()
     {
+        helper('auth');                                   // DITAMBAH
+
         $laporanModel = new LaporanModel();
         $userId = user_id();
         $noLapor = $laporanModel->generateNomorLaporan();
@@ -59,7 +61,7 @@ class LaporanController extends BaseController
             }
         }
 
-        ($laporanModel)->insert([
+        $laporanModel->insert([
             'nama_pelapor'      => $this->request->getPost('namaPelapor'),
             'no_identitas'      => $this->request->getPost('noIdentitas'),
             'nomor_laporan'     => $noLapor,
@@ -84,45 +86,32 @@ class LaporanController extends BaseController
 
     public function detail($id = null)
     {
-        if (!$id) {
+        helper('auth');                                   // DITAMBAH
+
+        if (! $id) {
             throw PageNotFoundException::forPageNotFound('ID laporan tidak ditemukan.');
         }
 
-        $laporanModel = new LaporanModel();
-        $laporan = $laporanModel->find($id);
+        // DIUBAH: hanya laporan milik user yang login
+        $laporan = (new LaporanModel())
+            ->where('id', $id)
+            ->where('user_id', user_id())
+            ->first();
 
-        if (!$laporan) {
+        if (! $laporan) {
             throw PageNotFoundException::forPageNotFound('Data laporan tidak ditemukan.');
         }
 
-        $data = [
-            'title'   => 'Detail Laporan',
-            'laporan' => $laporan,
-        ];
+        // BARU: balasan petugas terbaru, null kalau belum ada
+        $tanggapan = (new TanggapanLaporanModel())
+            ->where('laporan_id', $laporan['id'])
+            ->orderBy('id', 'DESC')
+            ->first();
 
-        return view('User/detail', $data);
+        return view('User/detail', [
+            'title'     => 'Detail Laporan',
+            'laporan'   => $laporan,
+            'tanggapan' => $tanggapan,
+        ]);
     }
-public function tanggapan($id)
-{
-    helper('auth');
-
-    $laporan = (new LaporanModel())
-        ->where('id', $id)
-        ->where('user_id', user_id())      // hapus baris ini kalau tidak memakai filter user
-        ->first();
-
-    if (! $laporan) {
-        throw PageNotFoundException::forPageNotFound();
-    }
-
-    $tanggapan = (new TanggapanLaporanModel())
-        ->where('laporan_id', $laporan['id'])
-        ->orderBy('id', 'DESC')
-        ->first();
-
-    return view('User/tanggapan', [
-        'laporan'   => $laporan,
-        'tanggapan' => $tanggapan,
-    ]);
-}
 }

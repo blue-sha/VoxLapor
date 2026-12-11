@@ -1,16 +1,8 @@
 <?php
 
-use CodeIgniter\Commands\Utilities\Routes;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-// $routes->get('/balasan', 'Home::lapor');
-// $routes->get('/', 'Dashboard::index', ['filter' => 'login']);
-// $routes->get('arah', 'Home::arah', ['filter' => 'login']);          // BARU
-// $routes->get('admin', 'Admin\Dashboard::index', ['filter' => 'role:admin']);
-// $routes->get('lapor', 'Home::index');
-// $routes->post('lapor/simpan', 'Lapor::simpan');
-// $routes->get('detailAdmin/(:num)', 'Admin\Dashboard::detail/$1');
 
 // PUBLIC ROUTES
 $routes->get('/', 'PublicController::index');
@@ -38,7 +30,7 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->get('detail/(:num)', 'Petugas\PetugasController::detail/$1');
     $routes->post('setujui/(:num)', 'Petugas\PetugasController::setujui/$1');
     $routes->post('tolak/(:num)', 'Petugas\PetugasController::tolak/$1');
-    $routes->get('tanggap/(:num)',  'Petugas\PetugasController::tanggap/$1');
+    $routes->get('tanggap/(:num)', 'Petugas\PetugasController::tanggap/$1');
     $routes->post('tanggapan/(:num)', 'Petugas\PetugasController::tanggapan/$1');
 });
 
@@ -49,18 +41,18 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
     $routes->post('lapor/simpan', 'User\LaporanController::simpan');
     $routes->get('detail/(:num)', 'User\LaporanController::detail/$1');
     $routes->get('riwayat', 'User\UserController::riwayat');
-    $routes->get('profil', 'User\UserController::profil');
-     $routes->get('tanggapan/(:num)', 'User\LaporanController::tanggapan/$1');
 });
 
-
-$routes->group('ekspor', ['filter' => 'role:user, petugas, admin'], static function ($routes) {
+// EKSPOR
+$routes->group('ekspor', ['filter' => 'role:user,petugas,admin'], static function ($routes) {
     $routes->get('ekspor', 'Export\ExportController::index');
     $routes->get('ekspor/(:num)', 'Export\ExportController::exportSingle/$1');
     $routes->get('ekspor/bulan/(:segment)', 'Export\ExportController::exportByMonth/$1');
     $routes->get('ekspor/minggu/(:segment)', 'Export\ExportController::exportByWeek/$1');
 });
-$routes->group('avatar', ['filter' => 'role:user, petugas, admin'], static function ($routes) {
+
+// PROFIL (avatar)
+$routes->group('avatar', ['filter' => 'role:user,petugas,admin'], static function ($routes) {
     $routes->get('profil', 'Profil\ProfilController::index');
-    $routes->post('update', 'Profil\ProfilController::update', ['filter' => 'login']);
+    $routes->post('update', 'Profil\ProfilController::update');
 });
