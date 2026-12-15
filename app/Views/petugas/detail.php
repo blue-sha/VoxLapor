@@ -208,7 +208,7 @@
                 </div>
                 <div class="card-body" style="text-align:center;">
                     <?php if (!empty($laporan['tanda_tangan'])): ?>
-                        <img class="ttd-img" src="<?= base_url('uploads/ttd/' . $laporan['tanda_tangan']) ?>" alt="Tanda Tangan Pelapor">
+                        <img class="ttd-img" src="<?= base_url('uploads/tanda_tangan/user/' . $laporan['tanda_tangan']) ?>" alt="Tanda Tangan Pelapor">
                     <?php else: ?>
                         <span style="color:var(--muted);">Belum ada tanda tangan.</span>
                     <?php endif ?>

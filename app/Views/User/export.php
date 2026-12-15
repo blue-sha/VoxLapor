@@ -1,3 +1,6 @@
+<?= $this->extend('layout/main') ?>
+
+<?= $this->section('content') ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -13,40 +16,6 @@
 <body>
 
 	<!-- NAVBAR -->
-	<nav class="navbar navbar-expand-md vox-navbar">
-		<div class="container-fluid px-4 px-md-5">
-			<a href="<?= base_url('/') ?>" class="vox-brand">
-				<img src="<?= base_url('assets/VoxLogo.svg') ?>" alt="Logo VoxLapor">
-				<span class="vox-brand-text">
-					<span class="vox-brand-instansi">Politeknik Negeri Bandung</span>
-					<span class="vox-brand-title">VoxLapor</span>
-				</span>
-			</a>
-
-			<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#voxNav">
-				<span class="fas fa-bars text-primary"></span>
-			</button>
-
-			<div class="collapse navbar-collapse" id="voxNav">
-				<ul class="navbar-nav mx-auto vox-nav-links">
-					<li class="nav-item">
-						<a class="nav-link" href="<?= base_url('/') ?>">Home</a>
-					</li>
-					<li class="nav-item">
-						<a class="nav-link" href="<?= base_url('user/lapor') ?>">Lapor</a>
-					</li>
-					<li class="nav-item">
-						<a class="nav-link" href="<?= base_url('user/riwayat') ?>">Riwayat</a>
-					</li>
-					<li class="nav-item">
-						<a class="nav-link" href="<?= base_url('avatar/profil') ?>">Profil</a>
-					</li>
-				</ul>
-
-				<a href="<?= url_to('logout') ?>" class="btn btn-logout">Logout</a>
-			</div>
-		</div>
-	</nav>
 
 	<!-- HERO BANNER -->
 	<header class="vox-hero" style="background-image: linear-gradient(rgba(22, 27, 152, 0.72), rgba(22, 27, 152, 0.78)), url('<?= base_url('assets/bg-gedung.jpg') ?>'); background-size: cover; background-position: center;">
@@ -249,75 +218,8 @@
 		</div>
 	</main>
 
-	<!-- FOOTER -->
-	<footer class="vox-footer">
-		<div class="container">
-			<div class="row">
-				<!-- Kolom 1: Tautan -->
-				<div class="col-md-3 mb-4 mb-md-0">
-					<h6>Tautan</h6>
-					<ul>
-						<li><a href="#">&rsaquo; Seleksi Mahasiswa Baru (SMB)</a></li>
-						<li><a href="#">&rsaquo; Kemahasiswaan</a></li>
-						<li><a href="#">&rsaquo; Publikasi Ilmiah</a></li>
-						<li><a href="#">&rsaquo; E-Learning</a></li>
-						<li><a href="#">&rsaquo; P4O</a></li>
-						<li><a href="#">&rsaquo; KBKPP</a></li>
-						<li><a href="#">&rsaquo; Pusat Pengembangan Karir (PPK)</a></li>
-					</ul>
-				</div>
-
-				<!-- Kolom 2: Dukungan -->
-				<div class="col-md-3 mb-4 mb-md-0">
-					<h6>Dukungan</h6>
-					<div class="footer-sub">Legalitas/Ijazah</div>
-					<ul>
-						<li><a href="#">&rsaquo; Cek Transkrip Digital</a></li>
-						<li><a href="#">&rsaquo; Layanan Akademik</a></li>
-						<li><a href="#">&rsaquo; English Version</a></li>
-						<li><a href="#">&rsaquo; Direktori</a></li>
-						<li><a href="#">&rsaquo; Unduh Official Logo</a></li>
-						<li><a href="#">&rsaquo; Peta Situs</a></li>
-					</ul>
-				</div>
-
-				<!-- Kolom 3: Hubungi Kami -->
-				<div class="col-md-3 mb-4 mb-md-0">
-					<h6>Hubungi Kami</h6>
-					<p class="mb-2" style="color:#e0e7ff; line-height:1.45;">
-						Jl. Kampus Polban No.1, Ciwaruga, Kec. Parongpong,<br>
-						Kabupaten Bandung Barat, Jawa Barat - Indonesia<br>
-						Kode Pos 40559 | Kotak Pos Bandung 1234
-					</p>
-					<p class="mb-1" style="color:#e0e7ff;">
-						<strong>Telepon</strong> : 022 - 2013789 / 022 - 2015271 / 022 - 2013898 (Hunting)
-					</p>
-					<p class="mb-1" style="color:#e0e7ff;">
-						<strong>Fax</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 022 - 2013889
-					</p>
-					<p class="mb-0" style="color:#e0e7ff;">
-						<strong>Email</strong> &nbsp;&nbsp;: polban@polban.ac.id / humas@polban.ac.id
-					</p>
-				</div>
-
-				<!-- Kolom 4: Google Maps -->
-				<div class="col-md-3">
-					<div class="footer-map-box">
-						<iframe
-							src="https://www.google.com/maps?q=Politeknik+Negeri+Bandung&output=embed"
-							width="100%"
-							height="100%"
-							style="border:0;"
-							allowfullscreen=""
-							loading="lazy">
-						</iframe>
-					</div>
-				</div>
-			</div>
-		</div>
-	</footer>
-
 	<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
+<?= $this->endsection() ?>
