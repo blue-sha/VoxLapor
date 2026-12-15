@@ -1,12 +1,26 @@
 <?php
-/** @var array $laporan */
+/**
+ * @var array  $laporan
+ * @var array  $tanggapan
+ * @var bool   $isEdit
+ * @var string $nama_petugas
+ */
+
+$isEdit     = $isEdit ?? false;
+$tanggapan  = $tanggapan ?? [];
+$statusVal  = old('statusPenanganan', $tanggapan['status_penanganan'] ?? '');
+$hasilVal   = old('hasilPemeriksaan', $tanggapan['hasil_pemeriksaan'] ?? '');
+$tindakanVal = old('tindakan', $tanggapan['tindakan_dilakukan'] ?? '');
+$tglPeriksa = old('tanggalPemeriksaan', $tanggapan['tanggal_pemeriksaan'] ?? '');
+$targetVal  = old('target', $tanggapan['target_penyelesaian'] ?? '');
+$ttdLama    = $tanggapan['ttd'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Balas Laporan - VoxLapor</title>
+    <title><?= $isEdit ? 'Edit Balasan Laporan' : 'Balas Laporan' ?> - VoxLapor</title>
     <style>
         :root {
             --primary: #1428b8;
@@ -76,6 +90,8 @@
             width: 100%; max-width: 100%; height: 110px;
             background: #fff; border: 1px dashed #94a3b8; border-radius: 6px; touch-action: none;
         }
+        .ttd-preview { margin-bottom: 8px; }
+        .ttd-preview img { max-height: 60px; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
         .btn-clear {
             margin-top: 8px; background: #fff; border: 1px solid var(--border);
             color: var(--primary-dark); border-radius: 6px; padding: 4px 12px; font-size: 0.8rem; cursor: pointer;
@@ -115,164 +131,173 @@
     </style>
 </head>
 <body>
-
-<div class="modal-card">
-    <div class="modal-header">
-        <h2>Hasil Tindak Lanjut</h2>
-        <a href="<?= base_url('petugas/detail/' . $laporan['id']) ?>" class="close-link" title="Kembali">&times;</a>
-    </div>
-
-    <form id="formLapor" class="modal-body" action="<?= base_url('petugas/tanggapan/' . $laporan['id']) ?>" method="post" enctype="multipart/form-data">
-        <?= csrf_field() ?>
-
-        <!-- Status Penanganan -->
-        <div class="status-bar">
-            <div class="status-icon">&#10003;</div>
-            <div class="status-box">
-                <span class="status-label">Status Penanganan</span>
-                <div class="status-options">
-                    <label class="status-pill">
-                        <input type="radio" name="statusPenanganan" value="selesai" <?= old('statusPenanganan') === 'selesai' ? 'checked' : '' ?> required>
-                        <span>Selesai</span>
-                    </label>
-                    <label class="status-pill">
-                        <input type="radio" name="statusPenanganan" value="diproses" <?= old('statusPenanganan') === 'diproses' ? 'checked' : '' ?>>
-                        <span>Dalam Proses</span>
-                    </label>
-                    <label class="status-pill">
-                        <input type="radio" name="statusPenanganan" value="menunggu_pengadaan" <?= old('statusPenanganan') === 'menunggu_pengadaan' ? 'checked' : '' ?>>
-                        <span>Menunggu Pengadaan</span>
-                    </label>
-                    <label class="status-pill">
-                        <input type="radio" name="statusPenanganan" value="diteruskan" <?= old('statusPenanganan') === 'diteruskan' ? 'checked' : '' ?>>
-                        <span>Diteruskan</span>
-                    </label>
-                </div>
-            </div>
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2><?= $isEdit ? 'Edit Hasil Tindak Lanjut' : 'Hasil Tindak Lanjut' ?></h2>
+            <a href="<?= base_url('petugas/detail/' . $laporan['id']) ?>" class="close-link" title="Kembali">&times;</a>
         </div>
 
-        <!-- Hasil Pemeriksaan -->
-        <div class="section-box">
-            <label for="hasilPemeriksaan" class="section-tab">&#128196; Hasil Pemeriksaan</label>
-            <textarea name="hasilPemeriksaan" id="hasilPemeriksaan" maxlength="500"
-                placeholder="Hasil Pemeriksaan Petugas..." required><?= old('hasilPemeriksaan') ?></textarea>
-        </div>
+        <form id="formLapor" class="modal-body" action="<?= base_url('petugas/tanggapan/' . $laporan['id']) ?>" method="post" enctype="multipart/form-data">
+            <?= csrf_field() ?>
 
-        <!-- Tindakan Yang Dilakukan -->
-        <div class="section-box">
-            <label for="tindakan" class="section-tab">&#9881; Tindakan Yang Dilakukan</label>
-            <textarea name="tindakan" id="tindakan" maxlength="500"
-                placeholder="Tindakan Yang Dilakukan Oleh Petugas" required><?= old('tindakan') ?></textarea>
-        </div>
-
-        <!-- Tanda Tangan & Tanggal Pemeriksaan -->
-        <div class="two-col">
-            <div class="section-box" style="margin-bottom:0;">
-                <div class="section-tab">&#9998; Tanda Tangan Petugas</div>
-                <div class="ttd-area">
-                    <canvas id="ttd" width="300" height="110"></canvas>
-                    <input type="hidden" name="ttdData" id="ttdData">
-                    <div>
-                        <button type="button" class="btn-clear" onclick="hapus()">Hapus</button>
+            <!-- Status Penanganan -->
+            <div class="status-bar">
+                <div class="status-icon">&#10003;</div>
+                <div class="status-box">
+                    <span class="status-label">Status Penanganan</span>
+                    <div class="status-options">
+                        <label class="status-pill">
+                            <input type="radio" name="statusPenanganan" value="selesai" <?= $statusVal === 'selesai' ? 'checked' : '' ?> required>
+                            <span>Selesai</span>
+                        </label>
+                        <label class="status-pill">
+                            <input type="radio" name="statusPenanganan" value="diproses" <?= ($statusVal === 'diproses' || $statusVal === 'di_proses') ? 'checked' : '' ?>>
+                            <span>Dalam Proses</span>
+                        </label>
+                        <label class="status-pill">
+                            <input type="radio" name="statusPenanganan" value="menunggu_pengadaan" <?= $statusVal === 'menunggu_pengadaan' ? 'checked' : '' ?>>
+                            <span>Menunggu Pengadaan</span>
+                        </label>
+                        <label class="status-pill">
+                            <input type="radio" name="statusPenanganan" value="diteruskan" <?= $statusVal === 'diteruskan' ? 'checked' : '' ?>>
+                            <span>Diteruskan</span>
+                        </label>
                     </div>
                 </div>
             </div>
 
-            <div class="date-box">
-                <label for="tanggalPemeriksaan" class="section-tab">&#128197; Tanggal pemeriksaan</label>
-                <input type="date" name="tanggalPemeriksaan" id="tanggalPemeriksaan" value="<?= old('tanggalPemeriksaan') ?>" required>
+            <!-- Hasil Pemeriksaan -->
+            <div class="section-box">
+                <label for="hasilPemeriksaan" class="section-tab">&#128196; Hasil Pemeriksaan</label>
+                <textarea name="hasilPemeriksaan" id="hasilPemeriksaan" maxlength="500"
+                    placeholder="Hasil Pemeriksaan Petugas..." required><?= esc($hasilVal) ?></textarea>
             </div>
-        </div>
 
-        <br>
+            <!-- Tindakan Yang Dilakukan -->
+            <div class="section-box">
+                <label for="tindakan" class="section-tab">&#9881; Tindakan Yang Dilakukan</label>
+                <textarea name="tindakan" id="tindakan" maxlength="500"
+                    placeholder="Tindakan Yang Dilakukan Oleh Petugas" required><?= esc($tindakanVal) ?></textarea>
+            </div>
 
-        <!-- Target Penyelesaian & Nama Petugas -->
-        <div class="footer-bar">
-            <div class="footer-cell">
-                <span style="font-size:1.3rem; color:var(--primary);">&#128197;</span>
-                <div>
-                    <label for="target">Target Penyelesaian</label>
-                    <input type="date" name="target" id="target" value="<?= old('target') ?>">
+            <!-- Tanda Tangan & Tanggal Pemeriksaan -->
+            <div class="two-col">
+                <div class="section-box" style="margin-bottom:0;">
+                    <div class="section-tab">&#9998; Tanda Tangan Petugas</div>
+                    <div class="ttd-area">
+                        <?php if ($isEdit && ! empty($ttdLama)) : ?>
+                            <div class="ttd-preview">
+                                <div style="font-size:0.75rem; color:var(--muted); margin-bottom:4px;">Tanda tangan saat ini:</div>
+                                <img src="<?= base_url('uploads/tandatangan/petugas/' . esc($ttdLama, 'attr')) ?>" alt="Tanda tangan saat ini">
+                            </div>
+                        <?php endif; ?>
+                        <canvas id="ttd" width="300" height="110"></canvas>
+                        <input type="hidden" name="ttdData" id="ttdData">
+                        <div>
+                            <button type="button" class="btn-clear" onclick="hapus()">Hapus</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="date-box">
+                    <label for="tanggalPemeriksaan" class="section-tab">&#128197; Tanggal pemeriksaan</label>
+                    <input type="date" name="tanggalPemeriksaan" id="tanggalPemeriksaan" value="<?= esc($tglPeriksa) ?>" required>
                 </div>
             </div>
-            <div class="footer-cell">
-                <span style="font-size:1.3rem; color:var(--primary);">&#128100;</span>
-                <div>
-                    <label>Petugas</label>
-                    <div class="petugas-name"><?= esc($nama_petugas ?? session('nama') ?? 'Nama Petugas') ?></div>
+
+            <br>
+
+            <!-- Target Penyelesaian & Nama Petugas -->
+            <div class="footer-bar">
+                <div class="footer-cell">
+                    <span style="font-size:1.3rem; color:var(--primary);">&#128197;</span>
+                    <div>
+                        <label for="target">Target Penyelesaian</label>
+                        <input type="date" name="target" id="target" value="<?= esc($targetVal) ?>">
+                    </div>
+                </div>
+                <div class="footer-cell">
+                    <span style="font-size:1.3rem; color:var(--primary);">&#128100;</span>
+                    <div>
+                        <label>Petugas</label>
+                        <div class="petugas-name"><?= esc($nama_petugas ?? session('nama') ?? 'Nama Petugas') ?></div>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="submit-wrap">
-            <button type="submit" class="btn-submit">Submit Balasan</button>
-        </div>
-    </form>
-</div>
+            <div class="submit-wrap">
+                <button type="submit" class="btn-submit">
+                    <?= $isEdit ? 'Update Balasan' : 'Submit Balasan' ?>
+                </button>
+            </div>
+        </form>
+    </div>
 
-<script>
-    const canvas = document.getElementById("ttd");
-    const ctx = canvas.getContext("2d");
-    const formLapor = document.getElementById("formLapor");
-    const ttdDataInput = document.getElementById("ttdData");
-    let lagiGambar = false;
-    let adaTtd = false;
+    <script>
+        const isEditMode = <?= $isEdit ? 'true' : 'false' ?>;
+        const canvas = document.getElementById("ttd");
+        const ctx = canvas.getContext("2d");
+        const formLapor = document.getElementById("formLapor");
+        const ttdDataInput = document.getElementById("ttdData");
+        let lagiGambar = false;
+        let adaTtd = false;
 
-    function sesuaikanResolusiCanvas() {
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-            canvas.width = Math.round(rect.width);
-            canvas.height = Math.round(rect.height);
-            ctx.lineWidth = 2;
-            ctx.lineCap = "round";
-            ctx.strokeStyle = "#0f172a";
+        function sesuaikanResolusiCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                canvas.width = Math.round(rect.width);
+                canvas.height = Math.round(rect.height);
+                ctx.lineWidth = 2;
+                ctx.lineCap = "round";
+                ctx.strokeStyle = "#0f172a";
+                adaTtd = false;
+            }
         }
-    }
-    sesuaikanResolusiCanvas();
-    window.addEventListener("resize", sesuaikanResolusiCanvas);
+        sesuaikanResolusiCanvas();
+        window.addEventListener("resize", sesuaikanResolusiCanvas);
 
-    function posisi(e) {
-        const r = canvas.getBoundingClientRect();
-        return {
-            x: e.clientX - r.left,
-            y: e.clientY - r.top
-        };
-    }
-
-    canvas.addEventListener("pointerdown", function(e) {
-        lagiGambar = true;
-        const p = posisi(e);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        canvas.setPointerCapture(e.pointerId);
-    });
-
-    canvas.addEventListener("pointermove", function(e) {
-        if (!lagiGambar) return;
-        const p = posisi(e);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        adaTtd = true;
-    });
-
-    canvas.addEventListener("pointerup", function() {
-        lagiGambar = false;
-    });
-
-    function hapus() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ttdDataInput.value = "";
-        adaTtd = false;
-    }
-
-    formLapor.addEventListener("submit", function(e) {
-        if (!adaTtd) {
-            e.preventDefault();
-            alert("Tanda tangan wajib diisi.");
-            return;
+        function posisi(e) {
+            const r = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - r.left,
+                y: e.clientY - r.top
+            };
         }
-        ttdDataInput.value = canvas.toDataURL("image/png");
-    });
-</script>
+
+        canvas.addEventListener("pointerdown", function(e) {
+            lagiGambar = true;
+            const p = posisi(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            canvas.setPointerCapture(e.pointerId);
+        });
+
+        canvas.addEventListener("pointermove", function(e) {
+            if (!lagiGambar) return;
+            const p = posisi(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            adaTtd = true;
+        });
+
+        canvas.addEventListener("pointerup", function() {
+            lagiGambar = false;
+        });
+
+        function hapus() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ttdDataInput.value = "";
+            adaTtd = false;
+        }
+
+        formLapor.addEventListener("submit", function(e) {
+            if (!isEditMode && !adaTtd) {
+                e.preventDefault();
+                alert("Tanda tangan wajib diisi.");
+                return;
+            }
+            ttdDataInput.value = adaTtd ? canvas.toDataURL("image/png") : "";
+        });
+    </script>
 </body>
 </html>

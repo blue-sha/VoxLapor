@@ -1,6 +1,9 @@
-<?php /** @var \Config\Auth $config */ ?>
+<?php
+
+/** @var \Config\Auth $config */ ?>
 <!doctype html>
 <html lang="id">
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -144,6 +147,7 @@
 		}
 	</style>
 </head>
+
 <body>
 
 	<!-- Navbar atas: logo + Politeknik Negeri Bandung VoxLapor lebih ke pinggir kiri, Home agak ke tengah -->
@@ -181,25 +185,25 @@
 							<form action="<?= url_to('login') ?>" method="post">
 								<?= csrf_field() ?>
 
-<?php if ($config->validFields === ['email']): ?>
-								<div class="form-group">
-									<label for="login"><?= lang('Auth.email') ?></label>
-									<input type="email" class="form-control <?php if (session('errors.login')) : ?>is-invalid<?php endif ?>"
-										   name="login" placeholder="<?= lang('Auth.email') ?>">
-									<div class="invalid-feedback">
-										<?= session('errors.login') ?>
+								<?php if ($config->validFields === ['email']): ?>
+									<div class="form-group">
+										<label for="login"><?= lang('Auth.email') ?></label>
+										<input type="email" class="form-control <?php if (session('errors.login')) : ?>is-invalid<?php endif ?>"
+											name="login" placeholder="<?= lang('Auth.email') ?>">
+										<div class="invalid-feedback">
+											<?= session('errors.login') ?>
+										</div>
 									</div>
-								</div>
-<?php else: ?>
-								<div class="form-group">
-									<label for="login"><?= lang('Auth.emailOrUsername') ?></label>
-									<input type="text" class="form-control <?php if (session('errors.login')) : ?>is-invalid<?php endif ?>"
-										   name="login" placeholder="<?= lang('Auth.emailOrUsername') ?>">
-									<div class="invalid-feedback">
-										<?= session('errors.login') ?>
+								<?php else: ?>
+									<div class="form-group">
+										<label for="login"><?= lang('Auth.emailOrUsername') ?></label>
+										<input type="text" class="form-control <?php if (session('errors.login')) : ?>is-invalid<?php endif ?>"
+											name="login" placeholder="<?= lang('Auth.emailOrUsername') ?>">
+										<div class="invalid-feedback">
+											<?= session('errors.login') ?>
+										</div>
 									</div>
-								</div>
-<?php endif; ?>
+								<?php endif; ?>
 
 								<div class="form-group">
 									<label for="password"><?= lang('Auth.password') ?></label>
@@ -209,30 +213,30 @@
 									</div>
 								</div>
 
-<?php if ($config->allowRemembering): ?>
-								<div class="form-check">
-									<label class="form-check-label">
-										<input type="checkbox" name="remember" class="form-check-input" <?php if (old('remember')) : ?> checked <?php endif ?>>
-										<?= lang('Auth.rememberMe') ?>
-									</label>
-								</div>
-<?php endif; ?>
+								<?php if ($config->allowRemembering): ?>
+									<div class="form-check">
+										<label class="form-check-label">
+											<input type="checkbox" name="remember" class="form-check-input" <?php if (old('remember')) : ?> checked <?php endif ?>>
+											<?= lang('Auth.rememberMe') ?>
+										</label>
+									</div>
+								<?php endif; ?>
 
 								<br>
-								<div class="g-recaptcha mb-3" data-sitekey="<?= env('RECAPTCHA_SITEKEY') ?>"></div>
+								<div class="g-recaptcha mb-3" data-sitekey="<?= env('RECAPTCHA_SITEKEY'); ?>"></div>
 
 								<button type="submit" class="btn btn-primary btn-block"><?= lang('Auth.loginAction') ?></button>
 
-<?php if ($config->allowRegistration) : ?>
-								<a href="<?= url_to('register') ?>" class="btn btn-outline-light btn-block mt-2">Register</a>
-<?php endif; ?>
+								<?php if ($config->allowRegistration) : ?>
+									<a href="<?= url_to('register') ?>" class="btn btn-outline-light btn-block mt-2">Register</a>
+								<?php endif; ?>
 							</form>
 							<script src="https://www.google.com/recaptcha/api.js" async defer></script>
 
-<?php if ($config->activeResetter): ?>
-							<hr>
-							<p class="mb-0"><a href="<?= url_to('forgot') ?>"><?= lang('Auth.forgotYourPassword') ?></a></p>
-<?php endif; ?>
+							<?php if ($config->activeResetter): ?>
+								<hr>
+								<p class="mb-0"><a href="<?= url_to('forgot') ?>"><?= lang('Auth.forgotYourPassword') ?></a></p>
+							<?php endif; ?>
 						</div>
 					</div>
 
@@ -244,4 +248,5 @@
 	<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
+
 </html>

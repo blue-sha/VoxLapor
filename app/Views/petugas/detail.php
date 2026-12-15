@@ -88,10 +88,7 @@
 <header class="topbar">
     <strong>VoxLapor</strong>
     <nav>
-        <a href="<?= base_url('petugas') ?>">Home</a>
-        <a href="<?= base_url('petugas/riwayat') ?>">Riwayat</a>
-        <a href="<?= base_url('petugas/keluhan') ?>">Laporan</a>
-        <a href="<?= base_url('petugas/pengaturan') ?>">Pengaturan</a>
+        <a href="<?= base_url('petugas/dashboard') ?>">Home</a>
     </nav>
 </header>
 
@@ -232,11 +229,9 @@
             <button type="submit" class="btn btn-approve">Approve</button>
         </form>
 
-        <a href="<?= base_url('petugas/tanggap/' . $laporan['id']) ?>" class="btn btn-followup">Lihat Tindak Lanjut Petugas</a>
+        <a href="<?= base_url('petugas/lihat/' . $laporan['id']) ?>" class="btn btn-followup">Lihat Tindak Lanjut Petugas</a>
     </div>
 
-    <div class="info-banner">
-        &#9432; Informasi ini dapat diperbarui sebelum disetujui oleh petugas dan dalam status diproses
     </div>
 </main>
 

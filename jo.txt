@@ -1,0 +1,55 @@
+$fallbackKeluhan = [
+    [
+        'id'            => 31,
+        'nomor_laporan' => 'LAP-202612-0031',
+        'nama_pelapor'  => 'ilyas',
+        'gedung'        => 'Gedung P2T',
+        'objek'         => 'komputer',
+        'status'        => 'selesai',
+        'deskripsi'     => 'Unit komputer laboratorium bermasalah dan sudah diperbaiki.',
+    ],
+    [
+        'id'            => 30,
+        'nomor_laporan' => 'LAP-202612-0030',
+        'nama_pelapor'  => 'fasha el gasing',
+        'gedung'        => 'Gedung P2T',
+        'objek'         => 'ac',
+        'status'        => 'menunggu',
+        'deskripsi'     => 'AC ruang kelas kurang dingin.',
+    ],
+    [
+        'id'            => 29,
+        'nomor_laporan' => 'LAP-202612-0029',
+        'nama_pelapor'  => 'fasha el gasing',
+        'gedung'        => 'Gedung P2T',
+        'objek'         => 'ac',
+        'status'        => 'diproses',
+        'deskripsi'     => 'Pengecekan unit AC oleh teknisi.',
+    ],
+    [
+        'id'            => 28,
+        'nomor_laporan' => 'LAP-202612-0028',
+        'nama_pelapor'  => 'fasha el gasing',
+        'gedung'        => 'Gedung Direktorat',
+        'objek'         => 'ac',
+        'status'        => 'diproses',
+        'deskripsi'     => 'Perbaikan aliran udara AC ruangan.',
+    ],
+    [
+        'id'            => 27,
+        'nomor_laporan' => 'LAP-202612-0027',
+        'nama_pelapor'  => 'ppppp',
+        'gedung'        => 'Pendopo Tonny Soewandito',
+        'objek'         => 'ac',
+        'status'        => 'diproses',
+        'deskripsi'     => 'Pemeriksaan unit AC pada area kegiatan.',
+    ],
+];
+
+$sumberLaporan    = (!empty($laporan) && is_array($laporan)) ? $laporan : $fallbackKeluhan;
+$laporanDashboard = array_slice($sumberLaporan, 0, 5);
+
+ <div class="table-footer">
+                <div>Menampilkan <?= count($laporanDashboard) ?> dari <?= count($sumberLaporan) ?> keluhan (<?= esc($waktuServerStr) ?>)</div>
+                <a href="<?= base_url('petugas/keluhan') ?>" class="more-link">Selengkapnya &gt;</a>
+            </div>

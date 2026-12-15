@@ -74,3 +74,8 @@ document.getElementById('foto').addEventListener('change', function () {
 21. folder views(Petugas)
 22. views folder User(Dashboard,detail,Lapor) file baru tanggapan
 23. public
+
+14 desember 2026
+
+24. petugas controler berubah ada penambahan
+25. folder petugas sebagian besar berubah kecuali keluhan

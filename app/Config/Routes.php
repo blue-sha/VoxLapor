@@ -32,6 +32,7 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->post('tolak/(:num)', 'Petugas\PetugasController::tolak/$1');
     $routes->get('tanggap/(:num)', 'Petugas\PetugasController::tanggap/$1');
     $routes->post('tanggapan/(:num)', 'Petugas\PetugasController::tanggapan/$1');
+    $routes->get('lihat/(:num)','petugas\PetugasController::lihat/$1');
 });
 
 // USER ROUTES
