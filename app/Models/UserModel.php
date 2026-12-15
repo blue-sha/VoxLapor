@@ -29,6 +29,8 @@ class UserModel extends Model
         'deleted_at',
         'full_name',
         'foto_profil',
+        'tanda_tangan',
+        'jabatan'
     ];
 
     protected bool $allowEmptyInserts = false;

@@ -48,7 +48,7 @@ class PengesahanLaporan extends Migration
                 'constraint'=> 255,
                 'null'      => true,
             ],
-            'pengesah_id' => [
+            'user_id' => [
                 'type'      => 'INT',
                 'unsigned'  => true,
                 'null'      => true,
