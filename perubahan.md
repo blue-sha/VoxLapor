@@ -91,3 +91,5 @@ public function dashboard()
         ]);
     }
 
+7. Views/Home.php & views/User : melakukan perubahan serta resposif untuk tampilan handphone
+8. Views/Layout/Navbar : Memperbarui tampilan untuk handphone dan menambah responsifitas pada navbar untuk semua role
