@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @var string $username
+ * @var string $usernamez
  */
 ?>
 

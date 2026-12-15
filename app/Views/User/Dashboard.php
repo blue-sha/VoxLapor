@@ -12,7 +12,7 @@ helper('auth'); ?>
 <?= $this->section('styles') ?>
 <style>
     .user-dashboard {
-        background-color: #f0f4f8;
+        background-color: #F4F7FB;
     }
 
     .user-dashboard .btn-primary {
@@ -29,55 +29,144 @@ helper('auth'); ?>
         max-width: 1140px;
     }
 
+
     .dashboard-overview {
         border-radius: 1rem;
-        border: 1px solid;
+        --dashboard-illustration-max-width: 28rem;
+        background-color: #FFFFFF;
+        border: 1px solid #E3EAF3;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .dashboard-overview .img-lapor {
+        display: block;
+        width: 100%;
+        max-width: var(--dashboard-illustration-max-width);
+        height: auto;
+        margin-inline: auto;
     }
 
     .dashboard-filter-button {
         min-width: 92px;
     }
 
+
+    .dashboard-filter-button {
+        min-width: clamp(30px, 17vw, 92px);
+        padding-inline: 0.5rem;
+        font-size: clamp(0.72rem, 2.7vw, 0.875rem);
+    }
+
     .dashboard-history-table {
-        --bs-table-bg: #1E293B;
-        --bs-table-color: #fff;
-        --bs-table-border-color: #334155;
-        --bs-table-hover-bg: #334155;
-        --bs-table-hover-color: #fff;
-        table-layout: fixed;
-        width: 100%;
+        font-size: clamp(0.72rem, 2.7vw, 0.875rem);
     }
 
-    .dashboard-history-table td {
-        white-space: normal;
-        word-break: break-word;
+    .dashboard-history-table tbody {
+        display: block;
+        padding: 0.5rem;
+    }
+
+    .dashboard-history-table tbody tr[data-report-row] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.65rem 0.75rem;
+        margin-bottom: 0.75rem;
+        padding: 1rem;
+        border: 1px solid #334155;
+        border-radius: 0.875rem;
+        background-color: #1e293b;
+        color: #fff;
+    }
+
+    .dashboard-history-table tbody tr[data-report-row] td {
+        display: block;
+        width: auto !important;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        box-shadow: none;
         overflow-wrap: anywhere;
-        vertical-align: middle;
-        padding: 0.75rem 0.75rem;
     }
 
-    .dashboard-history-table td:nth-child(1) {
-        width: 13%;
+    .dashboard-history-table tbody tr[data-report-row] td:nth-child(1) {
+        grid-column: 1;
+        grid-row: 3;
+        align-self: center;
+        color: #cbd5e1;
+        font-size: 0.75rem;
     }
 
-    .dashboard-history-table td:nth-child(2) {
-        width: 20%;
+    .dashboard-history-table tbody tr[data-report-row] td:nth-child(2) {
+        grid-column: 1;
+        grid-row: 1;
     }
 
-    .dashboard-history-table td:nth-child(3) {
-        width: 50%;
+    .dashboard-history-table .dashboard-history-number {
+        color: #cbd5e1;
+        font-size: 0.75rem;
     }
 
-    .dashboard-history-table td:nth-child(4) {
-        width: 8%;
+    .dashboard-history-table .dashboard-history-object {
+        display: block;
+        margin-top: 0.15rem;
+        font-size: 1rem !important;
+        line-height: 1.35;
     }
 
-    .dashboard-history-table td:nth-child(5) {
-        width: 9%;
+    .dashboard-history-table .dashboard-history-priority {
+        display: inline-block;
+        margin-top: 0.5rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background-color: #334155;
+        font-size: 0.75rem;
     }
 
-    .dashboard-history-table .text-secondary {
-        color: #cbd5e1 !important;
+    .dashboard-history-table .dashboard-history-job,
+    .dashboard-history-table .dashboard-history-reporter,
+    .dashboard-history-table .dashboard-history-description {
+        display: none;
+    }
+
+    .dashboard-history-table tbody tr[data-report-row] td:nth-child(3) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        color: #e2e8f0;
+        font-size: 0.875rem;
+    }
+
+    .dashboard-history-table tbody tr[data-report-row] td:nth-child(4) {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+    }
+
+    .dashboard-history-table tbody tr[data-report-row] td:nth-child(4) .badge {
+        font-size: 0.7rem;
+        white-space: nowrap;
+    }
+
+    .dashboard-history-table tbody tr[data-report-row] td:nth-child(5) {
+        grid-column: 2;
+        grid-row: 3;
+        justify-self: end;
+    }
+
+    .dashboard-history-table tbody tr[data-report-row] td:nth-child(5) .btn {
+        padding: 0.3rem 0.7rem !important;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .dashboard-history-table tbody tr[data-report-empty] {
+        display: block;
+    }
+
+    .dashboard-history-table tbody tr[data-report-empty] td {
+        display: block;
+        width: auto;
     }
 </style>
 <?= $this->endsection() ?>
@@ -123,7 +212,7 @@ helper('auth'); ?>
                 <div class=" col-md-6">
                     <img
                         src="<?= base_url('assets/formulir-1.svg') ?>"
-                        class=""
+                        class="img-lapor"
                         alt="Ilustrasi formulir pengaduan">
                 </div>
             </div>
@@ -137,7 +226,7 @@ helper('auth'); ?>
                 </button>
             </div>
 
-            <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2 p-3">
+            <div class="d-flex flex-nowrap justify-content-center justify-content-md-start gap-2 p-3">
                 <button type="button" class="btn btn-primary dashboard-filter-button" data-report-filter="semua" aria-pressed="true">Semua</button>
                 <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="selesai" aria-pressed="false">Selesai</button>
                 <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="diproses" aria-pressed="false">Diproses</button>
@@ -174,18 +263,17 @@ helper('auth'); ?>
                             $prioritasLabel = $prioritas === '' ? '-' : ucwords($prioritas);
                             ?>
                             <tr data-report-row data-status="<?= esc($status, 'attr') ?>">
-                                <td>
-                                    <div><?= esc($l['nama_pelapor'])  ?></div>
+                                <td class="dashboard-history-reporter">
+                                    <div><?= esc($l['nama_pelapor']) ?></div>
                                 </td>
-                                <td class="small"><span class="fw-bold fs-5"><?= esc($l['objek'] ?? '-') ?></span>
-                                    <div class=""><?= esc($l['nomor_laporan'] ?? '-') ?></div>
-                                    <div class="<?= esc($prioritasClass, 'attr') ?>"><?= esc($prioritasLabel) ?></div>
-                                    <div>Jabatan : <?= esc($l['jabatan']) ?></div>
+                                <td class="small">
+                                    <span class="fw-bold fs-5 dashboard-history-object"><?= esc($l['objek'] ?? '-') ?></span>
+                                    <div class="dashboard-history-priority <?= esc($prioritasClass, 'attr') ?>">Prioritas: <?= esc($prioritasLabel) ?></div>
+                                    <div class="dashboard-history-number"><?= esc($l['nomor_laporan'] ?? '-') ?></div>
                                 </td>
 
                                 <td>
                                     <div class="fw-semibold"><?= esc($l['gedung'] ?? '-') ?>, Lantai <?= esc($l['lantai'] ?? '-') ?>, <?= esc($l['ruangan'] ?? '-') ?></div>
-                                    <span class="small text-secondary"><?= esc($l['keluhan'] ?? '-') ?></span>
                                 </td>
                                 <td><span class="badge <?= esc($statusClass, 'attr') ?>"><?= esc(ucfirst($status)) ?></span></td>
                                 <td class="text-center">

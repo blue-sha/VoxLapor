@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use CodeIgniter\Model;
+use InvalidArgumentException;
 
 class TanggapanLaporanModel extends Model
 {
@@ -12,7 +13,8 @@ class TanggapanLaporanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['laporan_id', 'petugas_id', 'tanggal_pemeriksaan', 'hasil_pemeriksaan', 'tindakan_dilakukan', 'status_penanganan', 'target_penyelesaian'];
+    protected $allowedFields    = ['laporan_id', 'petugas_id', 'tanggal_pemeriksaan', 'hasil_pemeriksaan', 
+    'tindakan_dilakukan', 'status_penanganan', 'target_penyelesaian','ttd'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;
@@ -43,4 +45,30 @@ class TanggapanLaporanModel extends Model
     protected $afterFind      = [];
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
+
+    private const ALLOWED_DIRECTIONS = ['ASC', 'DESC'];
+
+    public function getByLaporanId(int $laporan_id, string $order = "DESC"): array {
+        if ($laporan_id <= 0) {
+            throw new InvalidArgumentException("ID laporan harus berupa bilangan asli dan bulat.");
+        }
+
+        $direction = strtoupper(trim($order));
+        if (! in_array($direction, self::ALLOWED_DIRECTIONS, true)) {
+            throw new InvalidArgumentException("Arah urutan '{$order}' tidak valid. Gunakan 'ASC' atau 'DESC'.");
+        }
+
+        return $this->where('laporan_id', $laporan_id)->orderBy('created_at', $direction)->findAll();
+    }
+
+    public function simpanTanggapan(int $laporan_id, array $data = []): void
+    {
+        if ($laporan_id <= 0) {
+            throw new InvalidArgumentException("ID laporan harus berupa bilangan asli dan bulat.");
+        }
+
+        if(empty($data['laporan_id'])){
+            throw new InvalidArgumentException("ID laporan wajib diisi.");
+        }
+    }
 }

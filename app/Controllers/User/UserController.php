@@ -12,8 +12,7 @@ class UserController extends BaseController
 
         $data = [
             'username' => user()->full_name ?: user()->username,
-            'laporan' => (new LaporanModel())->getLaporanByUser(user_id()),
-            'hideNavbar' => true,
+            'laporan' => (new LaporanModel())->getLaporanByAny(['user_id' => user_id()]),
         ];
 
         return view('User/Dashboard', $data);

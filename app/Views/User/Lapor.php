@@ -85,10 +85,27 @@
                         <label for="namaPelapor" class="form-label">Nama Pelapor</label>
                         <input type="text" class="form-control" name="namaPelapor" id="namaPelapor" required placeholder="Masukkan nama Anda">
                     </div>
-                    <div class="col-md-6">
-                        <label for="unitProgram" class="form-label">Unit/Program Studi</label>
-                        <input type="text" class="form-control" name="unitProgram" id="unitProgram" required placeholder="Masukkan unit atau program studi">
-                    </div>
+                    <div class="col-6">
+                                <label for="unitProgram" class="form-label">Unit Program Studi</label>
+                                <select name="unitProgram" id="unitProgram" class="selectDenganLainnya form-select">
+                                    <option value="Teknik Sipil">Teknik Sipil</option>
+                                    <option value="Teknik Mesin">Teknik Mesin</option>
+                                    <option value="Teknik Refrigerasi dan Tata Udara">Teknik Refrigerasi dan Tata Udara</option>
+                                    <option value="Teknik Konversi Energi">Teknik Konversi Energi</option>
+                                    <option value="Teknik Elektro">Teknik elektro</option>
+                                    <option value="Teknik Kimia">Teknik Kimia</option>
+                                    <option value="Lampu Penerangan">Teknik Komputer dan Informatika</option>
+                                    <option value="akuntansi">Akuntansi</option>
+                                    <option value="Administrasi Niaga">Administrasi Niaga</option>
+                                    <option value="Bahasa Inggris">Bahasa Inggrisx  </option>
+                                    <option value="Kebersihan Ruangan">Kebersihan Ruangan</option>
+                                    <option value="lainnya">Lainnya</option>
+                                </select>
+                                <div class="lainnyaContainer" hidden>
+                                    <input type="text" name="UnitProgramLainnya" id="UnitProgramLainnya" class="lainnya form-control" aria-label="Jenis keluhan lainnya" placeholder="Masukkan jenis keluhan lainnya">
+                                    <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
+                                </div>
+                            </div>
                     <div class="col-md-6">
                         <label for="noIdentitas" class="form-label">NIP/NIDN</label>
                         <input type="number" class="form-control" name="noIdentitas" id="noIdentitas" required placeholder="Masukkan NIP/NIDN">

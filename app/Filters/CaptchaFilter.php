@@ -10,6 +10,10 @@ class CaptchaFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
+        if (ENVIRONMENT === 'development') {
+            return;
+        }
+
         /** @var IncomingRequest $request */
         // hanya cek saat form dikirim
         if (strtolower($request->getMethod()) !== 'post') {

@@ -104,11 +104,6 @@
                                 <input type="text" class="form-control <?php if (session('errors.username')) : ?>is-invalid<?php endif ?>" name="username" placeholder="Username" value="<?= old('username') ?>">
                             </div>
 
-                            <!-- Untuk menyetting label Nama -->
-                            <div class="form-group">
-                                <label for="nama">Nama</label>
-                                <input type="text" class="form-control <?php if (session('errors.nama')) : ?>is-invalid<?php endif ?>" name="nama" placeholder="Nama" value="<?= old('nama') ?>">
-                            </div>
 
                             <!-- Untuk menyetting label Password -->
                             <div class="form-group">

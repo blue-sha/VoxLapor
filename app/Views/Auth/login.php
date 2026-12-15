@@ -127,11 +127,15 @@
 <?php endif; ?>
 
 							<br>
+<?php if (ENVIRONMENT !== 'development'): ?>
 							<div class="g-recaptcha mb-3" data-sitekey="<?= env('RECAPTCHA_SITEKEY') ?>"></div>
+<?php endif; ?>
 							
 							<button type="submit" class="btn btn-primary btn-block"><?=lang('Auth.loginAction')?></button>
 						</form>
+<?php if (ENVIRONMENT !== 'development'): ?>
 						<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+<?php endif; ?>
 
 						<hr>
 
