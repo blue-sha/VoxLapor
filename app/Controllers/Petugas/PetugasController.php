@@ -15,10 +15,12 @@ class PetugasController extends BaseController
         return view('petugas/dashboard', [
             'total' => $model->countAllResults(),
             'baru'  => $model->where('status', 'menunggu')->countAllResults(),
+            'laporan' => $model->orderBy('created_at', 'DESC')->paginate(5),
+            'pager'   => $model->pager,
         ]);
     }
 
-    public function keluhan()
+    /*  public function keluhan()
     {
         $status = $this->request->getGet('status') ?? 'menunggu';
         $model  = new LaporanModel();
@@ -34,7 +36,7 @@ class PetugasController extends BaseController
             'pager'   => $model->pager,
             'status'  => $status,
         ]);
-    }
+    }*/
 
     public function detail($id)
     {
@@ -42,7 +44,9 @@ class PetugasController extends BaseController
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }
-        return view('petugas/detail', ['laporan' => $laporan]);
+        return view('petugas/detail', [
+            'laporan' => $laporan,
+            ]);
     }
 
     public function proses($id)
@@ -91,26 +95,61 @@ class PetugasController extends BaseController
         return redirect()->back();
     }
 
-    // BARU: menampilkan form balasan (view petugas/balasan)
+    //menampilkan form balasan
     public function tanggap($id)
     {
         $laporan = (new LaporanModel())->find($id);
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }
-        return view('petugas/balasan', ['laporan' => $laporan]);
+
+        $tanggapan = (new TanggapanLaporanModel())
+            ->where('laporan_id', $id)
+            ->first();
+
+        return view('petugas/balasan', [
+            'laporan'   => $laporan,
+            'tanggapan' => $tanggapan ?? [],
+            'isEdit'    => ! empty($tanggapan),
+        ]);
     }
 
-    // BARU: menyimpan isi form balasan ke tabel tanggapan_laporan
+    public function lihat($id)
+    {
+        $laporan = (new LaporanModel())->find($id);
+        if (! $laporan) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $tanggapan = (new TanggapanLaporanModel())
+            ->where('laporan_id', $id)
+            ->first();
+
+        if (! $tanggapan) {
+            return redirect()->to('petugas/tanggap/' . $id);
+        }
+
+        return view('petugas/lihat', [
+            'laporan'   => $laporan,
+            'tanggapan' => $tanggapan,
+        ]);
+    }
+
+    //menyimpan atau memperbarui isi form balasan ke tabel tanggapan_laporan
     public function tanggapan($id)
     {
         helper('auth');
 
-        $laporanModel = new LaporanModel();
-        $laporan      = $laporanModel->find($id);
+        $laporanModel   = new LaporanModel();
+        $tanggapanModel = new TanggapanLaporanModel();
+
+        $laporan = $laporanModel->find($id);
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }
+
+        $tanggapanLama = $tanggapanModel->where('laporan_id', $id)->first();
+        $isEdit        = ! empty($tanggapanLama);
 
         $rules = [
             'tanggalPemeriksaan' => 'required|valid_date',
@@ -123,25 +162,36 @@ class PetugasController extends BaseController
             return redirect()->back()->withInput();
         }
 
-        // tanda tangan: base64 dari canvas diubah jadi file PNG, diperiksa ulang di server
-        $data = (string) $this->request->getPost('ttdData');
-        if (! str_starts_with($data, 'data:image/png;base64,')) {
-            return redirect()->back()->withInput();
-        }
-        $biner = base64_decode(substr($data, strpos($data, ',') + 1), true);
-        if ($biner === false || strlen($biner) > 1048576 || ! @getimagesizefromstring($biner)) {
+        // pengubah tanda tangan menjadi png (wajib saat buat baru, opsional saat edit jika tidak digambar ulang)
+        $namaTtd = $tanggapanLama['ttd'] ?? null;
+        $data    = (string) $this->request->getPost('ttdData');
+
+        if ($data !== '') {
+            if (! str_starts_with($data, 'data:image/png;base64,')) {
+                return redirect()->back()->withInput();
+            }
+            $biner = base64_decode(substr($data, strpos($data, ',') + 1), true);
+            if ($biner === false || strlen($biner) > 1048576 || ! @getimagesizefromstring($biner)) {
+                return redirect()->back()->withInput();
+            }
+
+            $dir = FCPATH . 'uploads/tandatangan/petugas';
+            if (! is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+            $namaTtdBaru = bin2hex(random_bytes(8)) . '.png';
+            file_put_contents($dir . '/' . $namaTtdBaru, $biner);
+
+            if (! empty($tanggapanLama['ttd']) && is_file($dir . '/' . $tanggapanLama['ttd'])) {
+                @unlink($dir . '/' . $tanggapanLama['ttd']);
+            }
+
+            $namaTtd = $namaTtdBaru;
+        } elseif (! $isEdit) {
             return redirect()->back()->withInput();
         }
 
-        $dir = FCPATH . 'uploads/tanda_tangan/petugas';
-        if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
-        $namaTtd = bin2hex(random_bytes(8)) . '.png';
-        file_put_contents($dir . '/' . $namaTtd, $biner);
-
-        // pilihan form => [nilai enum di tanggapan_laporan, status di tabel laporan]
-        // nilai enum harus sama persis dengan kolom status_penanganan (lihat catatan di bawah)
+        // pilihan form
         $peta = [
             'selesai'            => ['selesai',            'selesai'],
             'diproses'           => ['diproses',           'diproses'],
@@ -150,10 +200,7 @@ class PetugasController extends BaseController
         ];
         [$enum, $statusLaporan] = $peta[$this->request->getPost('statusPenanganan')];
 
-        $db = \Config\Database::connect();
-        $db->transStart();
-
-        (new TanggapanLaporanModel())->insert([
+        $payload = [
             'laporan_id'          => $id,
             'petugas_id'          => user_id(),
             'tanggal_pemeriksaan' => $this->request->getPost('tanggalPemeriksaan'),
@@ -162,13 +209,22 @@ class PetugasController extends BaseController
             'status_penanganan'   => $enum,
             'target_penyelesaian' => $this->request->getPost('target') ?: null,
             'ttd'                 => $namaTtd,
-        ]);
+        ];
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        if ($isEdit) {
+            $tanggapanModel->update($tanggapanLama['id'], $payload);
+        } else {
+            $tanggapanModel->insert($payload);
+        }
 
         $laporanModel->update($id, ['status' => $statusLaporan]);
 
         $db->transComplete();
 
-        return redirect()->to('/petugas/keluhan');
+        return redirect()->to('/petugas/dashboard');
     }
 
     public function index()
