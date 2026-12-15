@@ -168,6 +168,22 @@ helper('auth'); ?>
         display: block;
         width: auto;
     }
+
+    @media (min-width: 768px) {
+        .dashboard-history-table tbody {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .dashboard-history-table tbody tr[data-report-row] {
+            margin-bottom: 0;
+        }
+
+        .dashboard-history-table tbody tr[data-report-empty] {
+            grid-column: 1 / -1;
+        }
+    }
 </style>
 <?= $this->endsection() ?>
 <?= $this->section('content') ?>
