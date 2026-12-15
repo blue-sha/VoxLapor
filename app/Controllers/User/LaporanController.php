@@ -45,7 +45,7 @@ class LaporanController extends BaseController
             $decoded   = base64_decode($rawBase64, true);
 
             if ($decoded !== false && strlen($decoded) > 0 && strncmp($decoded, "\x89PNG\r\n\x1a\n", 8) === 0) {
-                $ttdDir        = 'uploads/tandatangan/user/';
+                $ttdDir        = 'uploads/tanda_tangan/user/';
                 $ttdUploadPath = FCPATH . $ttdDir;
 
                 if (!is_dir($ttdUploadPath) && !mkdir($ttdUploadPath, 0775, true) && !is_dir($ttdUploadPath)) {

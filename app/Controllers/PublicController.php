@@ -25,19 +25,4 @@ class PublicController extends BaseController
     public function beranda() {
         return view('Home');
     }
-
-    public function login()
-    {
-        $data = [
-            'config' => config('Auth'),
-        ];
-        return view('Auth/login', $data);
-    }
-    public function register()
-    {
-        $data = [
-            'config' => config('Auth'),
-        ];
-        return view('Auth/register', $data);
-    }
 }

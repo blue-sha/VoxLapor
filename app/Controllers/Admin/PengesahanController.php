@@ -20,12 +20,8 @@ class PengesahanController extends BaseController
         $this->pengesahanLaporanModel = new PengesahanlaporanModel();
         $this->tanggapanLaporanModel = new TanggapanLaporanModel();
     }
-    public function index()
-    {
-        
-    }
     public function sahkan($laporan_id){
-
+        
     }
     public function tambahKepalaUnit() {
 

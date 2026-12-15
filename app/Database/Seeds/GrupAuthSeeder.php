@@ -21,9 +21,13 @@ class GrupAuthSeeder extends Seeder
                 'description' => 'Petugas penerima dan penindak lanjut laporan',
             ],
             [
+                'name' => 'kepala unit',
+                'description' => 'Kepala Laboratorium/ Unit Program tertentu'
+            ],
+            [
                 'name' => 'admin',
                 'description' => 'Administrator sistem dan data master',
-            ]
+            ],
         ];
 
         foreach($groups as $group) {

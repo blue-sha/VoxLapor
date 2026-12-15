@@ -48,17 +48,15 @@ class TanggapanLaporanModel extends Model
 
     private const ALLOWED_DIRECTIONS = ['ASC', 'DESC'];
 
-    public function getByLaporanId(int $laporan_id, string $order = "DESC"): array {
+    public function getByLaporanId(int $laporan_id): array {
         if ($laporan_id <= 0) {
             throw new InvalidArgumentException("ID laporan harus berupa bilangan asli dan bulat.");
         }
 
-        $direction = strtoupper(trim($order));
-        if (! in_array($direction, self::ALLOWED_DIRECTIONS, true)) {
-            throw new InvalidArgumentException("Arah urutan '{$order}' tidak valid. Gunakan 'ASC' atau 'DESC'.");
-        }
-
-        return $this->where('laporan_id', $laporan_id)->orderBy('created_at', $direction)->findAll();
+        return $this->select(['tanggapan_laporan.*', 'petugas.full_name'])
+            ->where('laporan_id', $laporan_id)
+            ->join('users AS petugas', 'petugas.id = tanggapan_laporan.petugas_id')
+            ->first();
     }
 
     public function simpanTanggapan(int $laporan_id, array $data = []): void

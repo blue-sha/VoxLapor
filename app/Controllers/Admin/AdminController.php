@@ -4,15 +4,18 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Models\LaporanModel;
+use App\Models\TanggapanLaporanModel;
 use App\Models\PengesahanLaporanModel;
 
 class AdminController extends BaseController
 {
     protected LaporanModel $laporanModel;
+    protected TanggapanLaporanModel $tanggapanLaporanModel;
     protected PengesahanLaporanModel $pengesahanLaporanModel;
     public function __construct()
     {
         $this->laporanModel = new LaporanModel();
+        $this->tanggapanLaporanModel = new TanggapanLaporanModel();
         $this->pengesahanLaporanModel = new PengesahanLaporanModel();
     }
 
@@ -49,11 +52,8 @@ class AdminController extends BaseController
     {
         $data = [
             'laporan' => $this->laporanModel->getLaporanByAny(['laporan_id' => $laporan_id]),
+            'tanggapanLaporan' => $this->tanggapanLaporanModel->getByLaporanId($laporan_id),
         ];
         return view('admin/detailadmin', $data);
-    }
-
-    public function pengesahan() {
-        $laporanMenungguPengesahan = $this->laporanModel->getLaporanByAny(['status' => 'menunggu pengesahan'], 10);
     }
 }

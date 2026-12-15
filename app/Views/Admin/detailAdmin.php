@@ -8,6 +8,7 @@
 </head>
 
 <body>
+    <h1>Detail Laporan</h1>
     <p><b>Nomor Laporan:</b> <?= esc($laporan['nomor_laporan']); ?></p>
     <p><b>Tanggal Keluhan:</b> <?= esc($laporan['created_at']); ?></p>
     <p><b>Jenis Keluhan:</b> <?= esc($laporan['objek']); ?></p>
@@ -26,6 +27,20 @@
     <?php if ($laporan['foto']): ?>
         <img src="<?= base_url('uploads/laporan/' . $laporan['foto']) ?>" width="300">
     <?php endif ?>
+    <?php if ($laporan['tanda_tangan']): ?>
+        <img src="<?= base_url('uploads/tanda_tangan/user/' . $laporan['tanda_tangan']) ?>" width="300">
+    <?php endif ?>
+
+    <h1>Tanggapan Petugas</h1>
+    <p><b>Status Penanganan:</b> <?= esc($tanggapanLaporan['status_penanganan']); ?></p>
+    <p><b>Hasil Pemeriksaan:</b> <?= esc($tanggapanLaporan['hasil_pemeriksaan']); ?></p>
+    <p><b>Tindakan Yang Dilakukan:</b> <?= esc($tanggapanLaporan['tindakan_dilakukan']); ?></p>
+    <p><b>Tanggal Pemeriksaan:</b> <?= esc($tanggapanLaporan['tanggal_pemeriksaan']); ?></p>
+    <?php if ($tanggapanLaporan['ttd']): ?>
+        <img src="<?= base_url('uploads/tanda_tangan/petugas/' . $tanggapanLaporan['ttd']) ?>" width="300">
+    <?php endif ?>
+    <p><b>Target Penyelesaian:</b> <?= esc($tanggapanLaporan['target_penyelesaian']); ?></p>
+    <p><b>Petugas:</b> <?= esc($tanggapanLaporan['full_name']); ?></p>
 </body>
 
 </html>

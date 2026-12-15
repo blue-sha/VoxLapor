@@ -44,6 +44,17 @@ class UserPrototype extends Seeder
             ],
             [
                 'data' => [
+                    'email' => 'kepala_unit.demo@kampus.ac.id',
+                    'username' => 'kepala_unit_demo',
+                    'full_name' => 'Budi Suharjo M.Psi. S.Kom.',
+                    'jabatan' => 'Kepala Unit TIK',
+                    'password_hash' => Password::hash('Password123!'),
+                    'active' => 1,
+                ],
+                'group' => 'kepala_unit',
+            ],
+            [
+                'data' => [
                     'email' => 'admin.demo@kampus.ac.id',
                     'username' => 'admin_demo',
                     'full_name' => 'Desi Rosmiani S.T.',

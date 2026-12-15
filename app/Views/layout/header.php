@@ -18,7 +18,7 @@
                     <a class="nav-link" href="<?= site_url('/') ?>">Beranda</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('login') ?>">Panduan</a>
+                    <a class="nav-link" href="<?= url_to('login') ?>">Panduan</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="#">Tentang</a>
@@ -34,7 +34,7 @@
                         <a href="<?= url_to('login') ?>" class="btn btn-secondary">Masuk</a>
                     </li>
                     <li class="nav-item border rounded-3">
-                        <a href="<?= site_url('register') ?>" class="btn btn-primary text-decoration-none">Daftar</a>
+                        <a href="<?= url_to('register') ?>" class="btn btn-primary text-decoration-none">Daftar</a>
                     </li>
                 <?php endif; ?>
             </ul>

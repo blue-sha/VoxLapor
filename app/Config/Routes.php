@@ -15,8 +15,9 @@ use CodeIgniter\Router\RouteCollection;
 // PUBLIC ROUTES
 $routes->get('/', 'PublicController::index');
 $routes->get('beranda', 'PublicController::beranda');
-$routes->get('login', 'PublicController::login');
-$routes->get('register', 'PublicController::register');
+$routes->get('login', '\App\Controllers\AuthController::login', ['as' => 'login']);
+$routes->post('login', '\App\Controllers\AuthController::attemptLogin');
+$routes->get('logout', '\App\Controllers\AuthController::logout', ['as' => 'logout']);
 
 // REDIRECT DASHBOARD Sesuai Role Setelah Login
 $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
@@ -24,7 +25,7 @@ $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
 // ADMIN ROUTES
 $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->get('dashboard', 'Admin\AdminController::index');
-    $routes->resource('users', ['controller' => 'Admin\UserController']);
+    $routes->resource('users', ['controller' => 'Admin\UserController', 'except' => ['new','edit', 'show']]);
     $routes->get('pengesahan', 'Admin\AdminController::pengesahan');
     $routes->get('detail/(:num)', 'Admin\AdminController::detail/$1');
     $routes->post('sahkan/(:num)', 'Admin\PengesahanController::sahkan/$1');

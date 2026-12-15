@@ -72,7 +72,7 @@ class PengesahanLaporanModel extends Model
                 'jabatan' => null,
                 'tanggal' => $dataPelapor['tanggal'] ?? date('Y-m-d'),
                 'tanda_tangan' => $dataPelapor['tanda_tangan'] ?? null,
-                'user_id' => $pelaporuserId,
+                'user_id' => $pelaporUserId,
             ],
             [
                 'laporan_id' => $laporan_id,

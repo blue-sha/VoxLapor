@@ -21,6 +21,18 @@ class NamaLengkapUser extends Migration
                 'null' => true,
                 'after' => 'full_name',
             ],
+            'jabatan' => [
+                'type' => 'VARCHAR',
+                'constraint' => 120,
+                'null' => true,
+                'after' => 'foto_profil',
+            ],
+            'tanda_tangan' => [
+                'type' => 'VARCHAR',
+                'constraint' => 255,
+                'null' => true,
+                'after' => 'jabatan',
+            ],
         ];
 
         $this->forge->addColumn('users', $fields);
@@ -28,6 +40,6 @@ class NamaLengkapUser extends Migration
 
     public function down()
     {
-        $this->forge->dropColumn('users', 'full_name');
+        $this->forge->dropColumn('users', ['full_name', 'foto_profil', 'jabatan', 'tanda_tangan']);
     }
 }
