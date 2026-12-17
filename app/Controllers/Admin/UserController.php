@@ -14,7 +14,8 @@ class UserController extends BaseController
 {
     protected UserModel $userModel;
     protected array $usersWithRole = [];
-    public function __construct() {
+    public function __construct()
+    {
         $this->userModel = new UserModel();
         $this->usersWithRole = $this->userModel->getUsersWithRole();
     }
@@ -23,7 +24,7 @@ class UserController extends BaseController
         $total = count($this->usersWithRole);
         $rekapUser = [];
 
-        foreach($this->usersWithRole as $user) {
+        foreach ($this->usersWithRole as $user) {
             $role = $user['role'] ?? 'tidak diketahui';
 
             if (! isset($rekapUser[$role])) {
@@ -32,11 +33,11 @@ class UserController extends BaseController
 
             $rekapUser[$role]++;
         }
-
         $data = [
             'users' => $this->usersWithRole,
             'totalUser' => $total,
             'totalAdmin' => $rekapUser['admin'],
+            'totalKepalaUnit' => $rekapUser['kepala unit'],
             'totalPetugas' => $rekapUser['petugas'],
             'totalPengguna' => $rekapUser['user'],
         ];
@@ -47,94 +48,149 @@ class UserController extends BaseController
         $db = \Config\Database::connect();
         $now = date('Y-m-d H:i:s');
 
-        $email = $this->request->getPost('email');
-        $username = $this->request->getPost('username');
+        $email = trim((string) $this->request->getPost('email'));
+        $username = trim((string) $this->request->getPost('username'));
         $namaLengkap = $this->request->getPost('namaLengkap');
         $pass = Password::hash($this->request->getPost('password'));
         $role = $this->request->getPost('role');
 
-        $idRole = 0;
+        $rules = [
+            'username' => [
+                'rules' => 'required|alpha_numeric_space|min_length[3]|max_length[30]',
+            ],
+            'email' => [
+                'rules' => 'required|valid_email',
+            ],
+        ];
 
-        if($role === 'user'){
-            $idRole = 1;
-        } else if ($role === 'petugas') {
-            $idRole = 2;
-        } else {
-            $idRole = 3;
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $deletedConflict = $this->userModel
+            ->onlyDeleted()
+            ->groupStart()
+            ->where('username', $username)
+            ->orWhere('email', $email)
+            ->groupEnd()
+            ->first();
+
+        $activeConflict = $this->userModel
+            ->groupStart()
+            ->where('username', $username)
+            ->orWhere('email', $email)
+            ->groupEnd()
+            ->first();
+
+        $customErrors = [];
+
+        if ($deletedConflict !== null) {
+            $pesan = 'Username / Email telah digunakan oleh akun yang telah dihapus';
+            if ($deletedConflict['username'] === $username) {
+                $customErrors['username'] = $pesan;
+            }
+            if ($deletedConflict['email'] === $email) {
+                $customErrors['email'] = $pesan;
+            }
+        }
+
+        if ($activeConflict !== null) {
+            $pesan = 'Username / Email telah digunakan oleh pengguna lain';
+            if ($activeConflict['username'] === $username) {
+                $customErrors['username'] = $pesan;
+            }
+            if ($activeConflict['email'] === $email) {
+                $customErrors['email'] = $pesan;
+            }
+        }
+
+        if (! empty($customErrors)) {
+            return redirect()->back()->withInput()->with('errors', $customErrors);
         }
 
         $db->transStart();
 
         $this->userModel->insert([
-            'username' => $username,
-            'email' => $email,
-            'full_name' => $namaLengkap,
+            'username'      => $username,
+            'email'         => $email,
+            'full_name'     => $namaLengkap,
             'password_hash' => $pass,
-            'active' => '1' ?? 1,
-            'created_at' => $now,
-            'updated_at' => $now,
+            'active'        => 1,
+            'created_at'    => $now,
+            'updated_at'    => $now,
         ]);
 
         $userId = $this->userModel->getInsertID();
 
         $db->table('auth_groups_users')->insert([
-            'group_id' => $idRole,
-            'user_id' => $userId,
+            'group_id' => $role,
+            'user_id'  => $userId,
         ]);
 
         $db->transComplete();
 
-        if($db->transStatus() === false){
+        if ($db->transStatus() === false) {
             return redirect()->back()->withInput()->with('error', 'Gagal membuat user dan menetapkan group.');
         }
 
         return redirect()->to('admin/users')->with('success', 'User berhasil dibuat dan didaftarkan ke group.');
     }
 
+
     public function update(int $user_id)
     {
         $userLama = $this->userModel->getUsersWithRole(['user_id' => $user_id]);
-        
-        if (! $userLama){
+
+        if (! $userLama) {
             throw PageNotFoundException::forPageNotFound("Data user dengan ID {$user_id} tidak ditemukan.");
         }
         $db = \Config\Database::connect();
         $now = date('Y-m-d H:i:s');
 
-        $idRole = 0;
+        $data = [];
+        $role = $this->request->getPost('roleEdit');
 
-        $data = [
-            'namaLengkap' => $this->request->getPost('namaLengkapEdit'),
-            'username'  => $this->request->getPost('usernameEdit'),
-            'email'     => $this->request->getPost('emailEdit'),
-            'role'      => $this->request->getPost('roleEdit'),
-        ];
+        if (! empty($role)) {
+            $data = [
+                'namaLengkap' => $this->request->getPost('namaLengkapEdit'),
+                'username'  => $this->request->getPost('usernameEdit'),
+                'email'     => $this->request->getPost('emailEdit'),
+                'role'      => $this->request->getPost('roleEdit'),
+            ];
+            $db->transStart();
 
-        if($data['role'] === 'user'){
-            $idRole = 1;
-        } else if ($data['role'] === 'petugas') {
-            $idRole = 2;
+            $this->userModel->update($user_id, [
+                'username' => $data['username'],
+                'full_name' => $data['namaLengkap'],
+                'email'    => $data['email'],
+                'updated_at' => $now,
+            ]);
+
+            $db->table('auth_groups_users')->where('user_id', $user_id)->update(['group_id' => $data['role']]);
+
+            $db->transComplete();
         } else {
-            $idRole = 3;
+            $data = [
+                'namaLengkap' => $this->request->getPost('namaLengkapEdit'),
+                'username'  => $this->request->getPost('usernameEdit'),
+                'email'     => $this->request->getPost('emailEdit'),
+            ];
+
+            $db->transStart();
+
+            $this->userModel->update($user_id, [
+                'username' => $data['username'],
+                'full_name' => $data['namaLengkap'],
+                'email'    => $data['email'],
+                'updated_at' => $now,
+            ]);
+
+            $db->transComplete();
         }
 
-        $db->transStart();
-
-        $this->userModel->update($user_id, [
-            'username' => $data['username'],
-            'full_name'=> $data['namaLengkap'],
-            'email'    => $data['email'],
-            'updated_at' => $now,
-        ]);
-
-        $db->table('auth_groups_users')->where('user_id', $user_id)->update(['group_id' => $idRole]);
-
-        $db->transComplete();
-
-        if($db->transStatus() === false){
+        if ($db->transStatus() === false) {
             return redirect()->back()->withInput()->with('error', 'Gagal memperbaharui data pengguna beserta role miliknya.');
         }
-
 
         return redirect()->to('admin/users')->with('success', 'Pengguna berhasil diperbaharui datanya.');
     }
@@ -142,13 +198,13 @@ class UserController extends BaseController
     {
         $user = $this->userModel->getUsersWithRole(['user_id' => $user_id]);
         $adminCount = count($this->userModel->getUsersWithRole(['role' => 'admin']));
-        if (! $user){
+        if (! $user) {
             throw PageNotFoundException::forPageNotFound("Data user dengan ID {$user_id} tidak ditemukan.");
         }
-        if ($user_id == user_id()){
+        if ($user_id == user_id()) {
             throw new InvalidArgumentException("Anda tidak dapat menghapus akun anda sendiri.");
         }
-        if($adminCount <= 1 && $user['role'] === 'admin'){
+        if ($adminCount <= 1 && $user['role'] === 'admin') {
             throw new InvalidArgumentException("Akun admin wajib ada satu tanpa terkecuali.");
         }
 
@@ -160,10 +216,32 @@ class UserController extends BaseController
         $db->table('auth_groups_users')->where('user_id', $user_id)->delete();
         $db->transComplete();
 
-        if($db->transStatus() === false){
+        if ($db->transStatus() === false) {
             return redirect()->back()->withInput()->with('error', 'Gagal menghapus pengguna.');
         }
 
         return redirect()->to('admin/users')->with('success', 'Berhasil menghapus pengguna.');
+    }
+
+    public function activation(int $user_id)
+    {
+        $state = $this->request->getPost('state');
+
+        if ($state === 'activation') {
+            $this->userModel->update($user_id, ['active' => 1 ?? '1']);
+            return redirect()->to('admin/users')->with('success', 'Berhasil mengaktifkan pengguna');
+        } else {
+            $this->userModel->update($user_id, ['active' => 0 ?? '0']);
+            return redirect()->to('admin/users')->with('success', 'Berhasil menonaktifkan pengguna');
+        }
+    }
+
+    public function deleted()
+    {
+        $data = [
+            'deleted_user' => $this->userModel->getUsersWithRole(['only_deleted' => true]),
+        ];
+
+        return view('Admin/deletedUser', $data);
     }
 }

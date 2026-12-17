@@ -6,8 +6,14 @@ class DashboardController extends BaseController
 {
     public function index()
     {
+        helper('auth');
+        
         if (in_groups('admin')) {
             return redirect()->to('/admin/dashboard');
+        }
+
+        if (in_groups('kepalaunit')) {
+            return redirect()->to('/kepalaunit/dashboard');
         }
 
         if (in_groups('petugas')) {

@@ -8,6 +8,7 @@
 </head>
 
 <body>
+    <a href="<?= base_url('admin/dashboard'); ?>">Kembali</a>
     <h1>Detail Laporan</h1>
     <p><b>Nomor Laporan:</b> <?= esc($laporan['nomor_laporan']); ?></p>
     <p><b>Tanggal Keluhan:</b> <?= esc($laporan['created_at']); ?></p>
@@ -19,7 +20,7 @@
     <p><b>Jabatan:</b> <?= esc($laporan['jabatan']); ?></p>
     <p><b>Uraian Keluhan:</b> <?= esc($laporan['keluhan']); ?></p>
     <p><b>Lokasi:</b> <?= esc($laporan['gedung']) ?>, lantai <?= esc($laporan['lantai']) ?>, <?= esc($laporan['ruangan']) ?></p>
-    <p><b>Tanggal ditemukan:</b> <?= esc($laporan['tanggal_ditemukan']) ?></p>  
+    <p><b>Tanggal ditemukan:</b> <?= esc($laporan['tanggal_ditemukan']) ?></p>
     <p><b>Dampak:</b> <?= esc($laporan['dampak']) ?></p>
     <p><b>Prioritas:</b> <?= esc($laporan['prioritas']) ?></p>
     <p><b>Keluhan:</b><br><?= nl2br(esc($laporan['keluhan'])) ?></p>
@@ -31,16 +32,21 @@
         <img src="<?= base_url('uploads/tanda_tangan/user/' . $laporan['tanda_tangan']) ?>" width="300">
     <?php endif ?>
 
-    <h1>Tanggapan Petugas</h1>
-    <p><b>Status Penanganan:</b> <?= esc($tanggapanLaporan['status_penanganan']); ?></p>
-    <p><b>Hasil Pemeriksaan:</b> <?= esc($tanggapanLaporan['hasil_pemeriksaan']); ?></p>
-    <p><b>Tindakan Yang Dilakukan:</b> <?= esc($tanggapanLaporan['tindakan_dilakukan']); ?></p>
-    <p><b>Tanggal Pemeriksaan:</b> <?= esc($tanggapanLaporan['tanggal_pemeriksaan']); ?></p>
-    <?php if ($tanggapanLaporan['ttd']): ?>
-        <img src="<?= base_url('uploads/tanda_tangan/petugas/' . $tanggapanLaporan['ttd']) ?>" width="300">
-    <?php endif ?>
-    <p><b>Target Penyelesaian:</b> <?= esc($tanggapanLaporan['target_penyelesaian']); ?></p>
-    <p><b>Petugas:</b> <?= esc($tanggapanLaporan['full_name']); ?></p>
+    <?php if (! empty($tanggapanLaporan)): ?>
+        <h1>Tanggapan Petugas</h1>
+        <p><b>Status Penanganan:</b> <?= esc($tanggapanLaporan['status_penanganan']); ?></p>
+        <p><b>Hasil Pemeriksaan:</b> <?= esc($tanggapanLaporan['hasil_pemeriksaan']); ?></p>
+        <p><b>Tindakan Yang Dilakukan:</b> <?= esc($tanggapanLaporan['tindakan_dilakukan']); ?></p>
+        <p><b>Tanggal Pemeriksaan:</b> <?= esc($tanggapanLaporan['tanggal_pemeriksaan']); ?></p>
+        <?php if ($tanggapanLaporan['tanda_tangan']): ?>
+            <img src="<?= base_url('uploads/tanda_tangan/petugas/' . $tanggapanLaporan['tanda_tangan']) ?>" width="300">
+        <?php endif ?>
+        <p><b>Target Penyelesaian:</b> <?= esc($tanggapanLaporan['target_penyelesaian']); ?></p>
+        <p><b>Petugas:</b> <?= esc($tanggapanLaporan['full_name']); ?></p>
+    <?php else: ?>
+        <h1>Tanggapan Petugas</h1>
+        <p><b>Belum ada tanggapan</b></p>
+    <?php endif; ?>
 </body>
 
 </html>

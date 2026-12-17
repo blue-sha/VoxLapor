@@ -13,8 +13,16 @@ class TanggapanLaporanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['laporan_id', 'petugas_id', 'tanggal_pemeriksaan', 'hasil_pemeriksaan', 
-    'tindakan_dilakukan', 'status_penanganan', 'target_penyelesaian','ttd'];
+    protected $allowedFields    = [
+        'laporan_id',
+        'petugas_id',
+        'tanggal_pemeriksaan',
+        'hasil_pemeriksaan',
+        'tindakan_dilakukan',
+        'status_penanganan',
+        'target_penyelesaian',
+        'ttd'
+    ];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;
@@ -48,16 +56,28 @@ class TanggapanLaporanModel extends Model
 
     private const ALLOWED_DIRECTIONS = ['ASC', 'DESC'];
 
-    public function getByLaporanId(int $laporan_id): array {
+    public function getByLaporanId(int $laporan_id): array
+    {
         if ($laporan_id <= 0) {
-            throw new InvalidArgumentException("ID laporan harus berupa bilangan asli dan bulat.");
+            throw new InvalidArgumentException('ID laporan harus berupa bilangan asli dan bulat.');
         }
 
-        return $this->select(['tanggapan_laporan.*', 'petugas.full_name'])
+        $row = $this->select(['tanggapan_laporan.*', 'petugas.full_name'])
             ->where('laporan_id', $laporan_id)
-            ->join('users AS petugas', 'petugas.id = tanggapan_laporan.petugas_id')
+            ->join('users AS petugas', 'petugas.id = tanggapan_laporan.petugas_id', 'left')
             ->first();
+
+        if (is_array($row)) {
+            return $row;
+        }
+
+        if (is_object($row)) {
+            return (array) $row;
+        }
+
+        return [];
     }
+
 
     public function simpanTanggapan(int $laporan_id, array $data = []): void
     {
@@ -65,7 +85,7 @@ class TanggapanLaporanModel extends Model
             throw new InvalidArgumentException("ID laporan harus berupa bilangan asli dan bulat.");
         }
 
-        if(empty($data['laporan_id'])){
+        if (empty($data['laporan_id'])) {
             throw new InvalidArgumentException("ID laporan wajib diisi.");
         }
     }

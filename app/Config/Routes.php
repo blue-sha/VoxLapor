@@ -25,13 +25,17 @@ $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
 // ADMIN ROUTES
 $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->get('dashboard', 'Admin\AdminController::index');
-    $routes->resource('users', ['controller' => 'Admin\UserController', 'except' => ['new','edit', 'show']]);
-    $routes->get('pengesahan', 'Admin\AdminController::pengesahan');
+    $routes->resource('users', ['controller' => 'Admin\UserController', 'except' => ['new', 'edit', 'show']]);
     $routes->get('detail/(:num)', 'Admin\AdminController::detail/$1');
-    $routes->post('sahkan/(:num)', 'Admin\PengesahanController::sahkan/$1');
-    $routes->post('tambah-kepala-unit', 'Admin\PengesahanController::tambahKepalaUnit');
-    $routes->put('update-kepala-unit', 'Admin\PengesahanController::updateKepalaUnit');
+    $routes->post('users/activation/(:num)', 'Admin\UserController::activation/$1');
+    $routes->get('users/deleted', 'Admin\UserController::deleted');
     $routes->get('settings', 'Admin\SettingController::index');
+    $routes->post('settings/save', 'Admin\SettingController::save');
+});
+
+// KEPALA UNIT ROUTES
+$routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($routes){
+    $routes->get('dashboard', 'KepalaUnit\KepalaUnitController::index');
 });
 
 // PETUGAS ROUTES
@@ -43,7 +47,7 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->post('tolak/(:num)', 'Petugas\PetugasController::tolak/$1');
     $routes->get('tanggap/(:num)', 'Petugas\PetugasController::tanggap/$1');
     $routes->post('tanggapan/(:num)', 'Petugas\PetugasController::tanggapan/$1');
-    $routes->get('lihat/(:num)','petugas\PetugasController::lihat/$1');
+    $routes->get('lihat/(:num)', 'petugas\PetugasController::lihat/$1');
 });
 
 // USER ROUTES

@@ -14,6 +14,9 @@ class PublicController extends BaseController
         if (in_groups('admin')) {
             return redirect()->to('admin/dashboard');
         }
+        if (in_groups('kepalaunit')) {
+            return redirect()->to('kepalaunit/dashboard');
+        }
         if (in_groups('petugas')) {
             return redirect()->to('petugas/dashboard');
         }

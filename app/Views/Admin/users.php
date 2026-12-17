@@ -11,12 +11,28 @@
     <nav>
         <a href="<?= base_url('beranda'); ?>">Beranda</a>
         <a href="<?= base_url('admin/dashboard'); ?>">Dashboard</a>
-        <a href="<?= base_url('admin/pengesahan'); ?>">Pengesahan</a>
         <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
         <a href="<?= url_to('logout') ?>">Logout</a>
     </nav>
+    <?php if (session()->has('errors')) : ?>
+        <div>
+            <ul>
+                <?php foreach (session('errors') as $error) : ?>
+                    <li style="color: red;"><?= esc($error) ?></li>
+                <?php endforeach ?>
+            </ul>
+        </div>
+    <?php endif ?>
+    <?php if (session()->has('success')) : ?>
+        <div>
+            <ul>
+                <li style="color: green;"><?= session('success') ?></li>
+            </ul>
+        </div>
+    <?php endif ?>
     <p><b>Total Pengguna:</b> <?= esc($totalUser); ?></p>
     <p><b>Admin:</b> <?= esc($totalAdmin); ?></p>
+    <p><b>Kepala Unit:</b> <?= esc($totalKepalaUnit); ?></p>
     <p><b>Petugas:</b> <?= esc($totalPetugas); ?></p>
     <p><b>Pelapor:</b> <?= esc($totalPengguna); ?></p>
     <button type="button" data-open-modal="tambah" data-action="<?= base_url('admin/users'); ?>" data-method="POST">+ Tambah Pengguna</button>
@@ -48,20 +64,32 @@
                         data-type="edit"
                         data-action="<?= base_url('admin/users/' . $user['id']); ?>"
                         data-method="POST"
+                        data-userId="<?= esc($user['id']) ?>"
                         data-username="<?= esc($user['username']); ?>"
                         data-namalengkap="<?= esc($user['full_name']); ?>"
                         data-role="<?= esc($user['role']); ?>"
-                        data-email="<?= esc($user['email']); ?>">Edit</button>
-                    <?php if ((int) ($user['active'] ?? 0) === 1): ?>
-                        <a href="">Nonaktif</a>
+                        data-email="<?= esc($user['email']); ?>"
+                        data-currentId="<?= user_id(); ?>">Edit</button>
+                    <?php if ((int) esc($user['id']) == user_id()): ?>
+                        <button type="button" disabled>No</button>
+                    <?php elseif ((int) ($user['active'] ?? 0) === 1): ?>
+                        <form action="<?= base_url('admin/users/activation/' . esc($user['id'])); ?>" method="POST">
+                            <input type="hidden" name="state" value="deactivation">
+                            <button type="submit">Deactivate</button>
+                        </form>
                     <?php else: ?>
-                        <a href="">Aktif</a>
+                        <form action="<?= base_url('admin/users/activation/' . esc($user['id'])); ?>" method="POST">
+                            <input type="hidden" name="state" value="activation">
+                            <button type="submit">Activate</button>
+                        </form>
                     <?php endif; ?>
                     <button type="button" data-open-modal="hapus" data-action="<?= base_url('admin/users/' . $user['id']); ?>" data-method="POST" data-type="hapus">Hapus</button>
                 </td>
             </tr>
         <?php endforeach ?>
     </table>
+
+    <a href="<?= base_url('admin/users/deleted'); ?>">Arsip Akun yang telah dihapus</a>
 
     <dialog id="appModal">
         <div class="modal-box">
@@ -116,9 +144,10 @@
             <label for="roleEdit">Role</label>
             <select name="roleEdit" id="roleEdit">
                 <option selected disabled>Pilih role</option>
-                <option value="user">Pelapor (User)</option>
-                <option value="petugas">Petugas</option>
-                <option value="admin">Admin</option>
+                <option value="1">Pelapor (User)</option>
+                <option value="2">Petugas</option>
+                <option value="3">Kepala Unit/Lab</option>
+                <option value="4">Admin</option>
             </select>
         </div>
     </template>
@@ -146,9 +175,10 @@
             <label for="role">Role</label>
             <select name="role" id="role">
                 <option selected disabled>Pilih role</option>
-                <option value="user">Pelapor (User)</option>
-                <option value="petugas">Petugas</option>
-                <option value="admin">Admin</option>
+                <option value="1">Pelapor (User)</option>
+                <option value="2">Petugas</option>
+                <option value="3">Kepala Unit/Lab</option>
+                <option value="4">Admin</option>
             </select>
         </div>
     </template>
@@ -204,8 +234,10 @@
                 const prop = el.dataset.bindForm;
                 if (trigger.dataset[prop] !== undefined) {
                     el.value = trigger.dataset[prop];
+                    console.log(el.value);
                 }
             });
+
 
             if (mode === "info") {
                 modalForm.hidden = true;
@@ -228,7 +260,33 @@
                 inputNamaLengkap.value = trigger.dataset.namalengkap ?? '';
                 inputUsername.value = trigger.dataset.username ?? '';
                 inputEmail.value = trigger.dataset.email ?? '';
-                inputRole.value = trigger.dataset.role ?? '';
+                const role = trigger.dataset.role;
+                let idRole = 0;
+                switch (role) {
+                    case 'user':
+                        idRole = 1;
+                        break;
+                    case 'petugas':
+                        idRole = 2;
+                        break;
+                    case 'kepala unit':
+                        idRole = 3;
+                        break;
+                    case 'admin':
+                        idRole = 4;
+                        break;
+                }
+                inputRole.value = idRole;
+                console.log(trigger.dataset.role);
+                console.log(trigger.dataset.currentid);
+                console.log(trigger.dataset.userid);
+                if (trigger.dataset.currentid == trigger.dataset.userid) {
+                    const target = modalBody.children[4];
+                    const replacement = document.createElement("i");
+                    replacement.textContent = "Anda tidak dapat mengubah role akun yang sedang digunakan";
+                    modalBody.removeChild(target);
+                    modalBody.appendChild(replacement);
+                }
             } else if (mode === "hapus") {
                 modalInfoContainer.hidden = true;
                 modalForm.hidden = true;

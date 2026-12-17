@@ -51,7 +51,7 @@ class UserPrototype extends Seeder
                     'password_hash' => Password::hash('Password123!'),
                     'active' => 1,
                 ],
-                'group' => 'kepala_unit',
+                'group' => 'kepala unit',
             ],
             [
                 'data' => [

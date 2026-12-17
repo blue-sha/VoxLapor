@@ -22,7 +22,6 @@ class AdminController extends BaseController
     public function index()
     {
         $laporan = $this->laporanModel->getLaporanByAny();
-        $dashboardLaporan = $this->laporanModel->getLaporanByAny(['status' => 'menunggu pengesahan'], 5);
         $total = count($laporan);
         $rekapStatus = [];
 
@@ -37,7 +36,7 @@ class AdminController extends BaseController
         }
         return view('admin/dashboard', [
             'username' => user()->username,
-            'laporan' => $dashboardLaporan,
+            'laporan' => $laporan,
             'total' => $total ?? 0,
             'totalDiproses' => $rekapStatus['diproses'] ?? 0,
             'totalMenunggu' => $rekapStatus['menunggu'] ?? 0,
