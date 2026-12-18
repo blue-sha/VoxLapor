@@ -11,12 +11,35 @@ class PetugasController extends BaseController
 {
     public function dashboard()
     {
+        $allowed = ['menunggu', 'diproses', 'tindak lanjut', 'ditolak', 'selesai', 'semua'];
+        $status  = $this->request->getGet('status') ?? 'semua';
+        if (! in_array($status, $allowed, true)) {
+            $status = 'semua';
+        }
+
+        // Statistik (model baru tiap hitung supaya tidak saling terpengaruh)
+        $hitung = fn(?string $s = null) => $s === null
+            ? (new LaporanModel())->countAllResults()
+            : (new LaporanModel())->where('status', $s)->countAllResults();
+
+        // Daftar laporan + filter (harus sebelum paginate)
         $model = new LaporanModel();
+        if ($status !== 'semua') {
+            $model->where('status', $status);
+        }
+        $laporan = $model->orderBy('created_at', 'DESC')->paginate(5);
+
         return view('petugas/dashboard', [
-            'total' => $model->countAllResults(),
-            'baru'  => $model->where('status', 'menunggu')->countAllResults(),
-            'laporan' => $model->orderBy('created_at', 'DESC')->paginate(5),
-            'pager'   => $model->pager,
+            'total'               => $hitung(),
+            'baru'                => $hitung('menunggu'),
+            'diproses'            => $hitung('diproses'),
+            'tindak_lanjut'       => $hitung('tindak lanjut'),
+            'ditolak'             => $hitung('ditolak'),
+            'selesai'             => $hitung('selesai'),
+            'menunggu_pengesahan' => $hitung('menunggu pengesahan'),
+            'laporan'             => $laporan,
+            'pager'               => $model->pager,
+            'status'              => $status,
         ]);
     }
 
@@ -41,12 +64,29 @@ class PetugasController extends BaseController
     public function detail($id)
     {
         $laporan = (new LaporanModel())->find($id);
+        
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }
+        $tanggapan = (new TanggapanLaporanModel())
+            ->where('laporan_id', $id)
+            ->first();
+
+        $statusPenanganan = (string) ($tanggapan['status_penanganan'] ?? '');
+        $currentUser = function_exists('user') ? user() : null;
+        $namaPetugas = $currentUser->nama_lengkap
+            ?? $currentUser->nama
+            ?? $currentUser->username
+            ?? $currentUser->email
+            ?? 'Petugas';
+
         return view('petugas/detail', [
-            'laporan' => $laporan,
-            ]);
+            'tanggapan'   => $tanggapan ?? [],
+            'laporan'           => $laporan,
+            'tanggapan'         => $tanggapan,
+            'status_penanganan' => $statusPenanganan,
+            'namaPetugas' => $namaPetugas
+        ]);
     }
 
     public function proses($id)
@@ -95,9 +135,11 @@ class PetugasController extends BaseController
         return redirect()->back();
     }
 
-    //menampilkan form balasan
+    // menampilkan form balasan
     public function tanggap($id)
     {
+        helper('auth');
+
         $laporan = (new LaporanModel())->find($id);
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
@@ -107,10 +149,17 @@ class PetugasController extends BaseController
             ->where('laporan_id', $id)
             ->first();
 
-        return view('petugas/balasan', [
-            'laporan'   => $laporan,
-            'tanggapan' => $tanggapan ?? [],
-            'isEdit'    => ! empty($tanggapan),
+        $currentUser = function_exists('user') ? user() : null;
+        $namaPetugas = $currentUser->nama_lengkap
+            ?? $currentUser->nama
+            ?? $currentUser->username
+            ?? $currentUser->email
+            ?? 'Petugas';
+        return view('petugas/detail', [
+            'laporan'     => $laporan,
+            'tanggapan'   => $tanggapan ?? [],
+            'namaPetugas' => $namaPetugas,
+
         ]);
     }
 
@@ -135,7 +184,7 @@ class PetugasController extends BaseController
         ]);
     }
 
-    //menyimpan atau memperbarui isi form balasan ke tabel tanggapan_laporan
+    // menyimpan atau memperbarui isi form balasan ke tabel tanggapan_laporan
     public function tanggapan($id)
     {
         helper('auth');
@@ -155,7 +204,7 @@ class PetugasController extends BaseController
             'tanggalPemeriksaan' => 'required|valid_date',
             'hasilPemeriksaan'   => 'required|max_length[500]',
             'tindakan'           => 'required|max_length[500]',
-            'statusPenanganan'   => 'required|in_list[selesai,diproses,menunggu_pengadaan,diteruskan]',
+            'statusPenanganan'   => 'required|in_list[selesai,dalam proses,menunggu pengadaan/penggantian,diteruskan ke unit terkait]',
             'target'             => 'permit_empty|valid_date',
         ];
         if (! $this->validate($rules)) {
@@ -193,10 +242,10 @@ class PetugasController extends BaseController
 
         // pilihan form
         $peta = [
-            'selesai'            => ['selesai',            'selesai'],
-            'diproses'           => ['diproses',           'diproses'],
-            'menunggu_pengadaan' => ['menunggu_pengadaan', 'tindak_lanjut'],
-            'diteruskan'         => ['diteruskan',         'tindak_lanjut'],
+            'selesai'                        => ['selesai',                        'selesai'],
+            'dalam proses'                   => ['dalam proses',                   'diproses'],
+            'menunggu pengadaan/penggantian' => ['menunggu pengadaan/penggantian', 'tindak lanjut'],
+            'diteruskan ke unit terkait'     => ['diteruskan ke unit terkait',     'tindak lanjut'],
         ];
         [$enum, $statusLaporan] = $peta[$this->request->getPost('statusPenanganan')];
 
@@ -224,7 +273,7 @@ class PetugasController extends BaseController
 
         $db->transComplete();
 
-        return redirect()->to('/petugas/dashboard');
+        return redirect()->to('/petugas/detail/' . $laporan['id']);
     }
 
     public function index()
@@ -238,4 +287,5 @@ class PetugasController extends BaseController
             'pager'   => $model->pager,
         ]);
     }
+ 
 }

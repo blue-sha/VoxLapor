@@ -25,7 +25,7 @@ $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
 // ADMIN ROUTES
 $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->get('dashboard', 'Admin\AdminController::index');
-    $routes->resource('users', ['controller' => 'Admin\UserController', 'except' => ['new','edit', 'show']]);
+    $routes->resource('users', ['controller' => 'Admin\UserController', 'except' => ['new', 'edit', 'show']]);
     $routes->get('pengesahan', 'Admin\AdminController::pengesahan');
     $routes->get('detail/(:num)', 'Admin\AdminController::detail/$1');
     $routes->post('sahkan/(:num)', 'Admin\PengesahanController::sahkan/$1');
@@ -43,7 +43,7 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->post('tolak/(:num)', 'Petugas\PetugasController::tolak/$1');
     $routes->get('tanggap/(:num)', 'Petugas\PetugasController::tanggap/$1');
     $routes->post('tanggapan/(:num)', 'Petugas\PetugasController::tanggapan/$1');
-    $routes->get('lihat/(:num)','petugas\PetugasController::lihat/$1');
+    $routes->get('lihat/(:num)', 'petugas\PetugasController::lihat/$1');
 });
 
 // USER ROUTES
@@ -51,8 +51,9 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
     $routes->get('dashboard', 'User\UserController::index');
     $routes->get('lapor', 'User\LaporanController::index');
     $routes->post('lapor/simpan', 'User\LaporanController::simpan');
-    $routes->get('detail/(:num)', 'User\LaporanController::detail/$1');
-    $routes->get('riwayat', 'User\UserController::riwayat');
+    $routes->post('hide', 'User\LaporanController::hide');
+    $routes->get('detail', 'User\LaporanController::detail');
+    
 });
 
 // EKSPOR
