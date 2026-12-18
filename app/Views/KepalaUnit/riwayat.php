@@ -25,7 +25,7 @@
             <th>Tanggal Disahkan</th>
             <th></th>
         </tr>
-        <?php foreach ($allData['selesai'] as $one): ?>
+        <?php foreach ($data as $one): ?>
             <tr>
                 <td><?= $one['laporan']['nomor_laporan'] ?? '-'; ?></td>
                 <td><?= $one['laporan']['nama_pelapor'] ?? '-'; ?></td>

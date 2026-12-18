@@ -4,7 +4,7 @@ namespace App\Models;
 
 use CodeIgniter\Model;
 use InvalidArgumentException;
-use RuntimeException;
+use DateTimeInterface;
 
 class LaporanModel extends Model
 {
@@ -14,9 +14,28 @@ class LaporanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['nomor_laporan', 'nama_pelapor', 'no_identitas','jabatan','unit_program','kontak', 'tanggal_laporan',
-        'gedung','lantai','ruangan','objek','keluhan','tanggal_ditemukan',
-        'dampak','prioritas','foto','status','tanda_tangan', 'alasan_ditolak', 'petugas_id', 'user_id',
+    protected $allowedFields    = [
+        'nomor_laporan',
+        'nama_pelapor',
+        'no_identitas',
+        'jabatan',
+        'unit_program',
+        'kontak',
+        'tanggal_laporan',
+        'gedung',
+        'lantai',
+        'ruangan',
+        'objek',
+        'keluhan',
+        'tanggal_ditemukan',
+        'dampak',
+        'prioritas',
+        'foto',
+        'status',
+        'tanda_tangan',
+        'alasan_ditolak',
+        'petugas_id',
+        'user_id',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -49,7 +68,8 @@ class LaporanModel extends Model
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
 
-    public function generateNomorLaporan(): string{
+    public function generateNomorLaporan(): string
+    {
         $prefix = "LAP";
         $tahunBulan = date('Ym');
         $kepalaNomor = $prefix . "-" . $tahunBulan;
@@ -66,7 +86,7 @@ class LaporanModel extends Model
             $nomorBerikutnya = $digitTerakhir + 1;
         }
 
-        if($nomorBerikutnya > 9999){
+        if ($nomorBerikutnya > 9999) {
             throw new \RuntimeException(('Kuota nomor laporan bulan ini sudah mencapai batas maksimal (9999)'));
         }
 
@@ -104,30 +124,61 @@ class LaporanModel extends Model
             'petugas.full_name AS petugas_nama_lengkap',
             'petugas.email AS petugas_email',
         ])
-        ->join('users AS pelapor', 'pelapor.id = laporan.user_id', 'left')
-        ->join('users AS petugas', 'petugas.id = laporan.petugas_id', 'left');
+            ->join('users AS pelapor', 'pelapor.id = laporan.user_id', 'left')
+            ->join('users AS petugas', 'petugas.id = laporan.petugas_id', 'left');
 
         if (! empty($filters['laporan_id'])) {
             $laporan_id = (int) $filters['laporan_id'];
-            if ($laporan_id <= 0){
+            if ($laporan_id <= 0) {
                 throw new InvalidArgumentException('ID laporan harus berupa bilangan bulat positif.');
             }
 
             $single = $builder->where('laporan.id', $laporan_id)->first();
             return is_array($single) ? $single : [];
         }
+
         if (! empty($filters['user_id'])) {
             $builder->where('laporan.user_id', (int) $filters['user_id']);
         }
-        if(! empty($filters['status'])) {
+
+        if (! empty($filters['status'])) {
             $builder->where('laporan.status', (string) $filters['status']);
         }
 
-        $builder->orderBy('created_at', 'DESC');
+        if (! empty($filters['date'])) {
+            $dateColumn = $filters['date_column'] ?? 'laporan.created_at';
+
+            // Batasi kolom yang diizinkan agar aman dari SQL injection
+            $allowedColumns = [
+                'created_at'              => 'laporan.created_at',
+                'laporan.created_at'      => 'laporan.created_at',
+                'tanggal_laporan'         => 'laporan.tanggal_laporan',
+                'laporan.tanggal_laporan' => 'laporan.tanggal_laporan',
+            ];
+
+            $column = $allowedColumns[$dateColumn] ?? 'laporan.created_at';
+
+            $timestamp = $filters['date'] instanceof DateTimeInterface
+                ? $filters['date']->getTimestamp()
+                : strtotime((string) $filters['date']);
+
+            if ($timestamp === false) {
+                throw new InvalidArgumentException('Format filter date tidak valid.');
+            }
+
+            $startOfDay = date('Y-m-d 00:00:00', $timestamp);
+            $endOfDay   = date('Y-m-d 23:59:59', $timestamp);
+
+            $builder->where("{$column} >=", $startOfDay)
+                ->where("{$column} <=", $endOfDay);
+        }
+
+        $builder->orderBy('laporan.created_at', 'DESC');
 
         return $builder->findAll($limit);
     }
-    
+
+
     // public function getLaporanWithUsers(?int $lap_id = null): array{
     //     $laporan = $this->select('laporan.*, 
     //     pel.username AS pelapor_username,
@@ -179,7 +230,7 @@ class LaporanModel extends Model
     //     // $laporan = $this->select('laporan.*')
     //     //     ->where('laporan.user_id', $user_id)
     //     //     ->findAll();
-        
+
     //     // return $laporan;
     // }
 
@@ -195,24 +246,24 @@ class LaporanModel extends Model
         ];
 
         $laporan = $this->find($lap_id);
-        if(! $laporan){
+        if (! $laporan) {
             return false;
         }
 
         $statusSekarang = $laporan['status'];
 
-        if($statusSekarang === $statusBaru){
+        if ($statusSekarang === $statusBaru) {
             return true;
         }
 
         $tujuanDiizinkan = $allowedTransition[$statusSekarang] ?? [];
 
-        if (! in_array($statusBaru, $tujuanDiizinkan, true)){
+        if (! in_array($statusBaru, $tujuanDiizinkan, true)) {
             return false;
         }
 
         $dataUpdate = ['status' => $statusBaru];
-        if($pet_id !== null) {
+        if ($pet_id !== null) {
             $dataUpdate['petugas_id'] = $pet_id;
         }
 
@@ -230,6 +281,6 @@ class LaporanModel extends Model
     }
 
     // public function getStatistikBulanan($status = false){
-        
+
     // }
 }

@@ -13,34 +13,17 @@ class KepalaUnitController extends BaseController
     protected PengesahanLaporanModel $pengesahanLaporan;
     protected LaporanModel $laporan;
     protected TanggapanLaporanModel $tanggapanLaporan;
+    protected $data;
 
     public function __construct()
     {
         $this->laporan = new LaporanModel();
         $this->tanggapanLaporan = new TanggapanLaporanModel();
         $this->pengesahanLaporan = new PengesahanLaporanModel();
-    }
-    public function index()
-    {
-        $menungguPengesahan = $this->laporan->getLaporanByAny(['status' => 'menunggu pengesahan']);
-        $selesai = $this->laporan->getLaporanByAny(['status' => 'selesai']);
-        $tindakLanjut = $this->laporan->getLaporanByAny(['status' => 'tindak lanjut']);
 
-
-        $laporanWithStatus = [
-            'selesai' => $selesai,
-            'menungguPengesahan' => $menungguPengesahan,
-            'tindakLanjut' => $tindakLanjut,
-        ];
-
-        return view('KepalaUnit/dashboard', ['laporan' => $laporanWithStatus]);
-    }
-
-    public function riwayat()
-    {
         $reports = $this->laporan->getLaporanByAny();
 
-        $data = [
+        $this->data = [
             'menunggu pengesahan' => [],
             'tindak lanjut'       => [],
             'selesai'             => [],
@@ -65,12 +48,35 @@ class KepalaUnitController extends BaseController
                 $data[$status] = [];
             }
 
-            $data[$status][] = [
+            $this->data[$status][] = [
                 'laporan'    => $report,
                 'tanggapan'  => $tanggapan,
                 'pengesahan' => $pengesahanTigaRow,
             ];
         }
-        return view('KepalaUnit/riwayat', ['allData' => $data]);
+    }
+    public function index()
+    {
+        $menungguPengesahan = $this->laporan->getLaporanByAny(['status' => 'menunggu pengesahan']);
+        $hariIni = $this->laporan->getLaporanByAny(['date' => date('Y-m-d'), 'status' => 'menunggu pengesahan']);
+        $kemarin = $this->laporan->getLaporanByAny(['date' => date('Y-m-d', strtotime('-1 day')), 'status' => 'menunggu pengesahan']);
+
+        $data['laporan'] = [
+            'semua' => $menungguPengesahan,
+            'hariIni' => $hariIni,
+            'kemarin' => $kemarin,
+        ];
+
+        return view('KepalaUnit/dashboard', $data);
+    }
+
+    public function riwayat()
+    {
+        return view('KepalaUnit/riwayat', ['data' => $this->data['selesai']]);
+    }
+
+    public function pengesahan()
+    {
+        return view('KepalaUnit/pengesahan', ['data' => $this->data['menunggu pengesahan']]);
     }
 }
