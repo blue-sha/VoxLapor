@@ -17,6 +17,7 @@ class UserPrototype extends Seeder
         $groups = [
             'user' => $groupModel->where('name', 'user')->first(),
             'petugas' => $groupModel->where('name', 'petugas')->first(),
+            'kepalaunit' => $groupModel->where('name', 'kepalaunit')->first(),
             'admin' => $groupModel->where('name', 'admin')->first(),
         ];
 
@@ -51,7 +52,7 @@ class UserPrototype extends Seeder
                     'password_hash' => Password::hash('Password123!'),
                     'active' => 1,
                 ],
-                'group' => 'kepala unit',
+                'group' => 'kepalaunit',
             ],
             [
                 'data' => [

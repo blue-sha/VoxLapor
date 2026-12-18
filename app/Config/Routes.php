@@ -36,6 +36,7 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
 // KEPALA UNIT ROUTES
 $routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($routes){
     $routes->get('dashboard', 'KepalaUnit\KepalaUnitController::index');
+    $routes->get('riwayat', 'KepalaUnit\KepalaUnitController::riwayat');
 });
 
 // PETUGAS ROUTES

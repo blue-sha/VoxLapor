@@ -21,7 +21,7 @@ class GrupAuthSeeder extends Seeder
                 'description' => 'Petugas penerima dan penindak lanjut laporan',
             ],
             [
-                'name' => 'kepala unit',
+                'name' => 'kepalaunit',
                 'description' => 'Kepala Laboratorium/ Unit Program tertentu'
             ],
             [

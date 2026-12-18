@@ -11,5 +11,6 @@ class DatabaseSeeder extends Seeder
         $this->call('GrupAuthSeeder');
         $this->call('UserPrototype');
         $this->call('LaporanExample');
+        $this->call('InputConfig');
     }
 }
