@@ -276,9 +276,13 @@ helper('auth'); ?>
                                 </td>
                                 <td><span class="badge <?= esc($statusClass, 'attr') ?>"><?= esc(ucfirst($status)) ?></span></td>
                                 <td class="text-center">
-                                    <a href="<?= site_url('user/detail/' . (int) ($l['id'] ?? 0)) ?>" class="btn badge bg-transparent border border-light text-white px-3 py-2 rounded-pill">
-                                        <i class="bi bi-eye me-1" aria-hidden="true"></i>Detail
-                                    </a>
+                                   <form action="<?= site_url('user/hide') ?>" method="post" style="display:inline;">
+    <?= csrf_field() ?>
+    <input type="hidden" name="id" value="<?= (int) ($l['id'] ?? 0) ?>">
+    <button type="submit" class="btn badge bg-transparent border border-light text-white px-3 py-2 rounded-pill">
+        <i class="bi bi-eye me-1" aria-hidden="true"></i>Detail
+    </button>
+</form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -294,17 +298,17 @@ helper('auth'); ?>
     </div>
 </section>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         const filterButtons = document.querySelectorAll('[data-report-filter]');
         const reportRows = document.querySelectorAll('[data-report-row]');
         const emptyRow = document.querySelector('[data-report-empty]');
 
-        filterButtons.forEach(function(button) {
-            button.addEventListener('click', function() {
+        filterButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
                 const filter = button.dataset.reportFilter;
                 let visibleRows = 0;
 
-                reportRows.forEach(function(row) {
+                reportRows.forEach(function (row) {
                     const status = row.dataset.status;
                     const matches = filter === 'semua' ||
                         status === filter ||
@@ -315,15 +319,14 @@ helper('auth'); ?>
                 });
 
                 emptyRow.classList.toggle('d-none', visibleRows > 0);
-                filterButtons.forEach(function(filterButton) {
-                    const active = filterButton === button;
-                    filterButton.classList.toggle('btn-primary', active);
-                    filterButton.classList.toggle('btn-outline-primary', !active);
-                    filterButton.setAttribute('aria-pressed', active ? 'true' : 'false');
+                filterButtons.forEach(function (fb) {
+                    const active = fb === button;
+                    fb.classList.toggle('btn-primary', active);
+                    fb.classList.toggle('btn-outline-primary', !active);
+                    fb.setAttribute('aria-pressed', active ? 'true' : 'false');
                 });
             });
         });
     });
 </script>
-
 <?= $this->endsection() ?>

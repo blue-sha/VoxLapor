@@ -1,19 +1,24 @@
 <?php
+
 /**
  * @var array  $laporan
  * @var array  $tanggapan
  * @var bool   $isEdit
+ * @var string $namaPetugas
  * @var string $nama_petugas
  */
 
-$isEdit     = $isEdit ?? false;
-$tanggapan  = $tanggapan ?? [];
-$statusVal  = old('statusPenanganan', $tanggapan['status_penanganan'] ?? '');
-$hasilVal   = old('hasilPemeriksaan', $tanggapan['hasil_pemeriksaan'] ?? '');
-$tindakanVal = old('tindakan', $tanggapan['tindakan_dilakukan'] ?? '');
-$tglPeriksa = old('tanggalPemeriksaan', $tanggapan['tanggal_pemeriksaan'] ?? '');
-$targetVal  = old('target', $tanggapan['target_penyelesaian'] ?? '');
-$ttdLama    = $tanggapan['ttd'] ?? '';
+$isEdit           = $isEdit ?? false;
+$tanggapan        = $tanggapan ?? [];
+$namaPetugasTampil = $namaPetugas ?? ($nama_petugas ?? 'Petugas');
+$statusVal        = old('statusPenanganan', $tanggapan['status_penanganan'] ?? '');
+$hasilVal         = old('hasilPemeriksaan', $tanggapan['hasil_pemeriksaan'] ?? '');
+$tindakanVal       = old('tindakan', $tanggapan['tindakan_dilakukan'] ?? '');
+$tglPeriksa       = old('tanggalPemeriksaan', $tanggapan['tanggal_pemeriksaan'] ?? '');
+$targetVal        = old('target', $tanggapan['target_penyelesaian'] ?? '');
+$ttdLama          = $tanggapan['ttd'] ?? '';
+$validationErrors = session('errors') ?? [];
+$laporanId        = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -32,8 +37,10 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
             --muted: #64748b;
             --success-bg: #dcfce7;
             --success-text: #15803d;
+            --danger-bg: #fef2f2;
+            --danger-text: #b91c1c;
         }
-        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        *, *::before, *::after { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { margin: 0; background: #f1f5f9; color: var(--text); padding: 24px 16px; }
         .modal-card {
             max-width: 760px; margin: 0 auto; background: #fff;
@@ -49,6 +56,11 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
             color: #fff; text-decoration: none; font-size: 1.4rem; line-height: 1; padding: 0 6px;
         }
         .modal-body { padding: 20px; }
+        .alert-error {
+            background: var(--danger-bg); color: var(--danger-text);
+            border: 1px solid #fecaca; border-radius: 10px;
+            padding: 12px 14px; margin-bottom: 16px; font-size: 0.88rem;
+        }
         .status-bar {
             display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
         }
@@ -111,13 +123,14 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
         .footer-cell {
             padding: 10px 14px; display: flex; align-items: center; gap: 10px;
         }
+        .footer-cell > div { flex: 1; }
         .footer-cell + .footer-cell { border-left: 1px solid var(--border); }
         .footer-cell label { display: block; font-size: 0.75rem; color: var(--muted); }
         .footer-cell input[type="date"] {
             border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
             background: #fff; font-weight: 700; color: var(--primary-dark); margin-top: 2px;
         }
-        .petugas-name { font-weight: 700; color: var(--primary-dark); font-size: 0.92rem; }
+        .petugas-name { font-weight: 700; color: var(--primary-dark); font-size: 0.92rem; margin-top: 2px; }
         .submit-wrap { display: flex; justify-content: flex-end; gap: 10px; }
         .btn-submit {
             background: var(--primary); color: #fff; border: none; border-radius: 8px;
@@ -134,11 +147,25 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
     <div class="modal-card">
         <div class="modal-header">
             <h2><?= $isEdit ? 'Edit Hasil Tindak Lanjut' : 'Hasil Tindak Lanjut' ?></h2>
-            <a href="<?= base_url('petugas/detail/' . $laporan['id']) ?>" class="close-link" title="Kembali">&times;</a>
+            <a href="<?= esc(base_url('petugas/detail/' . $laporanId), 'attr') ?>" class="close-link" title="Kembali">&times;</a>
         </div>
 
-        <form id="formLapor" class="modal-body" action="<?= base_url('petugas/tanggapan/' . $laporan['id']) ?>" method="post" enctype="multipart/form-data">
+        <form id="formLapor" class="modal-body" action="<?= esc(base_url('petugas/tanggapan/' . $laporanId), 'attr') ?>" method="post" enctype="multipart/form-data">
             <?= csrf_field() ?>
+
+            <?php if (session()->getFlashdata('error')): ?>
+                <div class="alert-error"><?= esc(session()->getFlashdata('error')) ?></div>
+            <?php endif ?>
+
+            <?php if (! empty($validationErrors)): ?>
+                <div class="alert-error">
+                    <ul style="margin:0; padding-left:18px;">
+                        <?php foreach ($validationErrors as $err): ?>
+                            <li><?= esc($err) ?></li>
+                        <?php endforeach ?>
+                    </ul>
+                </div>
+            <?php endif ?>
 
             <!-- Status Penanganan -->
             <div class="status-bar">
@@ -151,11 +178,11 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
                             <span>Selesai</span>
                         </label>
                         <label class="status-pill">
-                            <input type="radio" name="statusPenanganan" value="diproses" <?= ($statusVal === 'diproses' || $statusVal === 'di_proses') ? 'checked' : '' ?>>
+                            <input type="radio" name="statusPenanganan" value="dalam proses" <?= $statusVal === 'dalam proses' ? 'checked' : '' ?>>
                             <span>Dalam Proses</span>
                         </label>
                         <label class="status-pill">
-                            <input type="radio" name="statusPenanganan" value="menunggu_pengadaan" <?= $statusVal === 'menunggu_pengadaan' ? 'checked' : '' ?>>
+                            <input type="radio" name="statusPenanganan" value="menunggu pengadaan" <?= $statusVal === 'menunggu pengadaan' ? 'checked' : '' ?>>
                             <span>Menunggu Pengadaan</span>
                         </label>
                         <label class="status-pill">
@@ -188,9 +215,9 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
                         <?php if ($isEdit && ! empty($ttdLama)) : ?>
                             <div class="ttd-preview">
                                 <div style="font-size:0.75rem; color:var(--muted); margin-bottom:4px;">Tanda tangan saat ini:</div>
-                                <img src="<?= base_url('uploads/tandatangan/petugas/' . esc($ttdLama, 'attr')) ?>" alt="Tanda tangan saat ini">
+                                <img src="<?= esc(base_url('uploads/tandatangan/petugas/' . $ttdLama), 'attr') ?>" alt="Tanda tangan saat ini">
                             </div>
-                        <?php endif; ?>
+                        <?php endif ?>
                         <canvas id="ttd" width="300" height="110"></canvas>
                         <input type="hidden" name="ttdData" id="ttdData">
                         <div>
@@ -220,7 +247,7 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
                     <span style="font-size:1.3rem; color:var(--primary);">&#128100;</span>
                     <div>
                         <label>Petugas</label>
-                        <div class="petugas-name"><?= esc($nama_petugas ?? session('nama') ?? 'Nama Petugas') ?></div>
+                        <div class="petugas-name"><?= esc($namaPetugasTampil) ?></div>
                     </div>
                 </div>
             </div>

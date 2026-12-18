@@ -21,7 +21,7 @@ class TanggapanLaporanModel extends Model
         'tindakan_dilakukan',
         'status_penanganan',
         'target_penyelesaian',
-        'ttd'
+        'tanda_tangan'
     ];
 
     protected bool $allowEmptyInserts = false;

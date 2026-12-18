@@ -26,9 +26,13 @@ $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
 $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->get('dashboard', 'Admin\AdminController::index');
     $routes->resource('users', ['controller' => 'Admin\UserController', 'except' => ['new', 'edit', 'show']]);
+    $routes->get('pengesahan', 'Admin\AdminController::pengesahan');
     $routes->get('detail/(:num)', 'Admin\AdminController::detail/$1');
     $routes->post('users/activation/(:num)', 'Admin\UserController::activation/$1');
     $routes->get('users/deleted', 'Admin\UserController::deleted');
+    $routes->post('sahkan/(:num)', 'Admin\PengesahanController::sahkan/$1');
+    $routes->post('tambah-kepala-unit', 'Admin\PengesahanController::tambahKepalaUnit');
+    $routes->put('update-kepala-unit', 'Admin\PengesahanController::updateKepalaUnit');
     $routes->get('settings', 'Admin\SettingController::index');
     $routes->post('settings/save', 'Admin\SettingController::save');
 });
@@ -58,8 +62,9 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
     $routes->get('dashboard', 'User\UserController::index');
     $routes->get('lapor', 'User\LaporanController::index');
     $routes->post('lapor/simpan', 'User\LaporanController::simpan');
-    $routes->get('detail/(:num)', 'User\LaporanController::detail/$1');
-    $routes->get('riwayat', 'User\UserController::riwayat');
+    $routes->post('hide', 'User\LaporanController::hide');
+    $routes->get('detail', 'User\LaporanController::detail');
+    
 });
 
 // EKSPOR

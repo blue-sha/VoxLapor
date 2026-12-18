@@ -11,6 +11,7 @@
     <a href="<?= base_url('kepalaunit/pengesahan'); ?>">Pengesahan</a>
     <a href="<?= base_url('kepalaunit/riwayat'); ?>">Riwayat</a>
     <a href="<?= base_url('kepalaunit/pengaturan'); ?>">Pengaturan</a>
+    <a href="<?= url_to('logout') ?>">Logout</a>
 </nav>
 
 <h1>Dashboard Kepala Unit</h1>

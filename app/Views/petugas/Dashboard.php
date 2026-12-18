@@ -5,7 +5,7 @@
  * @var int $baru
  * @var int $tindak_lanjut
  * @var int $ditolak
- * @var int $proses
+ * @var int $diproses
  * @var int $menunggu_pengadaan
  * @var int $selesai
  * @var array $laporan
@@ -19,8 +19,8 @@ $waktuServerStr = date('d M Y, H:i') . ' WIB';
 $jmlMasuk       = $total ?? 0;
 $jmlTindakLanjut = $tindak_lanjut ?? ($baru ?? 0);
 $jmlDitolak     = $ditolak ?? 0;
-$jmlProses      = $proses ?? 0;
-$jmlPengadaan   = $menunggu_pengadaan ?? 0;
+$jmlDiproses      = $diproses ?? 0;
+$jmlPengesahan   = $menunggu_pengesahan ?? 0;
 $jmlSelesai     = $selesai ?? 0;
 
 $bulanList = [
@@ -907,38 +907,37 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
                 <div class="print-uraian-box" id="psDeskripsi">-</div>
             </div>
         </section>
-
-        <!-- Kartu Statistik -->
+            <!-- Kartu Statistik (Non-klik / Tampilan Biasa) -->
         <section class="panel">
             <h3 class="panel-heading">Laporan Masuk</h3>
             <div class="search-wrap">
-                <input type="search" id="cariLaporan" class="search-input" placeholder="Cari nama gedung atau ID..">
+                <input type="search" id="cariLaporan" class="search-input" placeholder="Cari nomor pengaduan, pelapor, objek, atau gedung...">
             </div>
             <div class="stat-grid">
-                <a href="<?= base_url('petugas/keluhan?status=semua') ?>" class="stat-card c-navy">
+                <div class="stat-card c-navy">
                     <div class="stat-num"><?= (int) $jmlMasuk ?></div>
                     <div class="stat-lbl">Laporan Masuk</div>
-                </a>
-                <a href="<?= base_url('petugas/keluhan?status=menunggu') ?>" class="stat-card c-orange">
+                </div>
+                <div class="stat-card c-orange">
                     <div class="stat-num"><?= (int) $jmlTindakLanjut ?></div>
                     <div class="stat-lbl">Tindak lanjut</div>
-                </a>
-                <a href="<?= base_url('petugas/keluhan?status=ditolak') ?>" class="stat-card c-red">
+                </div>
+                <div class="stat-card c-red">
                     <div class="stat-num"><?= (int) $jmlDitolak ?></div>
                     <div class="stat-lbl">Ditolak</div>
-                </a>
-                <a href="<?= base_url('petugas/keluhan?status=diproses') ?>" class="stat-card c-purple">
-                    <div class="stat-num"><?= (int) $jmlProses ?></div>
+                </div>
+                <div class="stat-card c-purple">
+                    <div class="stat-num"><?= (int) $jmlDiproses ?></div>
                     <div class="stat-lbl">Proses</div>
-                </a>
-                <a href="<?= base_url('petugas/keluhan?status=menunggu_pengadaan') ?>" class="stat-card c-blue">
-                    <div class="stat-num"><?= (int) $jmlPengadaan ?></div>
-                    <div class="stat-lbl">Menunggu Pengadaan</div>
-                </a>
-                <a href="<?= base_url('petugas/keluhan?status=selesai') ?>" class="stat-card c-green">
+                </div>
+                <div class="stat-card c-blue">
+                    <div class="stat-num"><?= (int) $jmlPengesahan ?></div>
+                    <div class="stat-lbl">Menunggu Pengesahan</div>
+                </div>
+                <div class="stat-card c-green">
                     <div class="stat-num"><?= (int) $jmlSelesai ?></div>
                     <div class="stat-lbl">Selesai</div>
-                </a>
+                </div>
             </div>
         </section>
 
@@ -947,6 +946,7 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
             $filters = [
                 'menunggu' => 'Baru',
                 'diproses' => 'Diproses',
+                'tindak lanjut' =>'tindak lanjut',
                 'selesai'  => 'Selesai',
                 'semua'    => 'Semua',
             ];
@@ -981,7 +981,7 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
                         <?php else: ?>
                             <?php foreach ($laporanDashboard as $l): ?>
                                 <?php
-                                $noLaporan = $l['nomor_laporan'] ?? ('LAP-' . $l['id']);
+                                $noLaporan = $l['nomor_laporan'];
                                 $gedung    = $l['gedung'] ?? '-';
                                 $pelapor   = $l['nama_pelapor'] ?? 'Unknown';
                                 $objek     = $l['objek'] ?? '-';

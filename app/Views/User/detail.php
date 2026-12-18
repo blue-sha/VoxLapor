@@ -18,7 +18,7 @@
         padding: .65rem .85rem;
     }
 
-    .detail-summary-item + .detail-summary-item {
+    .detail-summary-item+.detail-summary-item {
         border-left: 1px solid #dee2e6;
     }
 
@@ -45,7 +45,7 @@
     }
 
     @media (max-width: 575.98px) {
-        .detail-summary-item + .detail-summary-item {
+        .detail-summary-item+.detail-summary-item {
             border-left: 0;
             border-top: 1px solid #dee2e6;
         }
@@ -172,7 +172,7 @@
                     <i class="bi bi-pen-fill" aria-hidden="true"></i>
                     <h2 id="signature-title" class="h6 fw-bold mb-0">Tanda Tangan Pelapor</h2>
                 </div>
-                <?php if(! empty(esc($laporan['tanda_tangan']))): ?>
+                <?php if (! empty(esc($laporan['tanda_tangan']))): ?>
                     <img src="<?= esc(base_url('uploads/tanda_tangan/user/' . $laporan['tanda_tangan'])); ?>" alt="">
                 <?php else: ?>
                     <div class="p-3 d-flex align-items-center justify-content-center text-center text-secondary small" style="min-height: 100px;">
@@ -202,12 +202,44 @@
         </div>
     </section>
     <section class="container mb-4">
-    <a href=""
-        class="btn w-100 d-flex justify-content-center align-items-center rounded-3 py-4 text-white fw-bold fs-5"
-        style="background-color: #2442ad; border-color: #2442ad;">
-        Lihat Tindak Lanjut Petugas
-    </a>
-</section>
+        <?php if ($laporan['status'] === 'ditolak'): ?>
+            <button type="button" onclick="document.getElementById('popup-alasan').showModal()">Lihat Alasan Penolakan</button>
+
+            <dialog id="popup-alasan">
+                <h3>Alasan Penolakan</h3>
+                <p style="color:red"><?= nl2br(esc($laporan['alasan_ditolak'] ?? '-')) ?></p>
+                <button type="button" onclick="document.getElementById('popup-alasan').close()">Tutup</button> 
+            </dialog>
+            <?php else: ?>
+            <button type="button" class="btn btn-followup"
+                onclick="document.getElementById('popup-tanggapan').showModal()">Lihat Tindak Lanjut Petugas</button>
+        <?php endif?>
+    </section>
 </div>
+    <dialog id="popup-tanggapan">
+        <h3>Tindak Lanjut Petugas</h3>
+
+        <?php if ($tanggapan): ?>
+            <p><b>Tanggal pemeriksaan:</b> <?= esc($tanggapan['tanggal_pemeriksaan']) ?></p>
+            <p><b>Hasil pemeriksaan:</b><br><?= nl2br(esc($tanggapan['hasil_pemeriksaan'])) ?></p>
+            <p><b>Tindakan yang dilakukan:</b><br><?= nl2br(esc($tanggapan['tindakan_dilakukan'])) ?></p>
+            <p><b>Status penanganan:</b> <?= esc(ucwords(str_replace('_', ' ', $tanggapan['status_penanganan']))) ?></p>
+
+            <?php if (! empty($tanggapan['target_penyelesaian'])): ?>
+                <p><b>Target penyelesaian:</b> <?= esc($tanggapan['target_penyelesaian']) ?></p>
+            <?php endif ?>
+
+            <?php if (! empty($tanggapan['ttd'])): ?>
+                <p><b>Tanda tangan petugas:</b></p>
+                <img src="<?= base_url('uploads/tandatangan/petugas/' . esc($tanggapan['ttd'], 'attr')) ?>" height="80" alt="Tanda tangan petugas">
+            <?php endif ?>
+            <?php else:?>
+                <p>Blm ada balasan dari Petugas</p>
+        <?php endif ?>
+
+
+        <br>
+        <button type="button" onclick="document.getElementById('popup-tanggapan').close()">Tutup</button>
+    </dialog>
 
 <?= $this->endSection() ?>
