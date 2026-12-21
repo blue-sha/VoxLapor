@@ -5,20 +5,41 @@ namespace App\Controllers\User;
 use App\Controllers\BaseController;
 use App\Models\LaporanModel;
 use App\Models\TanggapanLaporanModel;
+use App\Models\PengesahanLaporanModel;
+use CodeIgniter\Database\Database;
+use CodeIgniter\Database\Exceptions\DatabaseException;
+use CodeIgniter\Debug\Toolbar\Collectors\Database as CollectorsDatabase;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use RuntimeException;
+use Throwable;
 
 class LaporanController extends BaseController
 {
-    public function index()
+    protected LaporanModel $laporan;
+    protected TanggapanLaporanModel $tanggapan;
+    protected PengesahanLaporanModel $pengesahan;
+
+    public function __construct()
     {
-        return view('User/Lapor');
+        $this->laporan = new LaporanModel();
+        $this->tanggapan = new TanggapanLaporanModel();
+        $this->pengesahan = new PengesahanLaporanModel();
     }
 
     public function simpan()
     {
-        $laporanModel = new LaporanModel();
-        $userId       = user_id();
-        $noLapor      = $laporanModel->generateNomorLaporan();
+        $laporanModel    = $this->laporan;
+        $pengesahanModel = $this->pengesahan;
+        $db              = $laporanModel->db;
+
+        $userId      = (int) user_id();
+        $now         = date('Y-m-d');
+        $noLapor     = $laporanModel->generateNomorLaporan();
+        $namaPelapor = $this->request->getPost('namaPelapor');
+
+        if ($userId <= 0) {
+            return redirect()->to('login')->with('error', 'Sesi pengguna tidak valid.');
+        }
 
         $jabatan = $this->request->getPost('jabatan');
         if ($jabatan === 'lainnya') {
@@ -53,7 +74,7 @@ class LaporanController extends BaseController
             $decoded   = base64_decode($rawBase64, true);
 
             if ($decoded !== false && strlen($decoded) > 0 && strncmp($decoded, "\x89PNG\r\n\x1a\n", 8) === 0) {
-                $ttdDir        = 'uploads/tanda_tangan/user/';
+                $ttdDir        = 'uploads/tanda_tangan/pelapor/';
                 $ttdUploadPath = FCPATH . $ttdDir;
 
                 if (! is_dir($ttdUploadPath) && ! mkdir($ttdUploadPath, 0775, true) && ! is_dir($ttdUploadPath)) {
@@ -64,39 +85,81 @@ class LaporanController extends BaseController
                 if (file_put_contents($ttdUploadPath . $namaTtd, $decoded) === false) {
                     return redirect()->to('user/lapor')->withInput()->with('error', 'Gagal menyimpan tanda tangan.');
                 }
-                // Dihapus: return redirect() sebelumnya ada di sini sehingga insert() tidak pernah jalan
             }
         }
 
-        $inserted = $laporanModel->insert([
-            'nama_pelapor'      => $this->request->getPost('namaPelapor'),
-            'no_identitas'      => $this->request->getPost('noIdentitas'),
-            'nomor_laporan'     => $noLapor,
-            'jabatan'           => $jabatan,
-            'unit_program'      => $this->request->getPost('unitProgram'),
-            'kontak'            => $this->request->getPost('telEmail'),
-            'tanggal_laporan'   => $this->request->getPost('tanggalLaporan'),
-            'gedung'            => $this->request->getPost('gedung'),
-            'lantai'            => $this->request->getPost('lantai'),
-            'ruangan'           => $this->request->getPost('ruanganLab'),
-            'objek'             => $objek,
-            'keluhan'           => $this->request->getPost('keluhan'),
-            'tanggal_ditemukan' => $this->request->getPost('tanggaldi'),
-            'dampak'            => $dampak,
-            'prioritas'         => $this->request->getPost('prioritas'),
-            'foto'              => $namaFoto,
-            'tanda_tangan'      => $namaTtd,
-            'user_id'           => $userId,
-        ]);
+        $db->transStart();
 
-        if (! $inserted) {
+        try {
+            $laporanSaved = $laporanModel->insert([
+                'nama_pelapor'      => $namaPelapor,
+                'no_identitas'      => $this->request->getPost('noIdentitas'),
+                'nomor_laporan'     => $noLapor,
+                'jabatan'           => $jabatan,
+                'unit_program'      => $this->request->getPost('unitProgram'),
+                'kontak'            => $this->request->getPost('telEmail'),
+                'tanggal_laporan'   => $now,
+                'gedung'            => $this->request->getPost('gedung'),
+                'lantai'            => $this->request->getPost('lantai'),
+                'ruangan'           => $this->request->getPost('ruanganLab'),
+                'objek'             => $objek,
+                'keluhan'           => $this->request->getPost('keluhan'),
+                'tanggal_ditemukan' => $this->request->getPost('tanggaldi'),
+                'dampak'            => $dampak,
+                'prioritas'         => $this->request->getPost('prioritas'),
+                'foto'              => $namaFoto,
+                'tanda_tangan'      => $namaTtd,
+                'user_id'           => $userId,
+            ]);
+
+            if ($laporanSaved === false) {
+                $db->transRollback();
+                return redirect()->to('user/lapor')
+                    ->withInput()
+                    ->with('error', 'Gagal menyimpan laporan.')
+                    ->with('errors', $laporanModel->errors());
+            }
+
+            $laporanId = (int) $laporanModel->getInsertID();
+            if ($laporanId <= 0) {
+                throw new RuntimeException('ID laporan hasil insert tidak valid.');
+            }
+
+            $pengesahanOk = $pengesahanModel->initPengesahanLaporan($laporanId, [
+                'user_id'      => $userId,
+                'nama'         => $namaPelapor,
+                'tanggal'      => $now,
+                'tanda_tangan' => $namaTtd,
+            ]);
+
+            if (! $pengesahanOk) {
+                throw new RuntimeException('Gagal menginisialisasi pengesahan laporan.');
+            }
+
+            $db->transComplete();
+
+            if ($db->transStatus() === false) {
+                return redirect()->to('user/lapor')
+                    ->withInput()
+                    ->with('error', 'Gagal menyimpan laporan (transaksi dibatalkan).')
+                    ->with('errors', $laporanModel->errors());
+            }
+
+            log_message('debug', 'SIMPAN OK', [
+                'db'         => $db->getDatabase(),
+                'laporan_id' => $laporanId,
+                'trans_ok'   => $db->transStatus(),
+                'count_lap'  => $laporanModel->countAllResults(false),
+            ]);
+            return redirect()->to('user/lapor')->with('pesan', 'laporan berhasil terkirim');
+        } catch (DatabaseException | Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Gagal simpan laporan: {msg}', ['msg' => $e->getMessage()]);
+
             return redirect()->to('user/lapor')
                 ->withInput()
-                ->with('error', 'Gagal menyimpan laporan.')
-                ->with('errors', $laporanModel->errors());
+                ->with('error', 'Gagal membuat laporan, terjadi kesalahan basis data.');
         }
-
-        return redirect()->to('user/lapor')->with('pesan', 'laporan berhasil terkirim');
     }
 
 

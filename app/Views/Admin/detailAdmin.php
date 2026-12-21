@@ -29,7 +29,7 @@
         <img src="<?= base_url('uploads/laporan/' . $laporan['foto']) ?>" width="300">
     <?php endif ?>
     <?php if ($laporan['tanda_tangan']): ?>
-        <img src="<?= base_url('uploads/tanda_tangan/user/' . $laporan['tanda_tangan']) ?>" width="300">
+        <img src="<?= base_url('uploads/tanda_tangan/pelapor/' . $laporan['tanda_tangan']) ?>" width="300">
     <?php endif ?>
 
     <?php if (! empty($tanggapanLaporan)): ?>

@@ -33,7 +33,7 @@
                 <td><?= $one['laporan']['nama_pelapor'] ?? '-'; ?></td>
                 <td><?= $one['laporan']['objek'] ?? '-'; ?></td>
                 <td><?= $one['pengesahan'][2]['tanggal'] ?? '-'; ?></td>
-                <td><button type="button">Detail</button></td>
+                <td><button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['laporan']['id']); ?>">Detail</a></button></td>
             </tr>
         <?php endforeach; ?>
     </table>

@@ -587,7 +587,7 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                     </div>
                     <div class="card-body" style="text-align:center;">
                         <?php if (!empty($laporan['tanda_tangan'])): ?>
-                            <img class="ttd-img" src="<?= esc(base_url('uploads/tanda_tangan/user/' . $laporan['tanda_tangan']), 'attr') ?>" alt="Tanda Tangan Pelapor">
+                            <img class="ttd-img" src="<?= esc(base_url('uploads/tanda_tangan/pelapor/' . $laporan['tanda_tangan']), 'attr') ?>" alt="Tanda Tangan Pelapor">
                         <?php else: ?>
                             <span style="color:var(--muted);">Belum ada tanda tangan.</span>
                         <?php endif ?>

@@ -32,7 +32,7 @@ class PengesahanLaporan extends Migration
             'nama' => [
                 'type'      => 'VARCHAR',
                 'constraint'=> 100,
-                'null'      => false,
+                'null'      => true,
             ],
             'jabatan' => [
                 'type'      => 'VARCHAR',

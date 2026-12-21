@@ -96,20 +96,15 @@ class PengesahanLaporanModel extends Model
             ],
         ];
 
-        $db = $this->db;
-        $db->transStart();
-
         try {
             $inserted = $this->insertBatch($rows);
-            $db->transComplete();
 
-            if ($inserted === false || $db->transStart() === false) {
+            if ($inserted === false) {
                 throw new RuntimeException('Gagal menginisialisasi data pengesahan laporan.');
             }
 
             return true;
         } catch (DatabaseException $e) {
-            $db->transRollback();
             throw new RuntimeException('Terjadi kesalahan database saat menginisialisasi pengesahan.', 0, $e);
         }
     }

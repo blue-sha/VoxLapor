@@ -92,6 +92,6 @@ class KepalaUnitController extends BaseController
 
     public function pengesahan()
     {
-        return view('KepalaUnit/pengesahan', ['data' => $this->data['menunggu pengesahan']]);
+        return view('KepalaUnit/pengesahan', ['data' => $this->data['selesai']]);
     }
 }

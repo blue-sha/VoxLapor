@@ -128,10 +128,6 @@
                         <label for="telEmail" class="form-label">No. HP/Email</label>
                         <input type="text" class="form-control" name="telEmail" id="telEmail" required placeholder="Masukkan nomor HP atau email">
                     </div>
-                    <div class="col-md-6">
-                        <label for="tanggalLaporan" class="form-label">Tanggal Laporan</label>
-                        <input type="date" class="form-control" name="tanggalLaporan" id="tanggalLaporan" required>
-                    </div>
                 </div>
             </div>
         </section>
@@ -332,7 +328,7 @@
 
     canvas.addEventListener("pointerdown", function(event) {
         lagiGambar = true;
-        canvas.setPointerCapture(event.pointerId);
+        canas.setPointerCapture(event.pointerId);
         const posisi = posisiCanvas(event);
         ctx.beginPath();
         ctx.moveTo(posisi.x, posisi.y);

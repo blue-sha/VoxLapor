@@ -173,7 +173,7 @@
                     <h2 id="signature-title" class="h6 fw-bold mb-0">Tanda Tangan Pelapor</h2>
                 </div>
                 <?php if (! empty(esc($laporan['tanda_tangan']))): ?>
-                    <img src="<?= esc(base_url('uploads/tanda_tangan/user/' . $laporan['tanda_tangan'])); ?>" alt="">
+                    <img src="<?= esc(base_url('uploads/tanda_tangan/pelapor/' . $laporan['tanda_tangan'])); ?>" alt="">
                 <?php else: ?>
                     <div class="p-3 d-flex align-items-center justify-content-center text-center text-secondary small" style="min-height: 100px;">
                         Data tanda tangan belum tersedia.

@@ -4,6 +4,9 @@ namespace App\Models;
 
 use CodeIgniter\Model;
 use InvalidArgumentException;
+use RuntimeException;
+use CodeIgniter\Database\Exceptions\DatabaseException;
+use App\Models\LaporanModel;
 
 class TanggapanLaporanModel extends Model
 {
@@ -82,11 +85,53 @@ class TanggapanLaporanModel extends Model
     public function simpanTanggapan(int $laporan_id, array $data = []): void
     {
         if ($laporan_id <= 0) {
-            throw new InvalidArgumentException("ID laporan harus berupa bilangan asli dan bulat.");
+            throw new InvalidArgumentException('ID laporan harus berupa bilangan asli dan bulat.');
         }
 
-        if (empty($data['laporan_id'])) {
-            throw new InvalidArgumentException("ID laporan wajib diisi.");
+        $petugasId = isset($data['petugas_id']) ? (int) $data['petugas_id'] : 0;
+        if ($petugasId <= 0) {
+            throw new InvalidArgumentException('ID petugas wajib diisi dan valid.');
+        }
+
+        $tanggalPemeriksaan = trim((string) ($data['tanggal_pemeriksaan'] ?? ''));
+        $hasilPemeriksaan   = trim((string) ($data['hasil_pemeriksaan'] ?? ''));
+        $tindakanDilakukan  = trim((string) ($data['tindakan_dilakukan'] ?? ''));
+        $statusPenanganan   = trim((string) ($data['status_penanganan'] ?? ''));
+        $laporanModel = new LaporanModel();
+
+        if ($tanggalPemeriksaan === '' || $hasilPemeriksaan === '' || $tindakanDilakukan === '' || $statusPenanganan === '') {
+            throw new InvalidArgumentException('Data tanggapan wajib belum lengkap.');
+        }
+
+        $payload = [
+            'laporan_id'          => $laporan_id,
+            'petugas_id'          => $petugasId,
+            'tanggal_pemeriksaan' => $tanggalPemeriksaan,
+            'hasil_pemeriksaan'   => $hasilPemeriksaan,
+            'tindakan_dilakukan'  => $tindakanDilakukan,
+            'status_penanganan'   => $statusPenanganan,
+            'target_penyelesaian' => $data['target_penyelesaian'] ?? null,
+            'tanda_tangan'        => $data['tanda_tangan'] ?? null,
+        ];
+
+        $existing = $this->where('laporan_id', $laporan_id)->first();
+
+        try {
+            if ($existing !== null) {
+                $ok = $this->update((int) $existing['id'], $payload);
+                if ($ok === false) {
+                    throw new RuntimeException('Gagal memperbarui data tanggapan laporan.');
+                }
+                return;
+            }
+
+            $inserted = $this->insert($payload, false);
+            if ($inserted === false) {
+                throw new RuntimeException('Gagal menyimpan data tanggapan laporan.');
+            }
+            $laporanModel->update($laporan_id, ['petugas_id' => $petugasId]);
+        } catch (DatabaseException $e) {
+            throw new RuntimeException('Kesalahan database saat menyimpan tanggapan laporan.', 0, $e);
         }
     }
 }

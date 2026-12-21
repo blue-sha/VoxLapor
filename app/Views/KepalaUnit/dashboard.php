@@ -42,7 +42,7 @@
                 <td><?= esc($one['objek']); ?></td>
                 <td><?= esc($one['status']); ?></td>
                 <td>
-                    <button type="button"><a href="<?= base_url('kepalaunit/pengesahan'); ?>">Sahkan</a></button>
+                    <button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['id']); ?>">Sahkan</a></button>
                     <button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['id']); ?>">Detail</a></button>
                 </td>
             </tr>
