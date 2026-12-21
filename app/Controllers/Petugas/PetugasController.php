@@ -83,7 +83,6 @@ class PetugasController extends BaseController
         return view('petugas/detail', [
             'tanggapan'   => $tanggapan ?? [],
             'laporan'           => $laporan,
-            'tanggapan'         => $tanggapan,
             'status_penanganan' => $statusPenanganan,
             'namaPetugas' => $namaPetugas
         ]);
@@ -242,7 +241,7 @@ class PetugasController extends BaseController
 
         // pilihan form
         $peta = [
-            'selesai'                        => ['selesai',                        'selesai'],
+            'selesai'                        => ['selesai',                        'menunggu pengesahan'],
             'dalam proses'                   => ['dalam proses',                   'diproses'],
             'menunggu pengadaan/penggantian' => ['menunggu pengadaan/penggantian', 'tindak lanjut'],
             'diteruskan ke unit terkait'     => ['diteruskan ke unit terkait',     'tindak lanjut'],

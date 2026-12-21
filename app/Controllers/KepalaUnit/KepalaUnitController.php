@@ -75,6 +75,21 @@ class KepalaUnitController extends BaseController
         return view('KepalaUnit/riwayat', ['data' => $this->data['selesai']]);
     }
 
+    public function detail(int $laporan_id)
+    {
+        $laporan = $this->laporan->getLaporanByAny(['laporan_id' => $laporan_id]);
+        $tanggapan = $this->tanggapanLaporan->getByLaporanId($laporan_id);
+        $pengesahan = $this->pengesahanLaporan->getByLaporanId($laporan_id);
+
+        $data = [
+            'laporan' => $laporan,
+            'tanggapan' => $tanggapan,
+            'pengesahan' => $pengesahan
+        ];
+
+        return view('KepalaUnit/detail', $data);
+    }
+
     public function pengesahan()
     {
         return view('KepalaUnit/pengesahan', ['data' => $this->data['menunggu pengesahan']]);

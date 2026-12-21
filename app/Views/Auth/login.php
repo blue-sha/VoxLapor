@@ -100,14 +100,13 @@
 		}
 
 		.vox-login-card {
-			background: rgba(34, 24, 118, 0.7);
-			backdrop-filter: blur(4px);
-			-webkit-backdrop-filter: blur(4px);
+			background: rgba(34, 24, 118, 0.2);
 			border: none;
 			border-radius: 10px;
 			color: #ffffff;
-			box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+			box-shadow: 0 18px 40px rgba(82, 134, 206, 0.35);
 			overflow: hidden;
+			border: #B1C3F5 1px solid;
 		}
 
 		.vox-login-card .card-header {

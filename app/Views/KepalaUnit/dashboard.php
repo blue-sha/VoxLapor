@@ -16,11 +16,14 @@
 
 <h1>Dashboard Kepala Unit</h1>
 <p>Selamat datang <?= esc(user()->username); ?></p>
-
 <button type="button" data-filter="semua">Semua</button>
 <button type="button" data-filter="hariIni">Hari Ini</button>
-<button type="button" data-filter="kemarin">Kemarin</button>
+<button type="button" data-filter="kemarin">Kemarin</button><br>
 
+<div class="total">
+    <span><?= count($laporan['semua']); ?> <span>Laporan</span></span>
+    <p>Jumlah laporan yang belum disahkan</p>
+</div>
 <table border="1" cellpadding="5">
     <thead>
         <tr>
@@ -39,8 +42,8 @@
                 <td><?= esc($one['objek']); ?></td>
                 <td><?= esc($one['status']); ?></td>
                 <td>
-                    <button type="button">Sahkan</button>
-                    <button type="button">Detail</button>
+                    <button type="button"><a href="<?= base_url('kepalaunit/pengesahan'); ?>">Sahkan</a></button>
+                    <button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['id']); ?>">Detail</a></button>
                 </td>
             </tr>
         <?php endforeach; ?>
@@ -64,7 +67,7 @@
             <td>${escapeHtml(one.objek)}</td>
             <td>${escapeHtml(one.status)}</td>
             <td>
-                <button type="button">Sahkan</button>
+                <button type="button"><a href="<?= base_url('kepalaunit/pengesahan'); ?>">Sahkan</a></button>
                 <button type="button">Detail</button>
             </td>
         </tr>

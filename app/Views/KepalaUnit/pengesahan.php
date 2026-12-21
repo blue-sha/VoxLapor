@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riwayat</title>
+    <title>Riwayat Pengesahan</title>
 </head>
 
 <body>
@@ -14,6 +14,8 @@
         <a href="<?= base_url('kepalaunit/pengesahan'); ?>">Pengesahan</a>
         <a href="<?= base_url('kepalaunit/pengaturan'); ?>">Pengaturan</a>
     </nav>
+
+    <h1>Pengesahan Laporan</h1>
     <table border="1" cellpadding=5>
         <tr>
             <th colspan="5">Daftar Laporan yang telah Disahkan</th>
@@ -34,7 +36,6 @@
                 <td><button type="button">Detail</button></td>
             </tr>
         <?php endforeach; ?>
-
     </table>
 </body>
 

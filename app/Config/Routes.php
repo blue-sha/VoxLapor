@@ -41,6 +41,7 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
 $routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($routes){
     $routes->get('dashboard', 'KepalaUnit\KepalaUnitController::index');
     $routes->get('riwayat', 'KepalaUnit\KepalaUnitController::riwayat');
+    $routes->get('detail/(:num)', 'KepalaUnit\KepalaUnitController::detail/$1');
     $routes->get('pengesahan', 'KepalaUnit\KepalaUnitController::pengesahan');
     $routes->post('pengesahan/(:num)', 'KepalaUnit\KepalaUnitController::pengesahan/$1');
 });
