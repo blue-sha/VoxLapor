@@ -995,12 +995,12 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                 </div>
 
                 <div class="vox-dialog-footer">
-                    <?php if ($statusLaporan === 'diproses'): ?>
+                    <?php if ($status_penanganan === 'dalam proses'|| $statusLaporan  === 'tindak lanjut'): ?>
                         <button type="button" id="btn-edit-vox" class="btn btn-edit-vox" onclick="bukaEdit()" <?= $modeEditAwal ? 'style="display:none"' : '' ?>>Edit</button>
                         <button type="button" id="btn-batal-vox" class="btn btn-secondary-vox" onclick="batalEdit()" <?= $modeEditAwal ? '' : 'style="display:none"' ?>>Batal</button>
                     <?php else: ?>
                     <?php endif ?>
-                    <?php if ($statusLaporan !== 'menunggu pengesahan'): ?>
+                        <?php if ($status_penanganan === 'selesai'):?>
                         <form action="<?= site_url('petugas/ajukan/' . $laporan['id']) ?>" method="post" onsubmit="return confirm('Yakin ingin mengajukan pengesahan? Setelah melakukan pengesahan Tidak akan Lagi bisa Melakukan Aksi Edit');">
                             <?= csrf_field() ?>
                             <button type="submit" class="btn btn-primary">Ajukan Pengesahan</button>
