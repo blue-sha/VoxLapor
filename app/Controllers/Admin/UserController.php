@@ -37,7 +37,7 @@ class UserController extends BaseController
             'users' => $this->usersWithRole,
             'totalUser' => $total,
             'totalAdmin' => $rekapUser['admin'],
-            'totalKepalaUnit' => $rekapUser['kepala unit'],
+            'totalKepalaUnit' => $rekapUser['kepalaunit'],
             'totalPetugas' => $rekapUser['petugas'],
             'totalPengguna' => $rekapUser['user'],
         ];

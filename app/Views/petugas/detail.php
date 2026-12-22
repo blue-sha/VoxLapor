@@ -599,12 +599,12 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
         <!-- Tombol Aksi -->
         <div class="actions">
             <?php if ($statusLaporan === 'menunggu'): ?>
-                <form action="<?= base_url('petugas/dashboard/' . $laporan['id'] . '/reject') ?>" method="post" style="display:inline;">
+                <form action="<?= base_url('petugas/tolak/' . $laporan['id'] ) ?>" method="post" style="display:inline;">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-reject">Reject</button>
                 </form>
 
-                <form action="<?= base_url('petugas/dashboard/' . $laporan['id'] . '/approve') ?>" method="post" style="display:inline;">
+                <form action="<?= base_url('petugas/setujui/' . $laporan['id']) ?>" method="post" style="display:inline;">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-approve">Approve</button>
                 </form>
@@ -627,6 +627,10 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                         <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-alasan').close()">Tutup</button>
                     </div>
                 </dialog>
+            <?php elseif (empty($tanggapan)): ?>
+                <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
+                    Balas Keluhan
+                </button>
             <?php else: ?>
                 <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
                     Lihat Tindak Lanjut Petugas

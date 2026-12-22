@@ -44,6 +44,7 @@ $routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($
     $routes->get('detail/(:num)', 'KepalaUnit\KepalaUnitController::detail/$1');
     $routes->get('pengesahan', 'KepalaUnit\KepalaUnitController::pengesahan');
     $routes->post('pengesahan/(:num)', 'KepalaUnit\PengesahanController::pengesahan/$1');
+    $routes->post('revisi/(:num)', 'KepalaUnit\RevisiController::revisi/$1');
 });
 
 // PETUGAS ROUTES
@@ -61,11 +62,10 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
 // USER ROUTES
 $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
     $routes->get('dashboard', 'User\UserController::index');
-    $routes->get('lapor', 'User\UserController::index');
+    $routes->get('lapor', 'User\UserController::lapor');
     $routes->post('lapor/simpan', 'User\LaporanController::simpan');
     $routes->post('hide', 'User\LaporanController::hide');
     $routes->get('detail', 'User\LaporanController::detail');
-    
 });
 
 // EKSPOR

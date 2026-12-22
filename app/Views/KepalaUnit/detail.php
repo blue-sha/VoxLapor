@@ -16,6 +16,7 @@
 </head>
 
 <body>
+    <button><a href="<?= base_url('kepalaunit/dashboard'); ?>">Kembali</a></button>
     <h1>Detail Laporan <?= esc($laporan['nama_pelapor'] ?? ''); ?></h1>
 
     <div>
@@ -79,7 +80,18 @@
                 data-open-modal="sahkan"
                 data-action="<?= esc(base_url('kepalaunit/pengesahan/' . ($laporan['id'] ?? ''))); ?>"
                 data-method="POST">Sahkan</button>
-            <button type="button">Revisi</button>
+            <?php $hasRevisi = ! empty($tanggapan['catatan_revisi']); ?>
+            <button
+                type="button"
+                data-open-modal="revisi"
+                data-type="form"
+                data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
+                data-method="POST"
+                <?php if ($hasRevisi): ?>
+                data-hide-reset="1"
+                data-hide-submit="1"
+                <?php endif; ?>>Revisi</button>
+
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php elseif (($laporan['status'] ?? '') === 'tindak lanjut' || $statusTanggapan === 'dalam proses'): ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
@@ -143,6 +155,7 @@
             <p>Tanggal Pemeriksaan: <?= esc($laporan['updated_at'] ?? '-'); ?></p>
             <p>Petugas: <?= esc($laporan['petugas_nama_lengkap'] ?? '-'); ?></p>
         <?php endif; ?>
+        <button type="button" data-open-modal="revisi" data-type="form" data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id']))); ?>" data-method="POST">Revisi</button>
     </template>
 
     <template id="tpl-sahkan" data-title="Pengesahan Laporan" data-submit-text="Sahkan">
@@ -202,6 +215,22 @@
         <?php endif; ?>
     </template>
 
+    <template id="tpl-revisi" data-title="Revisi Tanggapan" data-submit-text="Teruskan">
+        <div class="field">
+            <label for="revisi">Uraian Revisi</label>
+            <textarea
+                name="revisi"
+                id="revisi"
+                rows="6"
+                maxlength="500"
+                <?= ! empty($tanggapan['catatan_revisi']) ? 'disabled' : ''; ?>><?= esc($tanggapan['catatan_revisi'] ?? ''); ?></textarea>
+        </div>
+
+        <?php if (! empty($tanggapan['catatan_revisi'])): ?>
+            <button type="button" id="btnEditRevisi">Edit</button>
+        <?php endif; ?>
+    </template>
+
     <template id="tpl-pengesahan" data-title="Hasil Pengesahan">
         <?php foreach ($pengesahan as $role): ?>
             <p><b>Pihak: </b><?= $role['pihak_role']; ?></p>
@@ -232,11 +261,21 @@
         const modalInfoContainer = document.getElementById("modalInfoContainer");
         const modalInfoBody = document.getElementById("modalInfoBody");
         const closeInfoBtn = document.getElementById("closeInfoBtn");
+        const resetBtn = document.getElementById("resetBtn");
+
 
         const modalHapusContainer = document.getElementById("modalHapusContainer");
         const modalHapusBody = document.getElementById("modalHapusBody");
 
         let activeSignature = null;
+
+        function hide() {
+            const btn = document.getElementById('btn-edit');
+
+            btn.dataset.isEdit;
+
+
+        }
 
         function initSignaturePad(container) {
             const canvas = container.querySelector("#ttd");
@@ -323,6 +362,7 @@
                 modalInfoContainer.hidden = false;
                 modalInfoBody.replaceChildren(fragment);
             } else {
+                console.log("true");
                 modalInfoContainer.hidden = true;
                 modalHapusContainer.hidden = true;
                 modalForm.hidden = false;
@@ -330,8 +370,26 @@
                 modalForm.action = trigger.dataset.action || template.dataset.action || "";
                 modalForm.method = (trigger.dataset.method || template.dataset.method || "POST").toUpperCase();
                 submitBtn.textContent = template.dataset.submitText || "Kirim";
+                const hideReset = trigger.dataset.hideReset === "1";
+                const hideSubmit = trigger.dataset.hideSubmit === "1";
+
+                resetBtn.hidden = hideReset;
+                submitBtn.hidden = hideSubmit;
 
                 modalBody.replaceChildren(fragment);
+                const btnEditRevisi = modalBody.querySelector("#btnEditRevisi");
+                const textareaRevisi = modalBody.querySelector("#revisi");
+                if (btnEditRevisi && textareaRevisi) {
+                    btnEditRevisi.addEventListener("click", () => {
+                        textareaRevisi.disabled = false;
+                        textareaRevisi.removeAttribute("disabled");
+                        textareaRevisi.readOnly = false;
+                        textareaRevisi.focus();
+                        btnEditRevisi.hidden = true;
+                        submitBtn.hidden = false;
+                    });
+                }
+
 
                 const toggleTtdBtn = modalBody.querySelector("#toggleTtdBtn");
                 const inlineTtdBox = modalBody.querySelector("#inlineTtdBox");
