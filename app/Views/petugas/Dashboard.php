@@ -1,322 +1,454 @@
 <?php
-
-/**
- * @var int $total
- * @var int $baru
- * @var int $tindak_lanjut
- * @var int $ditolak
- * @var int $diproses
- * @var int $menunggu_pengadaan
- * @var int $selesai
- * @var array $laporan
- * @var \CodeIgniter\Pager\Pager|null $pager
- */
-
 date_default_timezone_set('Asia/Jakarta');
 
-$statusAktif    = $status ?? ($_GET['status'] ?? 'semua');
-$waktuServerStr = date('d M Y, H:i') . ' WIB';
-$jmlMasuk       = $total ?? 0;
-$jmlTindakLanjut = $tindak_lanjut ?? ($baru ?? 0);
-$jmlDitolak     = $ditolak ?? 0;
-$jmlDiproses      = $diproses ?? 0;
-$jmlPengesahan   = $menunggu_pengesahan ?? 0;
-$jmlSelesai     = $selesai ?? 0;
+$statusAktif     = $status ?? ($_GET['status'] ?? 'semua');
+$jmlMasuk        = (int) ($total ?? 0);
+$jmlTindakLanjut = (int) ($tindak_lanjut ?? ($baru ?? 0));
+$jmlDitolak      = (int) ($ditolak ?? 0);
+$jmlDiproses     = (int) ($diproses ?? 0);
+$jmlPengesahan   = (int) ($menunggu_pengesahan ?? ($menunggu_pengadaan ?? 0));
+$jmlSelesai      = (int) ($selesai ?? 0);
 
-$bulanList = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember'
-];
+$bulanList = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$hariList  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-$hariList = [
-    'Minggu',
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu'
-];
-
-// Waktu server WIB
 $tahunServer     = (int) date('Y');
 $idxBulanServer  = max(0, min(11, (int) date('n') - 1));
-$bulanServerNama = $bulanList[$idxBulanServer];
-$namaHariServer  = $hariList[(int) date('w')];
-$waktuServerStr  = $namaHariServer . ', ' . date('d M Y, H:i') . ' WIB';
+$waktuServerStr  = $hariList[(int) date('w')] . ', ' . date('d M Y, H:i:s') . ' WIB';
 $timestampServer = time();
 
-// Fallback 5 data keluhan jika controller belum mengirim $laporan
+// Ganti sesuai file JPG background Anda di public/assets/
+$bgJpgUrl = base_url('assets/bg-voxlapor.jpg');
+
 $fallbackKeluhan = [
-    [
-        'id'            => 31,
-        'nomor_laporan' => 'LAP-202612-0031',
-        'nama_pelapor'  => 'ilyas',
-        'gedung'        => 'Gedung P2T',
-        'objek'         => 'komputer',
-        'status'        => 'selesai',
-        'deskripsi'     => 'Unit komputer laboratorium bermasalah dan sudah diperbaiki.',
-    ],
-    [
-        'id'            => 30,
-        'nomor_laporan' => 'LAP-202612-0030',
-        'nama_pelapor'  => 'fasha el gasing',
-        'gedung'        => 'Gedung P2T',
-        'objek'         => 'ac',
-        'status'        => 'menunggu',
-        'deskripsi'     => 'AC ruang kelas kurang dingin.',
-    ],
-    [
-        'id'            => 29,
-        'nomor_laporan' => 'LAP-202612-0029',
-        'nama_pelapor'  => 'fasha el gasing',
-        'gedung'        => 'Gedung P2T',
-        'objek'         => 'ac',
-        'status'        => 'diproses',
-        'deskripsi'     => 'Pengecekan unit AC oleh teknisi.',
-    ],
-    [
-        'id'            => 28,
-        'nomor_laporan' => 'LAP-202612-0028',
-        'nama_pelapor'  => 'fasha el gasing',
-        'gedung'        => 'Gedung Direktorat',
-        'objek'         => 'ac',
-        'status'        => 'diproses',
-        'deskripsi'     => 'Perbaikan aliran udara AC ruangan.',
-    ],
-    [
-        'id'            => 27,
-        'nomor_laporan' => 'LAP-202612-0027',
-        'nama_pelapor'  => 'ppppp',
-        'gedung'        => 'Pendopo Tonny Soewandito',
-        'objek'         => 'ac',
-        'status'        => 'diproses',
-        'deskripsi'     => 'Pemeriksaan unit AC pada area kegiatan.',
-    ],
+    ['id' => 31, 'nomor_laporan' => 'LAP-202612-0031', 'nama_pelapor' => 'ilyas', 'gedung' => 'Gedung P2T', 'objek' => 'komputer', 'status' => 'selesai', 'deskripsi' => 'Unit komputer laboratorium bermasalah dan sudah diperbaiki.'],
+    ['id' => 30, 'nomor_laporan' => 'LAP-202612-0030', 'nama_pelapor' => 'fasha el gasing', 'gedung' => 'Gedung P2T', 'objek' => 'ac', 'status' => 'menunggu', 'deskripsi' => 'AC ruang kelas kurang dingin.'],
+    ['id' => 29, 'nomor_laporan' => 'LAP-202612-0029', 'nama_pelapor' => 'fasha el gasing', 'gedung' => 'Gedung P2T', 'objek' => 'ac', 'status' => 'diproses', 'deskripsi' => 'Pengecekan unit AC oleh teknisi.'],
+    ['id' => 28, 'nomor_laporan' => 'LAP-202612-0028', 'nama_pelapor' => 'fasha el gasing', 'gedung' => 'Gedung Direktorat', 'objek' => 'ac', 'status' => 'diproses', 'deskripsi' => 'Perbaikan aliran udara AC ruangan.'],
+    ['id' => 27, 'nomor_laporan' => 'LAP-202612-0027', 'nama_pelapor' => 'ppppp', 'gedung' => 'Pendopo Tonny Soewandito', 'objek' => 'ac', 'status' => 'diproses', 'deskripsi' => 'Pemeriksaan unit AC pada area kegiatan.'],
 ];
 
-$sumberLaporan    = (!empty($laporan) && is_array($laporan)) ? $laporan : $fallbackKeluhan;
+$sumberLaporan    = (! empty($laporan) && is_array($laporan)) ? $laporan : $fallbackKeluhan;
 $laporanDashboard = array_slice($sumberLaporan, 0, 5);
+$statistikBulanan = (! empty($statistik_bulanan) && is_array($statistik_bulanan)) ? $statistik_bulanan : [];
+$statLaporanMasuk = ['masuk' => $jmlMasuk ?: count($sumberLaporan), 'proses' => $jmlDiproses, 'selesai' => $jmlSelesai, 'ditolak' => $jmlDitolak];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Petugas - VoxLapor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token-name" content="<?= esc(csrf_token()) ?>">
+    <meta name="csrf-token-value" content="<?= esc(csrf_hash()) ?>">
+    <title>VoxLapor – Dashboard Petugas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
-            --primary: #1428b8;
-            --primary-dark: #0b1978;
-            --bg-page: #f4f6fb;
-            --bg-soft: #eef2ff;
-            --border: #d5def2;
-            --text: #1e293b;
-            --muted: #64748b;
+            --accent: #ffa21a;
+            --accent2: #ffc15e;
+            --ink: #fff;
+            --muted: #d9d5ec;
+            --glass: rgba(16, 18, 48, .42);
+            --glass-hi: rgba(255, 255, 255, .11);
+            --glass-b: rgba(255, 255, 255, .28);
+            --field: rgba(10, 12, 36, .38);
+            color-scheme: dark;
+            box-sizing: border-box
         }
 
         *,
         *::before,
         *::after {
-            box-sizing: border-box;
-            font-family: system-ui, -apple-system, sans-serif;
+            box-sizing: inherit
         }
 
         body {
             margin: 0;
-            background: var(--bg-page);
-            color: var(--text);
+            font-family: Poppins, system-ui, sans-serif;
+            color: var(--ink);
+            min-height: 100vh;
             overflow-x: hidden;
+            background: linear-gradient(180deg, rgba(14, 22, 64, .48), rgba(28, 18, 56, .62)), url("<?= esc($bgJpgUrl) ?>") center/cover fixed no-repeat #0d1033
         }
 
-        .server-bar {
-            background: #07124d;
-            color: #e2e8f0;
-            font-size: 0.78rem;
-            padding: 6px 28px;
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
             display: flex;
+            align-items: center;
             justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
+            gap: 14px;
+            padding: 12px 22px;
+            background: rgba(15, 24, 72, .52);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--glass-b)
         }
 
-        .filter-bar {
-            background: #07124d;
-            color: #e2e8f0;
-            font-size: 0.78rem;
-            padding: 6px 28px;
-            display: flex; 
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .filter-link {
-            text-decoration: none;
-            padding: 6px 14px;
-            border-radius: 999px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            border: 1px solid var(--primary);
-            color: var(--primary);
-            background: #fff;
-        }
-
-        .topbar {
+        .nav-left {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
+            gap: 14px;
+            min-width: 0
+        }
+
+        .burger {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-b);
+            background: var(--glass-hi);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            flex: none
+        }
+
+        .burger span {
+            display: block;
+            width: 18px;
+            height: 2px;
             background: #fff;
-            padding: 12px 28px;
-            border-bottom: 1px solid var(--border);
+            box-shadow: 0 -5px 0 #fff, 0 5px 0 #fff
         }
 
         .brand {
             display: flex;
             align-items: center;
             gap: 10px;
-            font-weight: 800;
-            color: var(--primary-dark);
+            text-decoration: none;
+            color: #fff;
+            font-weight: 700;
+            font-size: 21px;
+            white-space: nowrap
         }
 
-        .nav-links {
+        .brand b {
+            color: var(--accent)
+        }
+
+        .brand-sub {
+            font-size: 13px;
+            color: var(--muted);
+            padding-left: 14px;
+            border-left: 1px solid var(--glass-b);
+            white-space: nowrap
+        }
+
+        .nav-right {
             display: flex;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 14px 22px;
+            gap: 12px;
+            flex-wrap: wrap
         }
 
-        .nav-links a {
+        .clock-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid var(--glass-b);
+            background: var(--field);
+            font-size: 12px;
+            white-space: nowrap
+        }
+
+        .logout-btn {
             text-decoration: none;
-            color: var(--primary);
+            background: #fff;
+            color: #14182f;
             font-weight: 600;
-            font-size: 0.92rem;
+            font-size: 13px;
+            padding: 8px 18px;
+            border-radius: 999px;
+            white-space: nowrap
         }
 
-        .nav-links a.logout {
-            color: #b91c1c;
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(6, 8, 24, .55);
+            backdrop-filter: blur(4px);
+            display: none
+        }
+
+        .drawer-backdrop.open {
+            display: block
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 260px;
+            z-index: 60;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: rgba(14, 18, 52, .82);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-b);
+            transform: translateX(-100%);
+            transition: transform .2s ease
+        }
+
+        .drawer.open {
+            transform: translateX(0)
+        }
+
+        .drawer a {
+            color: #fff;
+            text-decoration: none;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            font-size: 14px
+        }
+
+        .drawer a:hover,
+        .drawer a.on {
+            background: rgba(255, 162, 26, .16);
+            border-color: var(--accent);
+            color: var(--accent2)
         }
 
         .hero {
-            background: linear-gradient(rgba(15, 23, 82, 0.78), rgba(15, 23, 82, 0.78)), #1e3a8a;
-            color: #fff;
-            text-align: center;
-            padding: 40px 16px;
+            padding: 26px clamp(16px, 3vw, 36px) 8px
         }
 
         .hero h1 {
-            margin: 0 0 8px;
-            font-size: clamp(1.5rem, 4vw, 2rem);
+            margin: 8px 0 4px;
+            font-size: clamp(26px, 4vw, 40px);
+            text-shadow: 0 2px 18px rgba(0, 0, 0, .45)
         }
 
-        .hero .tagline {
-            color: #fbbf24;
-            font-weight: 700;
-            margin-bottom: 6px;
+        .hero h1 span {
+            color: var(--accent)
         }
 
         .hero p {
-            margin: 0 auto;
-            max-width: 640px;
-            font-size: 0.95rem;
-            opacity: 0.92;
-        }
-
-        .page-title {
-            text-align: center;
-            margin: 28px 16px 20px;
-        }
-
-        .page-title h2 {
-            margin: 0 0 4px;
-            color: var(--primary-dark);
-            font-size: clamp(1.25rem, 3.5vw, 1.5rem);
-        }
-
-        .page-title p {
             margin: 0;
             color: var(--muted);
-            font-size: 0.9rem;
+            font-size: 13.5px
         }
 
-        .container {
-            max-width: 1120px;
-            margin: 0 auto 40px;
-            padding: 0 16px;
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            border: 1px solid var(--accent);
+            border-radius: 99px;
+            padding: 4px 14px;
+            background: var(--glass);
+            backdrop-filter: blur(12px)
+        }
+
+        .badge i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent)
+        }
+
+        main.container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 14px clamp(16px, 3vw, 36px) 52px
         }
 
         .panel {
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 20px;
-            margin-bottom: 24px;
-            box-shadow: 0 4px 16px rgba(15, 23, 82, 0.04);
+            background: var(--glass);
+            border: 1px solid var(--glass-b);
+            border-radius: 24px;
+            padding: 22px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            margin-bottom: 20px;
+            box-shadow: 0 12px 32px rgba(4, 6, 22, .28)
         }
 
         .panel-heading {
             margin: 0 0 14px;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--primary-dark);
+            font-size: 18px;
+            font-weight: 600
         }
 
-        .search-wrap {
-            margin-bottom: 16px;
-        }
-
-        .search-input {
+        .search-input,
+        .building-select {
             width: 100%;
-            padding: 10px 14px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 0.92rem;
-            background: #f8faff;
+            font: inherit;
+            font-size: 13px;
+            color: #fff;
+            background: var(--field);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-b);
+            border-radius: 12px;
+            padding: 9px 12px
+        }
+
+        select option {
+            background: #15183d;
+            color: #fff
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+            gap: 12px;
+            margin-top: 14px
+        }
+
+        .stat-card {
+            background: var(--field);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-b);
+            border-radius: 16px;
+            padding: 14px 16px
+        }
+
+        .stat-num {
+            display: block;
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1.1
+        }
+
+        .stat-lbl {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px
+        }
+
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px
+        }
+
+        .filter-link {
+            text-decoration: none;
+            padding: 6px 15px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid var(--glass-b);
+            color: var(--muted);
+            background: var(--glass);
+            backdrop-filter: blur(12px)
+        }
+
+        .filter-link.active {
+            background: rgba(255, 162, 26, .22);
+            color: var(--accent2);
+            border-color: var(--accent)
+        }
+
+        .table-card {
+            padding: 0;
+            overflow: hidden
+        }
+
+        .table-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--glass-b);
+            background: var(--glass-hi)
+        }
+
+        .table-header-bar h3 {
+            margin: 0;
+            font-size: 18px
+        }
+
+        .table-header-bar h3 span {
+            color: var(--accent)
+        }
+
+        .btn-print,
+        .action-btn {
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent2);
+            background: var(--field);
+            border: 1px solid var(--glass-b);
+            border-radius: 999px;
+            padding: 5px 14px;
+            cursor: pointer;
+            text-decoration: none
+        }
+
+        .btn-print:hover,
+        .action-btn:hover {
+            border-color: var(--accent);
+            background: rgba(255, 162, 26, .16)
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            background: var(--field)
+        }
+
+        table.data-table {
+            width: 100%;
+            min-width: 640px;
+            border-collapse: collapse;
+            font-size: 13px
+        }
+
+        table.data-table th,
+        table.data-table td {
+            padding: 11px 14px;
+            border: 1px solid var(--glass-b);
+            text-align: left;
+            vertical-align: middle
+        }
+
+        table.data-table th {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--muted);
+            background: rgba(255, 255, 255, .04)
+        }
+
+        .action-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .table-footer {
+            padding: 11px 22px;
+            font-size: 12px;
+            color: var(--muted);
+            border-top: 1px solid var(--glass-b);
+            background: var(--glass-hi)
         }
 
         .pagination-wrap {
-            margin-top: 20px;
+            margin: 12px 0;
             display: flex;
-            justify-content: center;
-        }
-
-        .pagination-wrap nav {
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 6px 10px;
-            box-shadow: 0 4px 14px rgba(9, 21, 102, 0.06);
+            justify-content: center
         }
 
         .pagination-wrap ul {
             display: flex;
             flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
             gap: 6px;
             list-style: none;
             margin: 0;
-            padding: 0;
-        }
-
-        .pagination-wrap ul li {
-            margin: 0;
-            padding: 0;
+            padding: 0
         }
 
         .pagination-wrap ul li a,
@@ -324,649 +456,494 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 36px;
-            height: 36px;
-            padding: 0 12px;
-            border-radius: 7px;
-            text-decoration: none;
-            font-size: 0.88rem;
-            font-weight: 600;
-            color: var(--primary);
-            background: transparent;
-            transition: background-color 0.15s ease, color 0.15s ease;
-        }
-
-        .pagination-wrap ul li a:hover {
-            background: var(--bg-soft);
-            color: var(--primary-dark);
-        }
-
-        .pagination-wrap ul li.active a,
-        .pagination-wrap ul li.active span,
-        .pagination-wrap ul li a[aria-current="page"],
-        .pagination-wrap ul li span[aria-current="page"] {
-            background: var(--primary-dark);
-            color: #fff;
-            font-weight: 700;
-        }
-
-        .stat-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        .stat-card {
+            min-width: 32px;
+            height: 32px;
+            padding: 0 10px;
             border-radius: 10px;
-            padding: 18px 20px;
-            color: #fff;
             text-decoration: none;
-            display: block;
-            transition: transform 0.15s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-2px);
-        }
-
-        .stat-num {
-            font-size: clamp(1.45rem, 3vw, 1.8rem);
-            font-weight: 800;
-            line-height: 1.1;
-        }
-
-        .stat-lbl {
-            font-size: 0.88rem;
-            opacity: 0.95;
-            margin-top: 6px;
-        }
-
-        .c-navy {
-            background: #0d217d;
-        }
-
-        .c-orange {
-            background: #f59e0b;
-        }
-
-        .c-red {
-            background: #b91c1c;
-        }
-
-        .c-purple {
-            background: #6d28d9;
-        }
-
-        .c-blue {
-            background: #1d4ed8;
-        }
-
-        .c-green {
-            background: #2e7d5b;
-        }
-
-        .table-card {
-            padding: 0;
-            overflow: hidden;
-        }
-
-        .table-header-bar {
-            background: var(--primary);
+            font-size: 12px;
             color: #fff;
-            padding: 14px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
+            border: 1px solid var(--glass-b);
+            background: var(--field)
         }
 
-        .table-header-bar h3 {
-            margin: 0;
-            font-size: 1.05rem;
+        .pagination-wrap ul li.active span,
+        .pagination-wrap ul li a[aria-current="page"] {
+            background: var(--accent);
+            color: #2a1500;
+            font-weight: 700
         }
 
-        .btn-print {
-            background: #fff;
-            color: var(--primary-dark);
-            border: none;
-            border-radius: 6px;
-            padding: 6px 12px;
-            font-weight: 700;
-            font-size: 0.8rem;
-            cursor: pointer;
-        }
-
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        table.data-table {
-            width: 100%;
-            min-width: 600px;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-        }
-
-        table.data-table thead th {
-            background: var(--primary-dark);
-            color: #fff;
-            text-align: left;
-            padding: 11px 16px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        table.data-table tbody tr {
-            background: var(--primary);
-            color: #fff;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-        }
-
-        table.data-table tbody td {
-            padding: 12px 16px;
-            vertical-align: middle;
-        }
-
-        .action-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .action-btn {
-            background: none;
-            border: none;
-            color: #fff;
-            font-weight: 700;
-            font-size: 0.82rem;
-            cursor: pointer;
-            text-decoration: underline;
-            padding: 0;
-        }
-
-        .table-footer {
-            padding: 12px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            background: #fff;
-            font-size: 0.88rem;
-        }
-
-        .more-link {
-            color: var(--primary-dark);
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .loc-grid {
+        .loc-grid,
+        .stats-grid {
             display: grid;
             grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
             gap: 18px;
-            align-items: start;
+            align-items: start
         }
 
-        .map-box {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            overflow: hidden;
-            background: #eef2ff;
-            min-height: 290px;
-            position: relative;
-            z-index: 1;
-        }
-
+        .map-box,
         #petaKampus {
             width: 100%;
-            height: 290px;
-        }
-
-        .label-gedung-peta {
-            background: var(--primary-dark);
-            color: #fff;
-            border: 1px solid #fff;
-            border-radius: 6px;
-            padding: 2px 8px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            box-shadow: 0 2px 8px rgba(11, 25, 120, 0.35);
-            white-space: nowrap;
-        }
-
-        .label-gedung-peta.aktif {
-            background: #d97706;
-            color: #fff;
-        }
-
-        .label-gedung-peta::before {
-            display: none;
+            height: 310px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--glass-b);
+            background: var(--field)
         }
 
         .building-card {
-            border: 1px solid var(--border);
-            border-radius: 10px;
+            border: 1px solid var(--glass-b);
+            border-radius: 16px;
             overflow: hidden;
-            background: #fff;
+            background: var(--field);
+            backdrop-filter: blur(12px)
         }
 
         .building-head {
-            background: var(--primary);
-            color: #fff;
-            padding: 10px 14px;
-            font-weight: 700;
-            font-size: 0.9rem;
+            padding: 11px 16px;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--muted);
+            border-bottom: 1px solid var(--glass-b);
+            background: var(--glass-hi)
         }
 
         .building-body {
-            padding: 14px;
+            padding: 14px
         }
 
         .building-select {
-            width: 100%;
-            padding: 8px 10px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            margin-bottom: 12px;
-            font-size: 0.88rem;
-            background: #fff;
+            margin-bottom: 10px
         }
 
         .building-photo {
             width: 100%;
             height: 125px;
             object-fit: cover;
-            border-radius: 8px;
+            border-radius: 12px;
             margin-bottom: 10px;
-            display: block;
-            background: #eef2ff;
+            display: block
         }
 
         .building-name {
-            margin: 0 0 8px;
-            color: var(--primary-dark);
-            font-size: 1rem;
+            margin: 0 0 4px;
+            color: var(--accent);
+            font-size: 19px
         }
 
         .building-meta {
-            font-size: 0.82rem;
-            color: var(--muted);
-            line-height: 1.6;
+            font-size: 13px;
+            color: var(--muted)
         }
 
-        .coord-note {
-            margin-top: 8px;
-            font-size: 0.76rem;
-            color: var(--primary-dark);
-            background: var(--bg-soft);
-            padding: 6px 8px;
-            border-radius: 6px;
-            word-break: break-all;
+        .coord-box {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px dashed var(--glass-b);
+            font-size: 11.5px;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap
         }
 
-        .stats-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-            gap: 18px;
+        /* Pin label gedung ala referensi (draggable) */
+        .pin-gedung {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 11px;
+            border-radius: 7px;
+            background: #14225c;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .88);
+            font-family: Poppins, system-ui, sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .38);
+            cursor: grab;
+            transform: translate(-50%, -50%)
+        }
+
+        .pin-gedung.aktif {
+            background: #ffa21a;
+            color: #241300;
+            border-color: #fff3d6
+        }
+
+        .pin-gedung:active {
+            cursor: grabbing
         }
 
         .bars-wrap {
+            position: relative;
             display: flex;
             align-items: flex-end;
             justify-content: space-around;
-            height: 180px;
-            padding: 16px 12px 8px;
-            border-bottom: 1px solid var(--border);
-            gap: 8px;
+            height: 210px;
+            padding: 24px 12px 10px 38px;
+            border: 1px solid var(--glass-b);
+            border-radius: 16px;
+            background: var(--field);
+            backdrop-filter: blur(12px);
+            gap: 10px;
+            overflow: hidden
+        }
+
+        .grid-lines {
+            position: absolute;
+            inset: 24px 12px 28px 38px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none
+        }
+
+        .grid-line {
+            position: relative;
+            width: 100%;
+            border-top: 1px dashed rgba(255, 255, 255, .2)
+        }
+
+        .grid-line span {
+            position: absolute;
+            left: -34px;
+            top: -9px;
+            font-size: 10px;
+            color: var(--muted);
+            width: 28px;
+            text-align: right
         }
 
         .bar-col {
+            position: relative;
+            z-index: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
             flex: 1;
-            max-width: 56px;
             height: 100%;
-            justify-content: flex-end;
+            justify-content: flex-end
+        }
+
+        .bar-val {
+            font-size: 11px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px
         }
 
         .bar-fill {
-            width: 32px;
+            width: 36px;
             max-width: 100%;
-            background: var(--primary);
-            border-radius: 6px 6px 0 0;
-            min-height: 8px;
-            transition: height 0.25s ease;
+            background: var(--accent);
+            border-radius: 8px 8px 0 0;
+            min-height: 6px;
+            transition: height .25s
         }
 
         .bar-lbl {
-            font-size: 0.78rem;
+            font-size: 11px;
             color: var(--muted);
-            margin-top: 6px;
+            margin-top: 6px
         }
 
         .months-head {
-            background: var(--primary-dark);
-            color: #fff;
-            padding: 10px 14px;
-            border-radius: 8px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 12px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-b);
+            background: var(--field);
+            margin-bottom: 12px
         }
 
         .year-badge {
-            background: #fff;
-            color: var(--primary-dark);
-            padding: 2px 10px;
-            border-radius: 999px;
-            font-weight: 700;
-            font-size: 0.8rem;
+            font-size: 12px;
+            border: 1px solid var(--glass-b);
+            border-radius: 99px;
+            padding: 2px 12px;
+            color: var(--accent2)
         }
 
         .month-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 8px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px
         }
 
         .month-btn {
-            border: 1px solid var(--border);
-            background: #fff;
-            color: var(--primary-dark);
-            border-radius: 6px;
-            padding: 7px 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
+            font: inherit;
+            font-size: 12px;
+            color: #fff;
+            background: var(--field);
+            border: 1px solid var(--glass-b);
+            border-radius: 10px;
+            padding: 8px 6px;
+            cursor: pointer
         }
 
         .month-btn.active {
-            background: var(--primary);
-            color: #fff;
-            border-color: var(--primary);
+            background: var(--accent);
+            color: #2a1500;
+            font-weight: 700
         }
 
-        .detail-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 8px 0;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.88rem;
-        }
-
-        .detail-label {
-            color: var(--muted);
-            font-weight: 600;
-        }
-
-        .detail-val {
-            color: var(--text);
-            font-weight: 700;
-            text-align: right;
-        }
-
-        /* Lembar Cetak Satuan */
         #area-print-satuan {
             display: none;
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 12px;
+            background: var(--glass);
+            border: 1px solid var(--glass-b);
+            border-radius: 20px;
             overflow: hidden;
-            margin-bottom: 24px;
+            margin-bottom: 20px
         }
 
         .print-satuan-head {
-            background: var(--primary);
-            color: #fff;
-            padding: 16px 20px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--glass-b);
+            background: var(--field)
         }
 
         .print-satuan-head h3 {
-            margin: 0 0 4px;
-            font-size: 1.15rem;
-        }
-
-        .print-satuan-head p {
             margin: 0;
-            font-size: 0.85rem;
-            opacity: 0.92;
+            color: var(--accent)
         }
 
         .print-satuan-body {
-            padding: 20px;
+            padding: 18px
+        }
+
+        .print-card {
+            border: 1px solid var(--glass-b);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            background: var(--field)
+        }
+
+        .print-card-head {
+            padding: 8px 14px;
+            font-size: 12px;
+            color: var(--accent2);
+            border-bottom: 1px solid var(--glass-b)
+        }
+
+        .print-card-body {
+            padding: 12px 14px;
+            font-size: 13px
         }
 
         .print-meta-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px 20px;
-            margin-bottom: 16px;
-            font-size: 0.9rem;
+            gap: 12px 18px
         }
 
         .print-item-lbl {
-            font-size: 0.78rem;
-            color: var(--muted);
-            font-weight: 600;
+            font-size: 11px;
+            color: var(--muted)
         }
 
         .print-item-val {
-            font-weight: 700;
-            color: var(--text);
-            margin-top: 2px;
+            font-weight: 600
         }
 
         .print-uraian-box {
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 12px 14px;
-            background: #f8faff;
-            font-size: 0.9rem;
+            border: 1px solid var(--glass-b);
+            border-radius: 10px;
+            padding: 10px 12px;
+            white-space: pre-line
         }
 
-        @media (max-width: 820px) {
-            .stat-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
+        .print-doc-img {
+            max-width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            border-radius: 10px
+        }
+
+        @media(max-width:1000px) {
 
             .loc-grid,
             .stats-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: 1fr
             }
         }
 
-        @media (max-width: 520px) {
-            .stat-grid {
-                grid-template-columns: 1fr;
+        @media(max-width:760px) {
+
+            .brand-sub,
+            .clock-pill {
+                display: none
             }
 
-            .server-bar,
-            .topbar {
-                padding: 10px 16px;
-            }
-
-            .topbar {
-                flex-direction: column;
-                gap: 10px;
-            }
-
-            .month-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-            .print-meta-grid {
-                grid-template-columns: 1fr;
+            .navbar {
+                padding: 10px 14px
             }
         }
 
         @media print {
-            body {
-                background: #fff;
-            }
 
-            .server-bar,
-            .topbar,
+            .navbar,
+            .drawer,
+            .drawer-backdrop,
             .hero,
-            .page-title,
+            .filter-bar,
             .search-wrap,
             .btn-print,
-            .table-footer,
-            .coord-note,
-            dialog {
-                display: none !important;
+            .table-footer {
+                display: none !important
+            }
+
+            body {
+                background: #fff;
+                color: #000
             }
 
             body.print-satuan main.container>section:not(#area-print-satuan) {
-                display: none !important;
+                display: none !important
             }
 
             body.print-satuan #area-print-satuan {
                 display: block !important;
-                box-shadow: none;
+                background: #fff;
+                color: #000
             }
         }
     </style>
 </head>
 
 <body>
-
-    <div class="server-bar">
-        <span>VoxLapor - Kampus POLBAN</span>
-        <span>Waktu Server: <strong id="jamServerText"><?= esc($waktuServerStr) ?></strong></span>
-    </div>
-
-    <header class="topbar">
-        <div class="brand">
-            <span>VoxLapor</span>
+    <header class="navbar">
+        <div class="nav-left">
+            <button type="button" class="burger" id="btnMenu" aria-label="Buka menu" onclick="toggleMenu()"><span></span></button>
+            <a class="brand" href="#">Vox<b>Lapor</b></a>
+            <span class="brand-sub">Politeknik Negeri Bandung</span>
         </div>
-        <nav class="nav-links">
-            <a href="<?= base_url('login.php') ?>" class="logout">Logout</a>
-        </nav>
+        <div class="nav-right">
+            <span class="clock-pill">&#9201; <strong id="jamServerText"><?= esc($waktuServerStr) ?></strong></span>
+            <a href="<?= url_to('logout') ?>" class="logout-btn">Logout</a>
+        </div>
     </header>
 
-    <section class="hero">
-        <h1>Selamat Datang di VoxLapor</h1>
-        <div class="tagline">Suara anda, Perubahan untuk Kita</div>
-        <p>Sampaikan laporan dan pengaduan terkait fasilitas serta layanan prasarana kampus dengan mudah dan cepat.</p>
-    </section>
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleMenu(false)"></div>
+    <aside class="drawer" id="drawerMenu" aria-label="Navigasi">
+        <a class="on" href="#" onclick="toggleMenu(false)">Dashboard</a>
+        <a href="#tabelLaporan" onclick="toggleMenu(false)">Daftar Laporan</a>
+        <a href="#petaKampus" onclick="toggleMenu(false)">Lokasi Keluhan</a>
+        <a href="#grafikBatang" onclick="toggleMenu(false)">Statistik</a>
+    </aside>
 
-    <div class="page-title">
-        <h2>Dashboard Petugas</h2>
+    <section class="hero">
+        <span class="badge"><i></i>Panel Petugas Sarana Prasarana</span>
+        <h1>Dashboard <span>Petugas</span></h1>
         <p>Kelola laporan, melakukan verifikasi, dan tindak lanjut.</p>
-    </div>
+    </section>
 
     <main class="container">
         <?php if (session()->getFlashdata('pesan')): ?>
-            <div class="panel" style="padding:12px 18px; color:#15803d; background:#dcfce7; border-color:#86efac;">
-                <?= esc(session()->getFlashdata('pesan')) ?>
-            </div>
+            <div class="panel" style="padding:12px 18px;color:#7be0a0;"><?= esc(session()->getFlashdata('pesan')) ?></div>
         <?php endif ?>
 
-        <!-- Lembar Cetak Satuan -->
         <section id="area-print-satuan">
             <div class="print-satuan-head">
-                <h3>Informasi Detail Laporan - VoxLapor POLBAN</h3>
-                <p>Lembar Export / Print Satuan Keluhan</p>
+                <h3>Informasi Detail Keluhan - VoxLapor POLBAN</h3>
+                <p style="margin:4px 0 0;font-size:12px;color:var(--muted);">Dicetak: <span id="psWaktu"><?= esc($waktuServerStr) ?></span></p>
             </div>
             <div class="print-satuan-body">
-                <div class="print-meta-grid">
-                    <div>
-                        <div class="print-item-lbl">Nomor Pengaduan</div>
-                        <div class="print-item-val" id="psNomor">-</div>
-                    </div>
-                    <div>
-                        <div class="print-item-lbl">Status</div>
-                        <div class="print-item-val" id="psStatus">-</div>
-                    </div>
-                    <div>
-                        <div class="print-item-lbl">Pelapor</div>
-                        <div class="print-item-val" id="psPelapor">-</div>
-                    </div>
-                    <div>
-                        <div class="print-item-lbl">Objek Keluhan</div>
-                        <div class="print-item-val" id="psObjek">-</div>
-                    </div>
-                    <div>
-                        <div class="print-item-lbl">Gedung / Lokasi</div>
-                        <div class="print-item-val" id="psGedung">-</div>
-                    </div>
-                    <div>
-                        <div class="print-item-lbl">Waktu Export / Print</div>
-                        <div class="print-item-val" id="psWaktu"><?= esc($waktuServerStr) ?></div>
+                <div class="print-card">
+                    <div class="print-card-body print-meta-grid" style="text-align:center;">
+                        <div>
+                            <div class="print-item-lbl">Nomor Pengaduan</div>
+                            <div class="print-item-val" id="psNomor">-</div>
+                        </div>
+                        <div>
+                            <div class="print-item-lbl">Waktu Pengaduan</div>
+                            <div class="print-item-val" id="psTanggal">-</div>
+                        </div>
+                        <div>
+                            <div class="print-item-lbl">Jenis Keluhan</div>
+                            <div class="print-item-val" id="psObjek">-</div>
+                        </div>
+                        <div>
+                            <div class="print-item-lbl">Status</div>
+                            <div class="print-item-val" id="psStatus">-</div>
+                        </div>
                     </div>
                 </div>
-                <div class="print-item-lbl" style="margin-bottom:6px;">Uraian / Keterangan Keluhan</div>
-                <div class="print-uraian-box" id="psDeskripsi">-</div>
+                <div class="print-card">
+                    <div class="print-card-head">Identitas Pelapor</div>
+                    <div class="print-card-body">
+                        <div class="print-item-val" id="psPelapor">-</div>
+                        <div id="psIdentitasDetail" style="font-size:12px;color:var(--muted);margin-top:4px;">-</div>
+                    </div>
+                </div>
+                <div class="print-meta-grid" style="margin-bottom:12px;">
+                    <div class="print-card" style="margin:0;">
+                        <div class="print-card-head">Uraian Keluhan</div>
+                        <div class="print-card-body">
+                            <div class="print-uraian-box" id="psDeskripsi">-</div>
+                        </div>
+                    </div>
+                    <div class="print-card" style="margin:0;">
+                        <div class="print-card-head">Informasi Lokasi</div>
+                        <div class="print-card-body">
+                            <div class="print-item-lbl">Gedung / Lantai / Ruangan</div>
+                            <div class="print-item-val" id="psGedung" style="margin-bottom:8px;">-</div>
+                            <div class="print-item-lbl">Tanggal Ditemukan</div>
+                            <div class="print-item-val" id="psTglDitemukan">-</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="print-meta-grid">
+                    <div class="print-card" style="margin:0;">
+                        <div class="print-card-head">Dampak &amp; Prioritas</div>
+                        <div class="print-card-body">
+                            <div class="print-item-lbl">Dampak</div>
+                            <div class="print-item-val" id="psDampak" style="margin-bottom:8px;">-</div>
+                            <div class="print-item-lbl">Tingkat Prioritas</div>
+                            <div class="print-item-val" id="psPrioritas">-</div>
+                        </div>
+                    </div>
+                    <div class="print-card" style="margin:0;">
+                        <div class="print-card-head">Dokumentasi</div>
+                        <div class="print-card-body" id="psDokumentasiWrap"><span style="color:var(--muted);">Tidak ada foto dokumentasi.</span></div>
+                    </div>
+                </div>
             </div>
         </section>
-            <!-- Kartu Statistik (Non-klik / Tampilan Biasa) -->
+
         <section class="panel">
             <h3 class="panel-heading">Laporan Masuk</h3>
-            <div class="search-wrap">
-                <input type="search" id="cariLaporan" class="search-input" placeholder="Cari nomor pengaduan, pelapor, objek, atau gedung...">
-            </div>
+            <input type="search" id="cariLaporan" class="search-input" placeholder="Cari nomor pengaduan, pelapor, objek, status, atau gedung...">
             <div class="stat-grid">
-                <div class="stat-card c-navy">
-                    <div class="stat-num"><?= (int) $jmlMasuk ?></div>
-                    <div class="stat-lbl">Laporan Masuk</div>
-                </div>
-                <div class="stat-card c-orange">
-                    <div class="stat-num"><?= (int) $jmlTindakLanjut ?></div>
-                    <div class="stat-lbl">Tindak lanjut</div>
-                </div>
-                <div class="stat-card c-red">
-                    <div class="stat-num"><?= (int) $jmlDitolak ?></div>
-                    <div class="stat-lbl">Ditolak</div>
-                </div>
-                <div class="stat-card c-purple">
-                    <div class="stat-num"><?= (int) $jmlDiproses ?></div>
-                    <div class="stat-lbl">Proses</div>
-                </div>
-                <div class="stat-card c-blue">
-                    <div class="stat-num"><?= (int) $jmlPengesahan ?></div>
-                    <div class="stat-lbl">Menunggu Pengesahan</div>
-                </div>
-                <div class="stat-card c-green">
-                    <div class="stat-num"><?= (int) $jmlSelesai ?></div>
-                    <div class="stat-lbl">Selesai</div>
-                </div>
+                <?php foreach ([[$jmlMasuk, 'Laporan Masuk'], [$jmlTindakLanjut, 'Tindak lanjut'], [$jmlDitolak, 'Ditolak'], [$jmlDiproses, 'Proses'], [$jmlPengesahan, 'Menunggu Pengesahan'], [$jmlSelesai, 'Selesai']] as [$num, $lbl]): ?>
+                    <div class="stat-card"><span class="stat-num"><?= $num ?></span><span class="stat-lbl"><?= $lbl ?></span></div>
+                <?php endforeach ?>
             </div>
         </section>
 
         <div class="filter-bar">
-            <?php
-            $filters = [
-                'menunggu' => 'Baru',
-                'diproses' => 'Diproses',
-                'tindak lanjut' =>'tindak lanjut',
-                'selesai'  => 'Selesai',
-                'semua'    => 'Semua',
-            ];
-            foreach ($filters as $key => $label):
-                $isActive = ($statusAktif === $key) ? 'active' : '';
-            ?>
-                <a href="?status=<?= esc($key) ?>" class="filter-link <?= $isActive ?>"><?= esc($label) ?></a>
+            <?php foreach (['menunggu' => 'Baru', 'diproses' => 'Diproses', 'selesai' => 'Selesai', 'semua' => 'Semua'] as $key => $label): ?>
+                <a href="?status=<?= esc($key) ?>" class="filter-link <?= $statusAktif === $key ? 'active' : '' ?>"><?= esc($label) ?></a>
             <?php endforeach ?>
         </div>
-        <!-- Daftar Laporan (Maksimal 5 Data Keluhan) -->
+
         <section class="panel table-card">
             <div class="table-header-bar">
-                <h3>Daftar Laporan</h3>
-                <button type="button" class="btn-print" onclick="printSemuaLaporan()">Export / Print</button>
+                <h3>Daftar <span>Laporan</span></h3><button type="button" class="btn-print" onclick="printSemuaLaporan()">Export / Print</button>
             </div>
             <div class="table-responsive">
                 <table class="data-table" id="tabelLaporan">
                     <thead>
                         <tr>
-                            <th>Nomor Pengaduan</th>
+                            <th>No. Pengaduan</th>
                             <th>Pelapor</th>
                             <th>Objek</th>
                             <th>Status</th>
@@ -978,69 +955,56 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
                             <tr>
                                 <td colspan="5" style="text-align:center;">Belum ada riwayat laporan.</td>
                             </tr>
-                        <?php else: ?>
-                            <?php foreach ($laporanDashboard as $l): ?>
-                                <?php
+                            <?php else: foreach ($laporanDashboard as $l):
                                 $noLaporan = $l['nomor_laporan'];
-                                $gedung    = $l['gedung'] ?? '-';
-                                $pelapor   = $l['nama_pelapor'] ?? 'Unknown';
-                                $objek     = $l['objek'] ?? '-';
+                                $gedung = $l['gedung'] ?? '-';
+                                $pelapor = $l['nama_pelapor'] ?? 'Unknown';
+                                $objek = $l['objek'] ?? '-';
                                 $statusRaw = (string) ($l['status'] ?? '');
                                 $statusLbl = $statusRaw !== '' ? ucfirst(str_replace('_', ' ', $statusRaw)) : '-';
-                                $deskripsi = $l['deskripsi'] ?? ($l['keterangan'] ?? ($l['alasan'] ?? '-'));
-                                ?>
-                                <tr data-search="<?= esc(strtolower($noLaporan . ' ' . $gedung . ' ' . $pelapor . ' ' . $objek)) ?>">
+                                $deskripsi = $l['keluhan'] ?? ($l['deskripsi'] ?? ($l['keterangan'] ?? ($l['alasan'] ?? '-')));
+                                $lokasi = trim(implode(' / ', array_filter([$l['gedung'] ?? '', !empty($l['lantai']) ? 'Lt. ' . $l['lantai'] : '', $l['ruangan'] ?? ''])));
+                                $identitas = trim(implode(' • ', array_filter([$l['kontak'] ?? '', $l['unit_program'] ?? '', $l['jabatan'] ?? ''])));
+                                $fotoFile = !empty($l['foto']) ? basename((string)$l['foto']) : '';
+                                $fotoUrl = $fotoFile !== '' ? base_url('uploads/laporan/' . $fotoFile) : '';
+                            ?>
+                                <tr data-search="<?= esc(strtolower("$noLaporan $gedung $pelapor $objek $statusLbl")) ?>">
                                     <td><?= esc($noLaporan) ?></td>
                                     <td><?= esc($pelapor) ?></td>
                                     <td><?= esc($objek) ?></td>
                                     <td><?= esc($statusLbl) ?></td>
                                     <td>
                                         <div class="action-links">
+                                            <button type="button" class="action-btn" data-id="<?= (int)$l['id'] ?>" onclick="bukaDetail(this)">Detail</button>
                                             <button type="button" class="action-btn"
-                                                data-id="<?= (int) $l['id'] ?>"
-                                                data-nomor="<?= esc($noLaporan) ?>"
-                                                data-pelapor="<?= esc($pelapor) ?>"
-                                                data-gedung="<?= esc($gedung) ?>"
-                                                data-objek="<?= esc($objek) ?>"
-                                                data-status="<?= esc($statusLbl) ?>"
-                                                data-deskripsi="<?= esc($deskripsi) ?>"
-                                                onclick="bukaDetail(this)">Detail</button>
-                                            <button type="button" class="action-btn"
-                                                data-nomor="<?= esc($noLaporan) ?>"
-                                                data-pelapor="<?= esc($pelapor) ?>"
-                                                data-gedung="<?= esc($gedung) ?>"
-                                                data-objek="<?= esc($objek) ?>"
-                                                data-status="<?= esc($statusLbl) ?>"
-                                                data-deskripsi="<?= esc($deskripsi) ?>"
+                                                data-nomor="<?= esc($noLaporan) ?>" data-tanggal="<?= esc($l['tanggal_pengaduan'] ?? ($l['tanggal_ditemukan'] ?? '-')) ?>"
+                                                data-tgl-ditemukan="<?= esc($l['tanggal_ditemukan'] ?? '-') ?>" data-pelapor="<?= esc($pelapor) ?>"
+                                                data-identitas-sub="<?= esc($identitas ?: '-') ?>" data-gedung="<?= esc($lokasi ?: '-') ?>"
+                                                data-objek="<?= esc($objek) ?>" data-status="<?= esc($statusLbl) ?>"
+                                                data-dampak="<?= esc($l['dampak'] ?? '-') ?>" data-prioritas="<?= esc($l['prioritas'] ?? '-') ?>"
+                                                data-foto="<?= esc($fotoUrl) ?>" data-deskripsi="<?= esc((string)$deskripsi) ?>"
                                                 onclick="exportSatuanPrint(this)">Export</button>
-
                                             <?php if ($statusRaw === 'menunggu'): ?>
-                                                <form action="<?= base_url('petugas/setujui/' . $l['id']) ?>" method="post" style="display:inline;">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="action-btn">Approve</button>
-                                                </form>
-                                                <button type="button" class="action-btn" onclick="bukaTolak(<?= (int) $l['id'] ?>)">Reject</button>
+                                                <form action="<?= base_url('petugas/setujui/' . (int)$l['id']) ?>" method="post" style="display:inline;"><?= csrf_field() ?><button type="submit" class="action-btn">Approve</button></form>
+                                                <button type="button" class="action-btn" onclick="bukaTolak(<?= (int)$l['id'] ?>)">Reject</button>
                                             <?php endif ?>
+                                        </div>
                                     </td>
                                 </tr>
-                            <?php endforeach ?>
-                        <?php endif ?>
+                        <?php endforeach;
+                        endif ?>
                     </tbody>
                 </table>
-                <div class="pagination-wrap">
-                    <?= $pager->links() ?>
-                </div>
+                <?php if (!empty($pager)): ?><div class="pagination-wrap"><?= $pager->links() ?></div><?php endif ?>
             </div>
-            <div class="table-footer">
-            </div>
+            <div class="table-footer"><span id="infoJumlah">Menampilkan <?= count($laporanDashboard) ?> data</span></div>
         </section>
 
-        <!-- Lokasi Tempat Keluhan -->
         <section class="panel">
             <h3 class="panel-heading">Lokasi tempat keluhan</h3>
             <div class="loc-grid">
                 <div class="map-box">
-                    <div id="petaKampus" aria-label="Peta Lokasi Kampus POLBAN"></div>
+                    <div id="petaKampus"></div>
                 </div>
                 <div class="building-card">
                     <div class="building-head">Detail Gedung</div>
@@ -1055,49 +1019,39 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
                         <div id="infoGedung" class="building-meta">
                             <div>3 Lantai</div>
                             <div>Gedung Pelayanan Mahasiswa</div>
-                            <div>Laboratorium Komputer, Ruang Kelas, Ruang Layanan</div>
                         </div>
-                        <div id="infoKoordinat" class="coord-note">
-                            Klik pada gedung di peta untuk mengepaskan titik gedung terpilih.
+                        <div class="coord-box">
+                            <span id="coordText">[-6.87151, 107.57396]</span>
+                            <button type="button" class="action-btn" onclick="salinKoordinat()">Salin</button>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Statistik Bulanan (Waktu Server) -->
         <section class="panel">
+            <h3 class="panel-heading">Statistik (Berdasarkan Laporan Masuk)</h3>
             <div class="stats-grid">
-                <div>
-                    <h3 id="judulStatistik" class="panel-heading">Statistik Bulan <?= esc($bulanServerNama) ?> <?= $tahunServer ?></h3>
-                    <div class="bars-wrap" id="grafikMingguan">
-                        <div class="bar-col">
-                            <div class="bar-fill" style="height:35px;"></div><span class="bar-lbl">w1</span>
-                        </div>
-                        <div class="bar-col">
-                            <div class="bar-fill" style="height:77px;"></div><span class="bar-lbl">w2</span>
-                        </div>
-                        <div class="bar-col">
-                            <div class="bar-fill" style="height:105px;"></div><span class="bar-lbl">w3</span>
-                        </div>
-                        <div class="bar-col">
-                            <div class="bar-fill" style="height:84px;"></div><span class="bar-lbl">w4</span>
-                        </div>
+                <div class="bars-wrap" id="grafikBatang">
+                    <div class="grid-lines" id="gridLines"></div>
+                    <div class="bar-col"><span class="bar-val" id="valMasuk">0</span>
+                        <div class="bar-fill" id="batangMasuk"></div><span class="bar-lbl">Masuk</span>
+                    </div>
+                    <div class="bar-col"><span class="bar-val" id="valProses">0</span>
+                        <div class="bar-fill" id="batangProses"></div><span class="bar-lbl">Proses</span>
+                    </div>
+                    <div class="bar-col"><span class="bar-val" id="valSelesai">0</span>
+                        <div class="bar-fill" id="batangSelesai"></div><span class="bar-lbl">Selesai</span>
+                    </div>
+                    <div class="bar-col"><span class="bar-val" id="valDitolak">0</span>
+                        <div class="bar-fill" id="batangDitolak"></div><span class="bar-lbl">Ditolak</span>
                     </div>
                 </div>
                 <div>
-                    <div class="months-head">
-                        <span>Statistik bulanan</span>
-                        <span class="year-badge"><?= $tahunServer ?></span>
-                    </div>
+                    <div class="months-head"><span>Pilih Bulan</span><span class="year-badge"><?= $tahunServer ?></span></div>
                     <div class="month-grid" id="daftarBulan">
-                        <?php
-                        foreach ($bulanList as $idx => $b):
-                            $active = ($idx === $idxBulanServer) ? 'active' : '';
-                        ?>
-                            <button type="button" class="month-btn <?= $active ?>" data-bulan="<?= esc($b) ?>" onclick="pilihBulan(this, <?= $idx ?>)">
-                                <?= esc($b) ?>
-                            </button>
+                        <?php foreach ($bulanList as $idx => $namaBln): ?>
+                            <button type="button" class="month-btn <?= $idx === $idxBulanServer ? 'active' : '' ?>" onclick="pilihBulanStatistik(<?= $idx ?>,this)"><?= esc(substr($namaBln, 0, 3)) ?></button>
                         <?php endforeach ?>
                     </div>
                 </div>
@@ -1105,238 +1059,226 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
         </section>
     </main>
 
-    <!-- Modal Detail Laporan -->
-    <dialog id="popup-detail" style="border:1px solid #d5def2; border-radius:10px; padding:20px; max-width:460px; width:92%;">
-        <h3 style="margin-top:0; color:#0b1978;">Detail Laporan</h3>
-        <div class="detail-row"><span class="detail-label">Nomor Pengaduan</span><span class="detail-val" id="detNomor">-</span></div>
-        <div class="detail-row"><span class="detail-label">Pelapor</span><span class="detail-val" id="detPelapor">-</span></div>
-        <div class="detail-row"><span class="detail-label">Gedung</span><span class="detail-val" id="detGedung">-</span></div>
-        <div class="detail-row"><span class="detail-label">Objek</span><span class="detail-val" id="detObjek">-</span></div>
-        <div class="detail-row"><span class="detail-label">Status</span><span class="detail-val" id="detStatus">-</span></div>
-        <div style="margin-top:10px; font-size:0.86rem;">
-            <div class="detail-label" style="margin-bottom:4px;">Keterangan / Deskripsi</div>
-            <div id="detDeskripsi" style="background:#f8faff; border:1px solid #d5def2; border-radius:8px; padding:10px;">-</div>
-        </div>
-        <div style="margin-top:16px; display:flex; gap:10px; justify-content:flex-end; align-items:center;">
-            <a id="detLinkPenuh" href="#" style="font-size:0.85rem; font-weight:700; color:#1428b8; text-decoration:none;">Halaman Detail &gt;</a>
-            <button type="button" onclick="document.getElementById('popup-detail').close()" style="padding:8px 14px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; cursor:pointer;">Tutup</button>
-        </div>
-    </dialog>
-
-    <!-- Modal Tolak Laporan -->
-    <dialog id="popup-tolak" style="border:1px solid #d5def2; border-radius:10px; padding:20px; max-width:420px; width:90%;">
-        <form method="post" id="form-tolak">
-            <?= csrf_field() ?>
-            <h3 style="margin-top:0; color:#0b1978;">Tolak Laporan</h3>
-            <label for="alasan" style="display:block; margin-bottom:6px; font-weight:600;">Alasan penolakan:</label>
-            <textarea name="alasan" id="alasan" rows="4" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;" required></textarea>
-            <div style="margin-top:14px; display:flex; gap:8px; justify-content:flex-end;">
-                <button type="button" onclick="document.getElementById('popup-tolak').close()" style="padding:8px 14px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; cursor:pointer;">Batal</button>
-                <button type="submit" style="padding:8px 14px; border-radius:6px; border:none; background:#b91c1c; color:#fff; font-weight:600; cursor:pointer;">Tolak</button>
-            </div>
-        </form>
-    </dialog>
-
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
-        const tahunServer = <?= $tahunServer ?>;
-        let detikServer = <?= $timestampServer ?>;
-        const namaHariArr = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-        const namaBulanSingkat = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
-        function formatWaktuWIB(epochSec) {
-            const d = new Date((epochSec + 25200) * 1000);
-            const hari = namaHariArr[d.getUTCDay()];
-            const tgl = String(d.getUTCDate()).padStart(2, '0');
-            const bln = namaBulanSingkat[d.getUTCMonth()];
-            const thn = d.getUTCFullYear();
-            const jam = String(d.getUTCHours()).padStart(2, '0');
-            const mnt = String(d.getUTCMinutes()).padStart(2, '0');
-            const dtk = String(d.getUTCSeconds()).padStart(2, '0');
-            return `${hari}, ${tgl} ${bln} ${thn}, ${jam}:${mnt}:${dtk} WIB`;
+        function toggleMenu(force) {
+            const open = typeof force === "boolean" ? force : !drawerMenu.classList.contains("open");
+            drawerMenu.classList.toggle("open", open);
+            drawerBackdrop.classList.toggle("open", open);
         }
 
-        const elJamServer = document.getElementById('jamServerText');
-        if (elJamServer) {
-            elJamServer.textContent = formatWaktuWIB(detikServer);
-            setInterval(() => {
-                detikServer += 1;
-                elJamServer.textContent = formatWaktuWIB(detikServer);
-            }, 1000);
-        }
+        const baseDetailUrl = "<?= base_url('petugas/detail/') ?>",
+            baseTolakUrl = "<?= base_url('petugas/tolak/') ?>";
+        const csrfName = document.querySelector('meta[name="csrf-token-name"]')?.content || "";
+        const csrfHash = document.querySelector('meta[name="csrf-token-value"]')?.content || "";
+        const dataStatistikBulan = <?= json_encode($statistikBulanan, JSON_UNESCAPED_UNICODE) ?>;
+        const statLaporanMasuk = <?= json_encode($statLaporanMasuk) ?>,
+            idxBulanServer = <?= $idxBulanServer ?>;
+        const hariId = <?= json_encode($hariList, JSON_UNESCAPED_UNICODE) ?>,
+            blnShort = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        let serverNowMs = <?= $timestampServer * 1000 ?>;
 
-        function printSemuaLaporan() {
-            document.body.classList.remove('print-satuan');
-            window.print();
+        function renderJamWib() {
+            const d = new Date(serverNowMs);
+            const p = (n) => String(n).padStart(2, "0");
+            const str = `${hariId[d.getDay()]}, ${p(d.getDate())} ${blnShort[d.getMonth()]} ${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} WIB`;
+            jamServerText.textContent = str;
+            if (typeof psWaktu !== "undefined" && psWaktu) psWaktu.textContent = str;
+            serverNowMs += 1000;
         }
+        renderJamWib();
+        setInterval(renderJamWib, 1000);
 
-        function exportSatuanPrint(btn) {
-            document.getElementById('psNomor').textContent = btn.dataset.nomor || '-';
-            document.getElementById('psPelapor').textContent = btn.dataset.pelapor || '-';
-            document.getElementById('psGedung').textContent = btn.dataset.gedung || '-';
-            document.getElementById('psObjek').textContent = btn.dataset.objek || '-';
-            document.getElementById('psStatus').textContent = btn.dataset.status || '-';
-            document.getElementById('psDeskripsi').textContent = btn.dataset.deskripsi || '-';
-            document.getElementById('psWaktu').textContent = elJamServer ? elJamServer.textContent : '<?= esc($waktuServerStr) ?>';
-
-            document.body.classList.add('print-satuan');
-            window.print();
-            setTimeout(() => {
-                document.body.classList.remove('print-satuan');
-            }, 300);
-        }
-
-        function bukaDetail(btn) {
-            document.getElementById('detNomor').textContent = btn.dataset.nomor || '-';
-            document.getElementById('detPelapor').textContent = btn.dataset.pelapor || '-';
-            document.getElementById('detGedung').textContent = btn.dataset.gedung || '-';
-            document.getElementById('detObjek').textContent = btn.dataset.objek || '-';
-            document.getElementById('detStatus').textContent = btn.dataset.status || '-';
-            document.getElementById('detDeskripsi').textContent = btn.dataset.deskripsi || '-';
-            document.getElementById('detLinkPenuh').href = '<?= base_url('petugas/detail') ?>/' + (btn.dataset.id || '');
-            document.getElementById('popup-detail').showModal();
-        }
+        const bukaDetail = (b) => b?.dataset?.id && (location.href = baseDetailUrl + encodeURIComponent(b.dataset.id));
 
         function bukaTolak(id) {
-            document.getElementById('form-tolak').action = '<?= base_url('petugas/tolak') ?>/' + id;
-            document.getElementById('alasan').value = '';
-            document.getElementById('popup-tolak').showModal();
+            const alasan = prompt("Masukkan alasan penolakan laporan:");
+            if (alasan === null) return;
+            const f = document.createElement("form");
+            f.method = "post";
+            f.action = baseTolakUrl + encodeURIComponent(id);
+            const add = (n, v) => {
+                const i = document.createElement("input");
+                i.type = "hidden";
+                i.name = n;
+                i.value = v;
+                f.appendChild(i);
+            };
+            if (csrfName && csrfHash) add(csrfName, csrfHash);
+            add("alasan_ditolak", alasan);
+            document.body.appendChild(f);
+            f.submit();
         }
 
-        document.getElementById('cariLaporan').addEventListener('input', function() {
-            const q = this.value.trim().toLowerCase();
-            const rows = document.querySelectorAll('#tabelLaporan tbody tr[data-search]');
-            rows.forEach(row => {
-                const hay = row.getAttribute('data-search') || '';
-                row.style.display = hay.includes(q) ? '' : 'none';
+        function updateStatistik(idx) {
+            const key = String(idx + 1).padStart(2, "0");
+            const item = dataStatistikBulan[key] || dataStatistikBulan[String(idx + 1)] || (idx === idxBulanServer ? statLaporanMasuk : {
+                masuk: 0,
+                proses: 0,
+                selesai: 0,
+                ditolak: 0
             });
-        });
+            const vals = [+(item.masuk ?? item.total ?? 0), +(item.proses ?? item.diproses ?? 0), +(item.selesai ?? 0), +(item.ditolak ?? 0)];
+            const max = Math.max(5, Math.ceil(Math.max(...vals) / 5) * 5 || 5);
+            gridLines.innerHTML = [4, 3, 2, 1, 0].map(i => `<div class="grid-line"><span>${Math.round(max/4*i)}</span></div>`).join("");
+            [
+                ["valMasuk", "batangMasuk"],
+                ["valProses", "batangProses"],
+                ["valSelesai", "batangSelesai"],
+                ["valDitolak", "batangDitolak"]
+            ].forEach(([t, b], i) => {
+                document.getElementById(t).textContent = vals[i];
+                document.getElementById(b).style.height = Math.max(6, Math.round(vals[i] / max * 100)) + "%";
+            });
+        }
 
+        function pilihBulanStatistik(idx, btn) {
+            document.querySelectorAll("#daftarBulan .month-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            updateStatistik(idx);
+        }
+        updateStatistik(idxBulanServer);
+
+        const STORAGE_KEY = "voxlapor_coords_gedung_v1";
         const dataGedung = {
             p2t: {
-                nama: 'Gedung P2T',
-                foto: '<?= base_url('assets/gedung-p2t.jpg') ?>',
-                lat: -6.87185,
-                lng: 107.57395,
-                info: '<div>3 Lantai</div><div>Gedung Pelayanan Mahasiswa</div><div>Laboratorium Komputer, Ruang Kelas, Ruang Layanan</div>'
+                nama: "Gedung P2T",
+                coords: [-6.87151, 107.57396],
+                foto: "<?= base_url('assets/gedung-p2t.jpg') ?>",
+                info: "<div>3 Lantai</div><div>Gedung Pelayanan Mahasiswa</div>"
             },
             pendopo: {
-                nama: 'Pendopo Tonny Soewandito',
-                foto: '<?= base_url('assets/gedung-pendopo.jpg') ?>',
-                lat: -6.87235,
-                lng: 107.57405,
-                info: '<div>4 Lantai</div><div>Pendopo Kampus POLBAN</div><div>Lab Jaringan, Ruang Dosen, Ruang Kelas</div>'
+                nama: "Pendopo Tonny Soewandito",
+                coords: [-6.87195, 107.57485],
+                foto: "<?= base_url('assets/pendopo.jpg') ?>",
+                info: "<div>Area Terbuka &amp; Aula</div><div>Kegiatan Kampus &amp; Pertemuan</div>"
             },
             direktorat: {
-                nama: 'Gedung Direktorat',
-                foto: '<?= base_url('assets/gedung-rektorat.jpg') ?>',
-                lat: -6.87298,
-                lng: 107.57405,
-                info: '<div>5 Lantai</div><div>Pusat Administrasi Kampus</div><div>Ruang Layanan Umum, Aula, Ruang Rapat</div>'
+                nama: "Gedung Direktorat",
+                coords: [-6.87245, 107.57445],
+                foto: "<?= base_url('assets/gedung-direktorat.jpg') ?>",
+                info: "<div>Pusat Administrasi</div><div>Layanan Pimpinan &amp; Umum</div>"
             }
         };
 
-        const peta = L.map('petaKampus').setView([-6.87235, 107.57405], 18);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap'
-        }).addTo(peta);
-
-        const markerMap = {};
-
-        Object.keys(dataGedung).forEach((key) => {
-            const item = dataGedung[key];
-            const marker = L.marker([item.lat, item.lng])
-                .addTo(peta)
-                .bindPopup('<b>' + item.nama + '</b>');
-
-            marker.bindTooltip(item.nama, {
-                permanent: true,
-                direction: 'top',
-                offset: [0, -30],
-                className: 'label-gedung-peta' + (key === 'p2t' ? ' aktif' : '')
-            });
-
-            marker.on('click', () => {
-                document.getElementById('pilihGedung').value = key;
-                ubahGedung(false);
-            });
-
-            markerMap[key] = marker;
-        });
-
-        function tampilkanKoordinatAktif(key) {
-            const item = dataGedung[key];
-            const elCoord = document.getElementById('infoKoordinat');
-            if (elCoord && item) {
-                elCoord.textContent = `${item.nama} -> lat: ${item.lat}, lng: ${item.lng}`;
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+            if (saved && typeof saved === "object") {
+                Object.keys(dataGedung).forEach((k) => {
+                    if (Array.isArray(saved[k]) && saved[k].length === 2) {
+                        dataGedung[k].coords = [+saved[k][0], +saved[k][1]];
+                    }
+                });
             }
-        }
+        } catch (_) {}
 
-        function ubahGedung(geserPeta = true) {
-            const key = document.getElementById('pilihGedung').value;
-            const item = dataGedung[key] || dataGedung.p2t;
-            document.getElementById('namaGedung').textContent = item.nama;
-            document.getElementById('fotoGedung').src = item.foto;
-            document.getElementById('fotoGedung').alt = 'Foto ' + item.nama;
-            document.getElementById('infoGedung').innerHTML = item.info;
-            tampilkanKoordinatAktif(key);
-
-            Object.keys(markerMap).forEach((k) => {
-                const tooltipEl = markerMap[k].getTooltip()?.getElement();
-                if (tooltipEl) {
-                    tooltipEl.classList.toggle('aktif', k === key);
-                }
+        function buatIconGedung(nama, aktif) {
+            return L.divIcon({
+                className: "",
+                html: `<div class="pin-gedung ${aktif ? "aktif" : ""}">${nama}</div>`,
+                iconSize: [0, 0],
+                iconAnchor: [0, 0]
             });
-
-            if (geserPeta) {
-                peta.setView([item.lat, item.lng], peta.getZoom());
-            }
         }
 
-        peta.on('click', function(e) {
-            const key = document.getElementById('pilihGedung').value;
-            const lat = Number(e.latlng.lat.toFixed(6));
-            const lng = Number(e.latlng.lng.toFixed(6));
+        const markerGedung = {};
+        let peta;
+        if (typeof L !== "undefined" && petaKampus) {
+            peta = L.map("petaKampus").setView(dataGedung.p2t.coords, 17);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "&copy; OpenStreetMap"
+            }).addTo(peta);
+            Object.entries(dataGedung).forEach(([k, g]) => {
+                const m = L.marker(g.coords, {
+                    draggable: true,
+                    icon: buatIconGedung(g.nama, k === "p2t")
+                }).addTo(peta);
+                m.on("click", () => {
+                    pilihGedung.value = k;
+                    ubahGedung();
+                });
+                const syncCoord = (e) => {
+                    const {
+                        lat,
+                        lng
+                    } = e.latlng;
+                    g.coords = [+lat.toFixed(5), +lng.toFixed(5)];
+                    if (pilihGedung.value === k) coordText.textContent = `[${g.coords[0]}, ${g.coords[1]}]`;
+                };
+                m.on("drag", syncCoord);
+                m.on("dragend", (e) => {
+                    syncCoord(e);
+                    try {
+                        const out = {};
+                        Object.keys(dataGedung).forEach((key) => out[key] = dataGedung[key].coords);
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+                    } catch (_) {}
+                    pilihGedung.value = k;
+                    ubahGedung(false);
+                });
+                markerGedung[k] = m;
+            });
+        }
 
-            dataGedung[key].lat = lat;
-            dataGedung[key].lng = lng;
-            markerMap[key].setLatLng([lat, lng]);
-            tampilkanKoordinatAktif(key);
+        function ubahGedung(center = true) {
+            const k = pilihGedung.value,
+                g = dataGedung[k] || dataGedung.p2t;
+            namaGedung.textContent = g.nama;
+            fotoGedung.src = g.foto;
+            infoGedung.innerHTML = g.info;
+            coordText.textContent = `[${g.coords[0]}, ${g.coords[1]}]`;
+            Object.entries(markerGedung).forEach(([key, m]) => m.setIcon(buatIconGedung(dataGedung[key].nama, key === k)));
+            if (center) peta?.setView(g.coords, 17);
+        }
 
-            console.log(`Set ${key} -> lat: ${lat}, lng: ${lng}`);
+        function salinKoordinat() {
+            const k = pilihGedung.value,
+                g = dataGedung[k];
+            navigator.clipboard?.writeText(`${k}: [${g.coords[0]}, ${g.coords[1]}]`);
+            coordText.textContent = `Tersalin: [${g.coords[0]}, ${g.coords[1]}]`;
+        }
+
+        function exportSatuanPrint(btn) {
+            const d = btn.dataset;
+            psNomor.textContent = d.nomor || "-";
+            psTanggal.textContent = d.tanggal || "-";
+            psTglDitemukan.textContent = d.tglDitemukan || "-";
+            psObjek.textContent = d.objek || "-";
+            psStatus.textContent = d.status || "-";
+            psPelapor.textContent = d.pelapor || "-";
+            psIdentitasDetail.textContent = d.identitasSub || "-";
+            psGedung.textContent = d.gedung || "-";
+            psDampak.textContent = d.dampak || "-";
+            psPrioritas.textContent = d.prioritas || "-";
+            psDeskripsi.textContent = d.deskripsi || "-";
+            psDokumentasiWrap.textContent = "";
+            if (d.foto) {
+                const img = document.createElement("img");
+                img.className = "print-doc-img";
+                img.src = d.foto;
+                img.alt = "Dokumentasi";
+                psDokumentasiWrap.appendChild(img);
+            } else psDokumentasiWrap.innerHTML = '<span style="color:var(--muted);">Tidak ada foto dokumentasi.</span>';
+            document.body.classList.add("print-satuan");
+            window.print();
+        }
+        window.addEventListener("afterprint", () => document.body.classList.remove("print-satuan"));
+        const printSemuaLaporan = () => {
+            document.body.classList.remove("print-satuan");
+            window.print();
+        };
+
+        cariLaporan?.addEventListener("input", function() {
+            const q = this.value.toLowerCase().trim();
+            let n = 0;
+            document.querySelectorAll("#tabelLaporan tbody tr[data-search]").forEach(tr => {
+                const show = !q || tr.dataset.search.includes(q);
+                tr.style.display = show ? "" : "none";
+                if (show) n++;
+            });
+            infoJumlah.textContent = `Menampilkan ${n} data`;
         });
-
-        tampilkanKoordinatAktif('p2t');
-
-        const polaMingguan = [
-            [20, 35, 30, 25],
-            [30, 45, 40, 35],
-            [40, 50, 60, 45],
-            [25, 40, 55, 30],
-            [35, 60, 50, 40],
-            [45, 55, 70, 50],
-            [30, 45, 40, 35],
-            [50, 65, 55, 45],
-            [40, 50, 65, 55],
-            [35, 55, 60, 45],
-            [25, 55, 75, 60],
-            [30, 50, 65, 40]
-        ];
-
-        function pilihBulan(btn, idx) {
-            document.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            const namaBulan = btn.getAttribute('data-bulan');
-            document.getElementById('judulStatistik').textContent = 'Statistik Bulan ' + namaBulan + ' ' + tahunServer;
-
-            const vals = polaMingguan[idx] || [25, 55, 75, 60];
-            const bars = document.querySelectorAll('#grafikMingguan .bar-fill');
-            bars.forEach((bar, i) => {
-                const pct = vals[i] || 20;
-                bar.style.height = Math.max(8, Math.round((pct / 100) * 140)) + 'px';
-            });
-        }
     </script>
 </body>
 

@@ -11,32 +11,92 @@ class LaporanController extends BaseController
 {
     public function index()
     {
-        return view('User/Lapor');
+        return view('User/Lapor', [
+            'laporan' => [],
+            'isEdit'  => false,
+        ]);
     }
 
-    public function simpan()
+    public function edit($id)
     {
-        $laporanModel = new LaporanModel();
-        $userId = user_id();
-        $noLapor = $laporanModel->generateNomorLaporan();
-        $jabatan = $this->request->getPost('jabatan');
-        if ($jabatan === 'lainnya') $jabatan = $this->request->getPost('jabatanLainnya');
+        $laporanId = (int) $id;
+        $laporan   = (new LaporanModel())->find($laporanId);
 
-        $objek = $this->request->getPost('objekFasil');
-        if ($objek === 'lainnya') $objek = $this->request->getPost('objekFasilLainnya');
-
-        $dampak = $this->request->getPost('dampak');
-        if ($dampak === 'lainnya') $dampak = $this->request->getPost('DampaknyaLainnya');
-
-        // Upload foto (opsional)
-        $namaFoto = null;
-        $foto = $this->request->getFile('foto');
-        if ($foto && $foto->isValid() && ! $foto->hasMoved()) {
-            $namaFoto = $foto->getRandomName();
-            $foto->move(FCPATH . 'uploads/laporan', $namaFoto);
+        if (! $laporan || (int) ($laporan['user_id'] ?? 0) !== (int) user_id()) {
+            throw PageNotFoundException::forPageNotFound();
         }
 
-        $namaTtd = null;
+        if (($laporan['status'] ?? '') !== 'menunggu') {
+            return redirect()
+                ->to('user/detail');
+        }
+
+        session()->set('detail_laporan_id', $laporanId);
+
+        return view('User/Lapor', [
+            'laporan' => $laporan,
+            'isEdit'  => true,
+        ]);
+    }
+
+    public function simpan($id = null)
+    {
+        $laporanModel = new LaporanModel();
+        $userId       = (int) user_id();
+        $editId       = $id !== null ? (int) $id : 0;
+        $isEdit       = $editId > 0;
+        $laporanLama  = null;
+
+        if ($isEdit) {
+            $laporanLama = $laporanModel->find($editId);
+            if (! $laporanLama || (int) ($laporanLama['user_id'] ?? 0) !== $userId) {
+                throw PageNotFoundException::forPageNotFound();
+            }
+
+            if (($laporanLama['status'] ?? '') !== 'menunggu') {
+                return redirect()
+                    ->to('user/detail')
+                    ->with('error', 'Laporan sudah diproses dan tidak dapat diedit.');
+            }
+        }
+
+        $jabatan = (string) $this->request->getPost('jabatan');
+        if ($jabatan === 'lainnya') {
+            $jabatan = (string) $this->request->getPost('jabatanLainnya');
+        }
+
+        $objek = (string) $this->request->getPost('objekFasil');
+        if ($objek === 'lainnya') {
+            $objek = (string) $this->request->getPost('objekFasilLainnya');
+        }
+
+        $dampak = (string) $this->request->getPost('dampak');
+        if ($dampak === 'lainnya') {
+            $dampak = (string) $this->request->getPost('DampaknyaLainnya');
+        }
+
+        // Upload foto (opsional)
+        $namaFoto = $isEdit ? ($laporanLama['foto'] ?? null) : null;
+        $foto     = $this->request->getFile('foto');
+        if ($foto && $foto->isValid() && ! $foto->hasMoved()) {
+            $uploadDir = FCPATH . 'uploads/laporan/';
+            if (! is_dir($uploadDir) && ! mkdir($uploadDir, 0775, true) && ! is_dir($uploadDir)) {
+                return redirect()->back()->withInput()->with('error', 'Gagal membuat folder dokumentasi.');
+            }
+
+            $namaFoto = $foto->getRandomName();
+            $foto->move($uploadDir, $namaFoto);
+
+            if ($isEdit && ! empty($laporanLama['foto'])) {
+                $oldFoto = $uploadDir . basename((string) $laporanLama['foto']);
+                if (is_file($oldFoto)) {
+                    @unlink($oldFoto);
+                }
+            }
+        }
+
+        // Tanda tangan (opsional saat edit bila tidak digambar ulang)
+        $namaTtd   = $isEdit ? ($laporanLama['tanda_tangan'] ?? null) : null;
         $ttdBase64 = (string) $this->request->getPost('ttdData');
         if ($ttdBase64 !== '' && preg_match('/^data:image\/png;base64,/', $ttdBase64)) {
             $commaPos  = strpos($ttdBase64, ',');
@@ -48,22 +108,29 @@ class LaporanController extends BaseController
                 $ttdDir        = 'uploads/tanda_tangan/user/';
                 $ttdUploadPath = FCPATH . $ttdDir;
 
-                if (!is_dir($ttdUploadPath) && !mkdir($ttdUploadPath, 0775, true) && !is_dir($ttdUploadPath)) {
-                    return redirect()->to('user/lapor')->withInput()->with('error', 'Gagal membuat folder tanda tangan.');
+                if (! is_dir($ttdUploadPath) && ! mkdir($ttdUploadPath, 0775, true) && ! is_dir($ttdUploadPath)) {
+                    return redirect()->back()->withInput()->with('error', 'Gagal membuat folder tanda tangan.');
                 }
 
-                $namaTtd = 'ttd_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.png';
-                if (file_put_contents($ttdUploadPath . $namaTtd, $decoded) === false) {
-                    return redirect()->to('user/lapor')->withInput()->with('error', 'Gagal menyimpan tanda tangan.');
+                $newTtdName = 'ttd_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.png';
+                if (file_put_contents($ttdUploadPath . $newTtdName, $decoded) === false) {
+                    return redirect()->back()->withInput()->with('error', 'Gagal menyimpan tanda tangan.');
                 }
-                return redirect()->to('user/dashboard')->with('pesan', 'laporan berhasil terkirim');
+
+                if ($isEdit && ! empty($laporanLama['tanda_tangan'])) {
+                    $oldTtd = $ttdUploadPath . basename((string) $laporanLama['tanda_tangan']);
+                    if (is_file($oldTtd)) {
+                        @unlink($oldTtd);
+                    }
+                }
+
+                $namaTtd = $newTtdName;
             }
         }
 
-        ($laporanModel)->insert([
+        $data = [
             'nama_pelapor'      => $this->request->getPost('namaPelapor'),
             'no_identitas'      => $this->request->getPost('noIdentitas'),
-            'nomor_laporan'     => $noLapor,
             'jabatan'           => $jabatan,
             'unit_program'      => $this->request->getPost('unitProgram'),
             'kontak'            => $this->request->getPost('telEmail'),
@@ -79,46 +146,60 @@ class LaporanController extends BaseController
             'foto'              => $namaFoto,
             'tanda_tangan'      => $namaTtd,
             'user_id'           => $userId,
-        ]);
+        ];
+
+        if ($isEdit) {
+            $laporanModel->update($editId, $data);
+            session()->set('detail_laporan_id', $editId);
+
+            return redirect()
+                ->to('user/detail')
+                ->with('pesan', 'Laporan berhasil diperbarui');
+        }
+
+        $data['nomor_laporan'] = $laporanModel->generateNomorLaporan();
+        $data['status']        = 'menunggu';
+        $laporanModel->insert($data);
+
+        return redirect()
+            ->to('user/dashboard')
+            ->with('pesan', 'laporan berhasil terkirim');
     }
 
     public function detail($id = null)
     {
-        $id = (int) session()->get('detail_laporan_id');
-        if ($id === 0) {
-            return redirect()->to('user/dashboard'); 
+        $laporanId = $id !== null ? (int) $id : (int) session()->get('detail_laporan_id');
+        if ($laporanId === 0) {
+            return redirect()->to('user/dashboard');
         }
 
-        $laporan = (new LaporanModel())->find($id);
-        if (! $laporan || (int) $laporan['user_id'] !== (int) user_id()) {
+        $laporan = (new LaporanModel())->find($laporanId);
+        if (! $laporan || (int) ($laporan['user_id'] ?? 0) !== (int) user_id()) {
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $laporanModel = new LaporanModel();
-        $laporan = $laporanModel->find($id);
-
         $tanggapan = (new TanggapanLaporanModel())
-            ->where('laporan_id', $id)
+            ->where('laporan_id', $laporanId)
             ->first();
 
-        $data = [
-            'title'   => 'Detail Laporan',
-            'laporan' => $laporan,
+        return view('User/detail', [
+            'title'     => 'Detail Laporan',
+            'laporan'   => $laporan,
             'tanggapan' => $tanggapan,
-        ];
-
-        return view('User/detail', $data);
+        ]);
     }
+
     public function hide()
     {
         $id = (int) $this->request->getPost('id');
 
         $laporan = (new LaporanModel())->find($id);
-        if (! $laporan || (int) $laporan['user_id'] !== (int) user_id()) {
+        if (! $laporan || (int) ($laporan['user_id'] ?? 0) !== (int) user_id()) {
             throw PageNotFoundException::forPageNotFound();
         }
 
         session()->set('detail_laporan_id', $id);
+
         return redirect()->to('user/detail');
     }
 }

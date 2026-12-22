@@ -43,7 +43,26 @@
         touch-action: none;
     }
 
-    
+    /* ===== Kamera ===== */
+    .kamera-dialog {
+        border: 0;
+        border-radius: 1rem;
+        padding: 1rem;
+        width: min(92vw, 560px);
+    }
+
+    .kamera-dialog::backdrop {
+        background: rgba(0, 0, 0, .6);
+    }
+
+    .kamera-dialog video {
+        display: block;
+        width: 100%;
+        max-height: 60vh;
+        background: #000;
+        border-radius: .75rem;
+        object-fit: contain;
+    }
 </style>
 <?= $this->endSection() ?>
 
@@ -237,12 +256,36 @@
                             </div>
                         </fieldset>
                     </div>
+
+                    <!-- ===== Lampiran foto: kamera atau file ===== -->
                     <div class="col-md-6">
-                        <label for="foto" class="form-label">Lampiran Foto (Opsional)</label>
-                        <div class="border border-2 border-dashed rounded-4 p-4 p-md-5 text-center bg-light">
-                            <i class="bi bi-cloud-arrow-up fs-1 text-primary" aria-hidden="true"></i>
-                            <p class="small text-secondary mt-2 mb-3">Pilih foto pendukung laporan (jika ada)</p>
-                            <input type="file" name="foto" id="foto" accept="image/*" class="form-control">
+                        <label class="form-label">Lampiran Foto (Opsional)</label>
+                        <div class="border border-2 border-dashed rounded-4 p-4 text-center bg-light">
+                            <i class="bi bi-camera fs-1 text-primary" aria-hidden="true"></i>
+                            <p class="small text-secondary mt-2 mb-3">Ambil foto langsung dengan kamera atau pilih dari file</p>
+
+                            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+                                <button type="button" id="btnKamera" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-camera-fill me-1" aria-hidden="true"></i>Ambil dengan Kamera
+                                </button>
+                                <button type="button" id="btnPilihFile" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-image me-1" aria-hidden="true"></i>Pilih dari File
+                                </button>
+                            </div>
+
+                            <!-- input yang dikirim ke server (name="foto" tetap sama) -->
+                            <input type="file" name="foto" id="foto" accept="image/*" class="d-none">
+                            <!-- cadangan: membuka aplikasi kamera HP / pemilih file -->
+                            <input type="file" id="fotoKamera" accept="image/*" capture="environment" class="d-none">
+
+                            <div id="fotoPreviewWrap" class="mt-3" hidden>
+                                <img id="fotoPreview" class="img-fluid rounded border" style="max-height: 220px;" alt="Pratinjau foto">
+                                <div id="fotoInfo" class="small text-secondary mt-2"></div>
+                                <button type="button" id="btnHapusFoto" class="btn btn-outline-danger btn-sm mt-2">
+                                    <i class="bi bi-trash me-1" aria-hidden="true"></i>Hapus foto
+                                </button>
+                            </div>
+                            <div id="fotoError" class="text-danger small mt-2" role="alert" hidden></div>
                         </div>
                     </div>
                 </div>
@@ -280,7 +323,22 @@
         </div>
     </form>
 </div>
-</div>
+
+<!-- ===== Jendela kamera (live) ===== -->
+<dialog id="dialogKamera" class="kamera-dialog">
+    <video id="kameraVideo" autoplay playsinline muted></video>
+    <canvas id="kameraCanvas" hidden></canvas>
+    <div class="d-flex justify-content-between gap-2 mt-3">
+        <button type="button" id="btnBatalKamera" class="btn btn-outline-secondary">Batal</button>
+        <button type="button" id="btnGantiKamera" class="btn btn-outline-primary" hidden>
+            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Ganti Kamera
+        </button>
+        <button type="button" id="btnJepret" class="btn btn-primary">
+            <i class="bi bi-camera-fill me-1" aria-hidden="true"></i>Ambil Foto
+        </button>
+    </div>
+</dialog>
+
 <script>
     document.querySelectorAll('.selectDenganLainnya').forEach(function(select) {
         const container = select.parentElement.querySelector('.lainnyaContainer');
@@ -361,5 +419,189 @@
     formLapor.addEventListener("submit", function() {
         ttdDataInput.value = canvas.toDataURL("image/png");
     });
+</script>
+
+<script>
+    /* ===== Lampiran foto: kamera + file ===== */
+    (function () {
+        const inputFoto    = document.getElementById('foto');
+        const inputKamera  = document.getElementById('fotoKamera');
+        const btnKamera    = document.getElementById('btnKamera');
+        const btnPilihFile = document.getElementById('btnPilihFile');
+        const btnHapusFoto = document.getElementById('btnHapusFoto');
+        const previewWrap  = document.getElementById('fotoPreviewWrap');
+        const preview      = document.getElementById('fotoPreview');
+        const info         = document.getElementById('fotoInfo');
+        const errorBox     = document.getElementById('fotoError');
+
+        const dialog       = document.getElementById('dialogKamera');
+        const video        = document.getElementById('kameraVideo');
+        const canvasFoto   = document.getElementById('kameraCanvas');
+        const btnJepret    = document.getElementById('btnJepret');
+        const btnBatal     = document.getElementById('btnBatalKamera');
+        const btnGanti     = document.getElementById('btnGantiKamera');
+
+        const MAKS_MB       = 5;     // batas ukuran akhir
+        const MAKS_SISI     = 1600;  // sisi terpanjang foto (px) setelah dikecilkan
+        const KOMPRES_ATAS  = 1.5 * 1024 * 1024; // file di atas ini dikecilkan dulu
+
+        // getUserMedia hanya jalan di HTTPS atau localhost
+        const bisaKamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+
+        let stream     = null;
+        let facing     = 'environment';
+        let previewUrl = null;
+
+        function tampilError(pesan) {
+            errorBox.textContent = pesan || '';
+            errorBox.hidden = !pesan;
+        }
+
+        function tampilPreview(file) {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            preview.src = previewUrl;
+            info.textContent = file.name + ' \u2022 ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
+            previewWrap.hidden = false;
+        }
+
+        function hapusFoto() {
+            inputFoto.value = '';
+            inputKamera.value = '';
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+            preview.removeAttribute('src');
+            previewWrap.hidden = true;
+        }
+
+        // Kecilkan foto besar dari kamera HP supaya upload tidak berat
+        function kompres(file) {
+            return new Promise(function (resolve) {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = function () {
+                    const skala = Math.min(1, MAKS_SISI / Math.max(img.naturalWidth, img.naturalHeight));
+                    const w = Math.round(img.naturalWidth * skala);
+                    const h = Math.round(img.naturalHeight * skala);
+                    canvasFoto.width = w;
+                    canvasFoto.height = h;
+                    canvasFoto.getContext('2d').drawImage(img, 0, 0, w, h);
+                    URL.revokeObjectURL(url);
+                    canvasFoto.toBlob(function (blob) {
+                        resolve(blob ? new File([blob], 'foto-' + Date.now() + '.jpg', { type: 'image/jpeg' }) : file);
+                    }, 'image/jpeg', 0.85);
+                };
+                img.onerror = function () {
+                    URL.revokeObjectURL(url);
+                    resolve(file); // format tidak bisa dibaca browser -> pakai file asli
+                };
+                img.src = url;
+            });
+        }
+
+        // Pasang file ke input name="foto" (yang ikut terkirim saat submit)
+        async function pasangFoto(file) {
+            tampilError('');
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                tampilError('File harus berupa gambar.');
+                return;
+            }
+
+            if (file.size > KOMPRES_ATAS) {
+                file = await kompres(file);
+            }
+
+            if (file.size > MAKS_MB * 1024 * 1024) {
+                hapusFoto();
+                tampilError('Ukuran foto maksimal ' + MAKS_MB + ' MB.');
+                return;
+            }
+
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            inputFoto.files = dt.files;
+            tampilPreview(file);
+        }
+
+        /* ----- kamera live ----- */
+        function hentikanStream() {
+            if (stream) {
+                stream.getTracks().forEach(function (t) { t.stop(); });
+                stream = null;
+            }
+            video.srcObject = null;
+        }
+
+        async function mulaiStream() {
+            hentikanStream();
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                audio: false
+            });
+            video.srcObject = stream;
+
+            const perangkat = await navigator.mediaDevices.enumerateDevices();
+            btnGanti.hidden = perangkat.filter(function (d) { return d.kind === 'videoinput'; }).length < 2;
+        }
+
+        async function bukaKamera() {
+            tampilError('');
+
+            // HTTP biasa / browser lama: buka kamera bawaan HP lewat atribut capture
+            if (!bisaKamera) {
+                inputKamera.click();
+                return;
+            }
+
+            try {
+                await mulaiStream();
+                dialog.showModal();
+            } catch (e) {
+                hentikanStream();
+                tampilError('Kamera tidak bisa diakses. Izinkan akses kamera di browser, atau pakai "Pilih dari File".');
+            }
+        }
+
+        btnKamera.addEventListener('click', bukaKamera);
+        btnBatal.addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('close', hentikanStream); // juga saat tekan ESC
+
+        btnGanti.addEventListener('click', async function () {
+            facing = facing === 'environment' ? 'user' : 'environment';
+            try {
+                await mulaiStream();
+            } catch (e) {
+                tampilError('Tidak bisa berpindah kamera.');
+            }
+        });
+
+        btnJepret.addEventListener('click', function () {
+            if (!video.videoWidth) return;
+
+            const skala = Math.min(1, MAKS_SISI / Math.max(video.videoWidth, video.videoHeight));
+            canvasFoto.width = Math.round(video.videoWidth * skala);
+            canvasFoto.height = Math.round(video.videoHeight * skala);
+            canvasFoto.getContext('2d').drawImage(video, 0, 0, canvasFoto.width, canvasFoto.height);
+
+            canvasFoto.toBlob(function (blob) {
+                if (!blob) {
+                    tampilError('Gagal mengambil foto, coba lagi.');
+                    return;
+                }
+                dialog.close();
+                pasangFoto(new File([blob], 'kamera-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+            }, 'image/jpeg', 0.85);
+        });
+
+        /* ----- pilih file / kamera bawaan HP ----- */
+        btnPilihFile.addEventListener('click', function () { inputFoto.click(); });
+        inputFoto.addEventListener('change', function () { pasangFoto(inputFoto.files[0]); });
+        inputKamera.addEventListener('change', function () { pasangFoto(inputKamera.files[0]); });
+        btnHapusFoto.addEventListener('click', hapusFoto);
+    })();
 </script>
 <?= $this->endSection() ?>

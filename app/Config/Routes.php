@@ -18,6 +18,7 @@ $routes->get('beranda', 'PublicController::beranda');
 $routes->get('login', '\App\Controllers\AuthController::login', ['as' => 'login']);
 $routes->post('login', '\App\Controllers\AuthController::attemptLogin');
 $routes->get('logout', '\App\Controllers\AuthController::logout', ['as' => 'logout']);
+$routes->get('ekspor/detail/(:num)', 'Export\ExportController::detail/$1', ['filter' => 'login']);
 
 // REDIRECT DASHBOARD Sesuai Role Setelah Login
 $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
@@ -44,16 +45,17 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->get('tanggap/(:num)', 'Petugas\PetugasController::tanggap/$1');
     $routes->post('tanggapan/(:num)', 'Petugas\PetugasController::tanggapan/$1');
     $routes->get('lihat/(:num)', 'petugas\PetugasController::lihat/$1');
+    $routes->post('ajukan/(:num)','Petugas\PetugasController::menunggu_pengesahan/$1');
 });
 
 // USER ROUTES
 $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
     $routes->get('dashboard', 'User\UserController::index');
     $routes->get('lapor', 'User\LaporanController::index');
+    $routes->get('edit/(:num)', 'User\LaporanController::edit/$1');
     $routes->post('lapor/simpan', 'User\LaporanController::simpan');
     $routes->post('hide', 'User\LaporanController::hide');
     $routes->get('detail', 'User\LaporanController::detail');
-    
 });
 
 // EKSPOR

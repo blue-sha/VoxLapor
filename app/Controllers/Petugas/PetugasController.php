@@ -64,7 +64,7 @@ class PetugasController extends BaseController
     public function detail($id)
     {
         $laporan = (new LaporanModel())->find($id);
-        
+
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -134,8 +134,23 @@ class PetugasController extends BaseController
 
         return redirect()->back();
     }
+    public function menunggu_pengesahan($id)
+    {
+        $model   = new LaporanModel();
+        $laporan = $model->find($id);
 
-    // menampilkan form balasan
+        if (! $laporan) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if ($laporan['status'] === 'diproses') {
+            $model->update($id, ['status' => 'menunggu pengesahan']);
+        }
+
+        return redirect()->back();
+    }
+
+
     public function tanggap($id)
     {
         helper('auth');
@@ -242,7 +257,7 @@ class PetugasController extends BaseController
 
         // pilihan form
         $peta = [
-            'selesai'                        => ['selesai',                        'selesai'],
+            'selesai'                        => ['selesai',                        'diproses'],
             'dalam proses'                   => ['dalam proses',                   'diproses'],
             'menunggu pengadaan/penggantian' => ['menunggu pengadaan/penggantian', 'tindak lanjut'],
             'diteruskan ke unit terkait'     => ['diteruskan ke unit terkait',     'tindak lanjut'],
@@ -287,5 +302,4 @@ class PetugasController extends BaseController
             'pager'   => $model->pager,
         ]);
     }
- 
 }
