@@ -51,457 +51,472 @@ $items = match ($roleSidebar) {
 ?>
 <style>
     :root {
-        --role-sidebar-width: 5.25rem;
-        --role-sidebar-expanded-width: 16.25rem;
-        --role-sidebar-mobile-width: 4.5rem;
-        --role-sidebar-bg: rgba(15, 23, 52, 0.36);
-        --role-sidebar-text: #ffffff;
-        --role-sidebar-muted: #d4dcf0;
-        --role-sidebar-accent: #879cff;
-    }
+    --role-sidebar-width: 5.25rem;
+    --role-sidebar-expanded-width: 16.25rem;
+    --role-sidebar-mobile-width: 4.5rem;
+    --role-sidebar-bg: rgba(18, 20, 26, 0.48);
+    --role-sidebar-text: #ffffff;
+    --role-sidebar-muted: #d1d5db;
+    --role-sidebar-accent: #FC9406;
+}
 
-    body.role-sidebar-page {
-        min-height: 100vh;
-        margin: 0;
+body.role-sidebar-page {
+    min-height: 100vh;
+    margin: 0;
+}
+
+.role-sidebar {
+    position: fixed;
+    z-index: 1100;
+    inset: 0.75rem auto auto 0.75rem;
+    display: flex;
+    box-sizing: border-box;
+    width: var(--role-sidebar-width);
+    height: calc(100vh - 1.5rem);
+    flex-direction: column;
+    padding: 0.65rem;
+    overflow: visible;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 1.5rem;
+    background:
+        radial-gradient(ellipse at 0% 0%, rgba(252, 148, 6, 0.15), transparent 55%),
+        linear-gradient(160deg, rgba(28, 30, 38, 0.45), var(--role-sidebar-bg));
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    backdrop-filter: blur(22px) saturate(140%);
+    color: var(--role-sidebar-text);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    transition: width 0.5s ease 0.08s, height 0.5s ease 0.08s, box-shadow 0.5s ease, border-radius 0.5s ease;
+}
+
+.role-sidebar-brand-copy,
+.role-sidebar-toggle span,
+.role-sidebar-nav a span,
+.role-sidebar-footer a span {
+    display: block;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(-0.4rem);
+    transition: max-width 0.45s ease, opacity 0.35s ease, transform 0.45s ease;
+}
+
+.role-sidebar.is-expanded {
+    width: var(--role-sidebar-expanded-width);
+    box-shadow: 0 22px 58px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition-delay: 0s;
+}
+
+.role-sidebar.is-logo-only {
+    width: var(--role-sidebar-width);
+    height: var(--role-sidebar-width);
+    padding: 0.65rem;
+    border-radius: 1.5rem;
+}
+
+.role-sidebar.is-logo-only > :not(.role-sidebar-brand) {
+    display: none;
+}
+
+.role-sidebar-brand {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0 0 0.85rem;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+}
+
+.role-sidebar.is-logo-only .role-sidebar-brand {
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
+}
+
+.role-sidebar-logo {
+    display: flex;
+    width: 100%;
+    max-width: 3.65rem;
+    height: 3.65rem;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.4rem 0.45rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 1.15rem;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 22px rgba(0, 0, 0, 0.25);
+    transition: max-width 0.8s ease-in-out, background-color 0.4s ease;
+}
+
+.role-sidebar-logo img {
+    display: block;
+    width: 2.6rem;
+    height: 2.1rem;
+    object-fit: contain;
+}
+
+.role-sidebar-brand-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.role-sidebar-brand-copy strong {
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+}
+
+.role-sidebar-brand-copy small {
+    color: #fbbf24;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.role-sidebar-identity {
+    display: grid;
+    box-sizing: border-box;
+    height: 3.5rem;
+    flex: 0 0 3.5rem;
+    gap: 0.2rem;
+    margin: 0.65rem 0.15rem;
+    padding: 0.45rem 0.65rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 1rem;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.role-sidebar-identity span {
+    color: var(--role-sidebar-muted);
+    font-size: 0.7rem;
+}
+
+.role-sidebar-identity strong {
+    overflow: hidden;
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.role-sidebar-nav {
+    display: grid;
+    gap: 0.45rem;
+    padding-top: 0.55rem;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.role-sidebar-nav a,
+.role-sidebar-footer a {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 3.45rem;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.85rem;
+    margin-inline: 0;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid transparent;
+    border-radius: 1rem;
+    color: var(--role-sidebar-text);
+    font-size: 0.9rem;
+    font-weight: 550;
+    text-decoration: none;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.role-sidebar-nav a i,
+.role-sidebar-footer a i {
+    width: 1.35rem;
+    flex: 0 0 1.35rem;
+    color: var(--role-sidebar-muted);
+    font-size: 1.25rem;
+    text-align: center;
+    transition: color 0.18s ease;
+}
+
+.role-sidebar-nav a:hover,
+.role-sidebar-footer a:hover {
+    transform: translateY(-1px);
+    border-color: rgba(252, 148, 6, 0.35);
+    background: rgba(252, 148, 6, 0.12);
+    color: #fff;
+}
+
+.role-sidebar-nav a:hover i,
+.role-sidebar-footer a:hover i {
+    color: #fbbf24;
+}
+
+.role-sidebar-nav a:not([aria-current="page"]):hover,
+.role-sidebar-footer a:hover {
+    background: rgba(252, 148, 6, 0.12);
+}
+
+.role-sidebar-nav a[aria-current="page"] {
+    isolation: isolate;
+    border-color: rgba(252, 148, 6, 0.55);
+    background: linear-gradient(135deg, rgba(252, 148, 6, 0.32), rgba(245, 158, 11, 0.14));
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 6px 18px rgba(252, 148, 6, 0.18);
+}
+
+.role-sidebar-nav a[aria-current="page"]::before {
+    position: absolute;
+    top: 50%;
+    left: 0.16rem;
+    width: 0.22rem;
+    height: 1.3rem;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: #FC9406;
+    box-shadow: 0 0 12px rgba(252, 148, 6, 0.85);
+    content: "";
+}
+
+.role-sidebar-nav a[aria-current="page"] i {
+    color: #fbbf24;
+}
+
+.role-sidebar-footer {
+    display: grid;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.role-sidebar-logout {
+    color: #fca5a5;
+}
+
+.role-sidebar-logout i {
+    color: #f87171;
+}
+
+.role-sidebar-logout:hover {
+    border-color: rgba(239, 68, 68, 0.45) !important;
+    background: rgba(239, 68, 68, 0.16) !important;
+}
+
+.role-sidebar-register {
+    border-color: rgba(252, 148, 6, 0.45) !important;
+    background: rgba(252, 148, 6, 0.16);
+}
+
+.role-sidebar a:focus-visible,
+.role-sidebar-brand:focus-visible,
+.role-sidebar-toggle:focus-visible {
+    outline: 2px solid #FC9406;
+    outline-offset: 2px;
+}
+
+.role-sidebar-toggle {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.8rem;
+    margin: 0.7rem 0 0.3rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--role-sidebar-text);
+    cursor: pointer;
+    transition: width 0.5s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.4s ease, transform 0.4s ease;
+}
+
+.role-sidebar-toggle:hover {
+    border-color: rgba(252, 148, 6, 0.45);
+    background: rgba(252, 148, 6, 0.14);
+}
+
+.role-sidebar-toggle i {
+    width: 1.25rem;
+    flex: 0 0 1.25rem;
+    color: #fbbf24;
+    font-size: 1.05rem;
+    text-align: center;
+    transition: transform 0.45s ease;
+}
+
+.role-sidebar-toggle span {
+    display: block;
+    white-space: nowrap;
+}
+
+.role-sidebar-toggle::after,
+.role-sidebar-brand::after,
+.role-sidebar-nav a::after,
+.role-sidebar-footer a::after {
+    position: absolute;
+    z-index: 1050;
+    top: 50%;
+    left: calc(100% + 0.65rem);
+    width: max-content;
+    max-width: 13rem;
+    padding: 0.55rem 0.75rem;
+    transform: translateY(-50%) translateX(-0.2rem);
+    border: 1px solid rgba(252, 148, 6, 0.45);
+    border-radius: 0.75rem;
+    background: rgba(22, 24, 30, 0.88);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.2;
+    opacity: 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    content: attr(data-tooltip);
+}
+
+.role-sidebar-toggle:hover::after,
+.role-sidebar-toggle:focus-visible::after,
+.role-sidebar-toggle:active::after,
+.role-sidebar-nav a:hover::after,
+.role-sidebar-nav a:focus-visible::after,
+.role-sidebar-nav a:active::after,
+.role-sidebar-footer a:hover::after,
+.role-sidebar-footer a:focus-visible::after,
+.role-sidebar-footer a:active::after {
+    transform: translateY(-50%) translateX(0);
+    opacity: 1;
+}
+
+.role-sidebar.is-logo-only .role-sidebar-brand:hover::after,
+.role-sidebar.is-logo-only .role-sidebar-brand:focus-visible::after {
+    transform: translateY(-50%) translateX(0);
+    opacity: 1;
+}
+
+.role-sidebar.is-expanded .role-sidebar-toggle::after,
+.role-sidebar.is-expanded .role-sidebar-nav a::after,
+.role-sidebar.is-expanded .role-sidebar-footer a::after {
+    display: none;
+}
+
+.role-sidebar.is-restoring .role-sidebar-toggle,
+.role-sidebar.is-restoring .role-sidebar-identity,
+.role-sidebar.is-restoring .role-sidebar-nav,
+.role-sidebar.is-restoring .role-sidebar-footer {
+    transform: translateY(-0.4rem);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.role-sidebar.is-expanded .role-sidebar-toggle {
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: 0.8rem;
+}
+
+.role-sidebar.is-expanded .role-sidebar-toggle i {
+    transform: none;
+}
+
+.role-sidebar.is-expanded .role-sidebar-brand {
+    justify-content: flex-start;
+    padding-inline: 0;
+}
+
+.role-sidebar.is-expanded .role-sidebar-logo {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 1 auto;
+    transition-delay: 0.15s;
+}
+
+.role-sidebar.is-expanded .role-sidebar-identity {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.role-sidebar.is-expanded .role-sidebar-brand-copy {
+    max-width: 11rem;
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.role-sidebar.is-expanded .role-sidebar-nav a span,
+.role-sidebar.is-expanded .role-sidebar-footer a span,
+.role-sidebar.is-expanded .role-sidebar-toggle span {
+    max-width: 14rem;
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.role-sidebar.is-collapsing-to-logo .role-sidebar-brand-copy,
+.role-sidebar.is-collapsing-to-logo .role-sidebar-toggle,
+.role-sidebar.is-collapsing-to-logo .role-sidebar-identity,
+.role-sidebar.is-collapsing-to-logo .role-sidebar-nav,
+.role-sidebar.is-collapsing-to-logo .role-sidebar-footer {
+    transform: translateY(-0.55rem);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (max-width: 991.98px) {
+    :root {
+        --role-sidebar-width: var(--role-sidebar-mobile-width);
     }
 
     .role-sidebar {
-        position: fixed;
-        z-index: 1100;
-        inset: 0.75rem auto auto 0.75rem;
-        display: flex;
-        box-sizing: border-box;
-        width: var(--role-sidebar-width);
-        height: calc(100vh - 1.5rem);
-        flex-direction: column;
-        padding: 0.65rem;
-        overflow: visible;
-        border: 1px solid rgba(255, 255, 255, 0.50);
-        border-radius: 1.5rem;
-        background:
-            radial-gradient(ellipse at 0% 0%, rgba(108, 132, 255, 0.16), transparent 52%),
-            linear-gradient(160deg, rgba(25, 38, 82, 0.36), var(--role-sidebar-bg));
-        -webkit-backdrop-filter: blur(28px) saturate(165%);
-        backdrop-filter: blur(28px) saturate(165%);
-        color: var(--role-sidebar-text);
-        text-shadow: 0 1px 3px rgba(2, 6, 23, 0.6);
-        box-shadow: 0 18px 48px rgba(4, 10, 30, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        transition: width 0.5s ease 0.08s, height 0.5s ease 0.08s, box-shadow 0.5s ease, border-radius 0.5s ease;
-    }
-
-    .role-sidebar-brand-copy,
-    .role-sidebar-toggle span,
-    .role-sidebar-nav a span,
-    .role-sidebar-footer a span {
-        display: block;
-        max-width: 0;
-        overflow: hidden;
-        opacity: 0;
-        transform: translateX(-0.4rem);
-        transition: max-width 0.45s ease, opacity 0.35s ease, transform 0.45s ease;
-    }
-
-    .role-sidebar.is-expanded {
-        width: var(--role-sidebar-expanded-width);
-        box-shadow: 0 22px 58px rgba(4, 10, 30, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-        transition-delay: 0s;
+        inset: 0.55rem auto auto 0.55rem;
+        height: calc(100vh - 1.1rem);
+        padding: 0.6rem 0.35rem;
+        border-radius: 1.25rem;
     }
 
     .role-sidebar.is-logo-only {
-        width: var(--role-sidebar-width);
-        height: var(--role-sidebar-width);
-        padding: 0.65rem;
-        border-radius: 1.5rem;
-    }
-
-    .role-sidebar.is-logo-only > :not(.role-sidebar-brand) {
-        display: none;
-    }
-
-    .role-sidebar-brand {
-        position: relative;
-        display: flex;
-        width: 100%;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 0.75rem;
-        padding: 0 0 0.85rem;
-        border: 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        font: inherit;
-        text-align: left;
-        text-decoration: none;
-    }
-
-    .role-sidebar.is-logo-only .role-sidebar-brand {
-        justify-content: flex-start;
-        padding: 0;
-        border: 0;
-    }
-
-    .role-sidebar-logo {
-        display: flex;
-        width: 100%;
-        max-width: 3.65rem;
-        height: 3.65rem;
-        flex: 0 1 auto;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 0.75rem;
-        padding: 0.4rem 0.45rem;
-        overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 1.15rem;
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(4, 10, 30, 0.2);
-        transition: max-width 0.8s ease-in-out, background-color 0.4s ease;
-    }
-
-    .role-sidebar-logo img {
-        display: block;
-        width: 2.6rem;
-        height: 2.1rem;
-        object-fit: contain;
-    }
-
-    .role-sidebar-brand-copy {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.15rem;
-        min-width: 0;
-        white-space: nowrap;
-    }
-
-    .role-sidebar-brand-copy strong {
-        font-size: 1.05rem;
-        letter-spacing: 0.02em;
-    }
-
-    .role-sidebar-brand-copy small {
-        color: var(--role-sidebar-muted);
-        font-size: 0.7rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .role-sidebar-identity {
-        display: grid;
-        box-sizing: border-box;
-        height: 3.5rem;
-        flex: 0 0 3.5rem;
-        gap: 0.2rem;
-        margin: 0.65rem 0.15rem;
-        padding: 0.45rem 0.65rem;
-        overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.13);
-        border-radius: 1rem;
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035));
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.4s ease, transform 0.4s ease;
-    }
-
-    .role-sidebar-identity span {
-        color: var(--role-sidebar-muted);
-        font-size: 0.7rem;
-    }
-
-    .role-sidebar-identity strong {
-        overflow: hidden;
-        font-size: 0.9rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .role-sidebar-nav {
-        display: grid;
-        gap: 0.45rem;
-        padding-top: 0.55rem;
-        transition: opacity 0.4s ease, transform 0.4s ease;
-    }
-
-    .role-sidebar-nav a,
-    .role-sidebar-footer a {
-        position: relative;
-        display: flex;
-        width: 100%;
-        min-height: 3.45rem;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 0.85rem;
-        margin-inline: 0;
-        padding: 0.65rem 0.8rem;
-        border: 1px solid transparent;
-        border-radius: 1rem;
-        color: var(--role-sidebar-text);
-        font-size: 0.9rem;
-        font-weight: 550;
-        text-decoration: none;
-        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-    }
-
-    .role-sidebar-nav a i,
-    .role-sidebar-footer a i {
-        width: 1.35rem;
-        flex: 0 0 1.35rem;
-        color: var(--role-sidebar-muted);
-        font-size: 1.25rem;
-        text-align: center;
-    }
-
-    .role-sidebar-nav a:hover,
-    .role-sidebar-footer a:hover {
-        transform: translateY(-1px);
-        border-color: rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-    }
-
-    .role-sidebar-nav a:not([aria-current="page"]):hover,
-    .role-sidebar-footer a:hover {
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    .role-sidebar-nav a[aria-current="page"] {
-        isolation: isolate;
-        border-color: rgba(160, 176, 255, 0.3);
-        background: linear-gradient(135deg, rgba(122, 145, 255, 0.34), rgba(98, 119, 228, 0.16));
-        color: #fff;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(75, 96, 211, 0.12);
-    }
-
-    .role-sidebar-nav a[aria-current="page"]::before {
-        position: absolute;
-        top: 50%;
-        left: 0.16rem;
-        width: 0.2rem;
-        height: 1.25rem;
-        transform: translateY(-50%);
-        border-radius: 999px;
-        background: #c9d2ff;
-        box-shadow: 0 0 12px rgba(201, 210, 255, 0.7);
-        content: "";
-    }
-
-    .role-sidebar-nav a[aria-current="page"] i {
-        color: #c9d2ff;
+        width: var(--role-sidebar-mobile-width);
+        height: 5rem;
+        padding: 0.6rem 0.35rem;
     }
 
     .role-sidebar-footer {
-        display: grid;
-        gap: 0.45rem;
-        margin-top: auto;
-        padding-top: 0.85rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.14);
-        transition: opacity 0.4s ease, transform 0.4s ease;
+        padding-top: 0.75rem;
+    }
+}
+
+@media (max-height: 520px) and (max-width: 991.98px) {
+    .role-sidebar-nav a,
+    .role-sidebar-footer a {
+        min-height: 2.8rem;
     }
 
-    .role-sidebar-logout {
-        color: #ffd1d5;
+    .role-sidebar-nav {
+        gap: 0.2rem;
     }
+}
 
-    .role-sidebar-logout i {
-        color: #ff9ba5;
-    }
-
-    .role-sidebar-register {
-        border-color: rgba(135, 156, 255, 0.35) !important;
-        background: rgba(114, 139, 255, 0.16);
-    }
-
-    .role-sidebar a:focus-visible,
-    .role-sidebar-brand:focus-visible,
-    .role-sidebar-toggle:focus-visible {
-        outline: 2px solid #c9d2ff;
-        outline-offset: 2px;
-    }
-
-    .role-sidebar-toggle {
-        position: relative;
-        display: flex;
-        width: 100%;
-        min-height: 3.25rem;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 0.8rem;
-        margin: 0.7rem 0 0.3rem;
-        padding: 0.65rem 0.8rem;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 1rem;
-        background: rgba(255, 255, 255, 0.07);
-        color: var(--role-sidebar-text);
-        cursor: pointer;
-        transition: width 0.5s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.4s ease, transform 0.4s ease;
-    }
-
-    .role-sidebar-toggle:hover {
-        border-color: rgba(255, 255, 255, 0.25);
-        background: rgba(255, 255, 255, 0.14);
-    }
-
-    .role-sidebar-toggle i {
-        width: 1.25rem;
-        flex: 0 0 1.25rem;
-        color: #c9d2ff;
-        font-size: 1.05rem;
-        text-align: center;
-        transition: transform 0.45s ease;
-    }
-
-    .role-sidebar-toggle span {
-        display: block;
-        white-space: nowrap;
-    }
-
-    .role-sidebar-toggle::after,
-    .role-sidebar-brand::after,
-    .role-sidebar-nav a::after,
-    .role-sidebar-footer a::after {
-        position: absolute;
-        z-index: 1050;
-        top: 50%;
-        left: calc(100% + 0.65rem);
-        width: max-content;
-        max-width: 13rem;
-        padding: 0.55rem 0.75rem;
-        transform: translateY(-50%) translateX(-0.2rem);
-        border: 1px solid rgba(255, 255, 255, 0.50);
-        border-radius: 0.75rem;
-        background: rgba(31, 33, 97, 0.79);
-        color: #fff;
-        font-size: 0.8rem;
-        font-weight: 600;
-        line-height: 1.2;
-        opacity: 0;
-        box-shadow: 0 8px 24px rgba(4, 10, 30, 0.28);
-        pointer-events: none;
-        transition: opacity 0.16s ease, transform 0.16s ease;
-        content: attr(data-tooltip);
-    }
-
-    .role-sidebar-toggle:hover::after,
-    .role-sidebar-toggle:focus-visible::after,
-    .role-sidebar-toggle:active::after,
-    .role-sidebar-nav a:hover::after,
-    .role-sidebar-nav a:focus-visible::after,
-    .role-sidebar-nav a:active::after,
-    .role-sidebar-footer a:hover::after,
-    .role-sidebar-footer a:focus-visible::after,
-    .role-sidebar-footer a:active::after {
-        transform: translateY(-50%) translateX(0);
-        opacity: 1;
-    }
-
-    .role-sidebar.is-logo-only .role-sidebar-brand:hover::after,
-    .role-sidebar.is-logo-only .role-sidebar-brand:focus-visible::after {
-        transform: translateY(-50%) translateX(0);
-        opacity: 1;
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-toggle::after,
-    .role-sidebar.is-expanded .role-sidebar-nav a::after,
-    .role-sidebar.is-expanded .role-sidebar-footer a::after {
-        display: none;
-    }
-
-    .role-sidebar.is-restoring .role-sidebar-toggle,
-    .role-sidebar.is-restoring .role-sidebar-identity,
-    .role-sidebar.is-restoring .role-sidebar-nav,
-    .role-sidebar.is-restoring .role-sidebar-footer {
-        transform: translateY(-0.4rem);
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-toggle {
-        width: 100%;
-        justify-content: flex-start;
-        padding-inline: 0.8rem;
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-toggle i {
-        transform: none;
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-brand {
-        justify-content: flex-start;
-        padding-inline: 0;
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-logo {
-        width: 100%;
-        max-width: 100%;
-        flex: 0 1 auto;
-        transition-delay: 0.15s;
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-identity {
-        opacity: 1;
-        transform: translateY(0);
-        pointer-events: auto;
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-brand-copy {
-        max-width: 11rem;
-        opacity: 1;
-        transform: translateX(0);
-    }
-
-    .role-sidebar.is-expanded .role-sidebar-nav a span,
-    .role-sidebar.is-expanded .role-sidebar-footer a span,
-    .role-sidebar.is-expanded .role-sidebar-toggle span {
-        max-width: 14rem;
-        opacity: 1;
-        transform: translateX(0);
-    }
-
-    .role-sidebar.is-collapsing-to-logo .role-sidebar-brand-copy,
-    .role-sidebar.is-collapsing-to-logo .role-sidebar-toggle,
-    .role-sidebar.is-collapsing-to-logo .role-sidebar-identity,
-    .role-sidebar.is-collapsing-to-logo .role-sidebar-nav,
-    .role-sidebar.is-collapsing-to-logo .role-sidebar-footer {
-        transform: translateY(-0.55rem);
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    @media (max-width: 991.98px) {
-        :root {
-            --role-sidebar-width: var(--role-sidebar-mobile-width);
-        }
-
-        .role-sidebar {
-            inset: 0.55rem auto auto 0.55rem;
-            height: calc(100vh - 1.1rem);
-            padding: 0.6rem 0.35rem;
-            border-radius: 1.25rem;
-        }
-
-        .role-sidebar.is-logo-only {
-            width: var(--role-sidebar-mobile-width);
-            height: 5rem;
-            padding: 0.6rem 0.35rem;
-        }
-
-        .role-sidebar-footer {
-            padding-top: 0.75rem;
-        }
-    }
-
-    @media (max-height: 520px) and (max-width: 991.98px) {
-        .role-sidebar-nav a,
-        .role-sidebar-footer a {
-            min-height: 2.8rem;
-        }
-
-        .role-sidebar-nav {
-            gap: 0.2rem;
-        }
-    }
 </style>
 
 <aside class="role-sidebar" id="roleSidebar" aria-label="Navigasi <?= esc($roleLabel) ?>">
