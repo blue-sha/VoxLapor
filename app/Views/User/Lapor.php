@@ -63,6 +63,12 @@
         border-radius: .75rem;
         object-fit: contain;
     }
+
+    .foto-thumb {
+        width: 110px;
+        height: 90px;
+        object-fit: cover;
+    }
 </style>
 <?= $this->endSection() ?>
 
@@ -77,7 +83,6 @@
                 <h1 class="h2 fw-bold mb-2">Pengaduan/Keluhan Sarana Prasarana</h1>
                 <p class="text-light mb-0">Lengkapi formulir berikut untuk menyampaikan laporan Anda.</p>
             </header>
-
         </div>
     </div>
 </div>
@@ -104,27 +109,27 @@
                         <label for="namaPelapor" class="form-label">Nama Pelapor</label>
                         <input type="text" class="form-control" name="namaPelapor" id="namaPelapor" required placeholder="Masukkan nama Anda">
                     </div>
-                    <div class="col-6">
-                                <label for="unitProgram" class="form-label">Unit Program Studi</label>
-                                <select name="unitProgram" id="unitProgram" class="selectDenganLainnya form-select">
-                                    <option value="Teknik Sipil">Teknik Sipil</option>
-                                    <option value="Teknik Mesin">Teknik Mesin</option>
-                                    <option value="Teknik Refrigerasi dan Tata Udara">Teknik Refrigerasi dan Tata Udara</option>
-                                    <option value="Teknik Konversi Energi">Teknik Konversi Energi</option>
-                                    <option value="Teknik Elektro">Teknik elektro</option>
-                                    <option value="Teknik Kimia">Teknik Kimia</option>
-                                    <option value="Lampu Penerangan">Teknik Komputer dan Informatika</option>
-                                    <option value="akuntansi">Akuntansi</option>
-                                    <option value="Administrasi Niaga">Administrasi Niaga</option>
-                                    <option value="Bahasa Inggris">Bahasa Inggrisx  </option>
-                                    <option value="Kebersihan Ruangan">Kebersihan Ruangan</option>
-                                    <option value="lainnya">Lainnya</option>
-                                </select>
-                                <div class="lainnyaContainer" hidden>
-                                    <input type="text" name="UnitProgramLainnya" id="UnitProgramLainnya" class="lainnya form-control" aria-label="Jenis keluhan lainnya" placeholder="Masukkan jenis keluhan lainnya">
-                                    <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
-                                </div>
-                            </div>
+                    <div class="col-md-6">
+                        <label for="unitProgram" class="form-label">Unit Program Studi</label>
+                        <select name="unitProgram" id="unitProgram" class="selectDenganLainnya form-select">
+                            <option value="Teknik Sipil">Teknik Sipil</option>
+                            <option value="Teknik Mesin">Teknik Mesin</option>
+                            <option value="Teknik Refrigerasi dan Tata Udara">Teknik Refrigerasi dan Tata Udara</option>
+                            <option value="Teknik Konversi Energi">Teknik Konversi Energi</option>
+                            <option value="Teknik Elektro">Teknik Elektro</option>
+                            <option value="Teknik Kimia">Teknik Kimia</option>
+                            <option value="Teknik Komputer dan Informatika">Teknik Komputer dan Informatika</option>
+                            <option value="akuntansi">Akuntansi</option>
+                            <option value="Administrasi Niaga">Administrasi Niaga</option>
+                            <option value="Bahasa Inggris">Bahasa Inggris</option>
+                            <option value="Kebersihan Ruangan">Kebersihan Ruangan</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                        <div class="lainnyaContainer" hidden>
+                            <input type="text" name="UnitProgramLainnya" id="UnitProgramLainnya" class="lainnya form-control" aria-label="Unit program lainnya" placeholder="Masukkan unit program lainnya">
+                            <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
+                        </div>
+                    </div>
                     <div class="col-md-6">
                         <label for="noIdentitas" class="form-label">NIP/NIDN</label>
                         <input type="number" class="form-control" name="noIdentitas" id="noIdentitas" required placeholder="Masukkan NIP/NIDN">
@@ -257,9 +262,9 @@
                         </fieldset>
                     </div>
 
-                    <!-- ===== Lampiran foto: kamera atau file ===== -->
+                    <!-- ===== Lampiran foto: kamera atau file (maks 5) ===== -->
                     <div class="col-md-6">
-                        <label class="form-label">Lampiran Foto (Opsional)</label>
+                        <label class="form-label">Lampiran Foto (Opsional, maksimal 5)</label>
                         <div class="border border-2 border-dashed rounded-4 p-4 text-center bg-light">
                             <i class="bi bi-camera fs-1 text-primary" aria-hidden="true"></i>
                             <p class="small text-secondary mt-2 mb-3">Ambil foto langsung dengan kamera atau pilih dari file</p>
@@ -273,26 +278,19 @@
                                 </button>
                             </div>
 
-                            <!-- input yang dikirim ke server (name="foto" tetap sama) -->
-                            <input type="file" name="foto" id="foto" accept="image/*" class="d-none">
-                            <!-- cadangan: membuka aplikasi kamera HP / pemilih file -->
+                            <!-- yang dikirim ke server -->
+                            <input type="file" name="foto[]" id="foto" multiple class="d-none">
+                            <!-- hanya untuk memilih -->
+                            <input type="file" id="fotoPilih" accept="image/*" multiple class="d-none">
                             <input type="file" id="fotoKamera" accept="image/*" capture="environment" class="d-none">
 
-                            <div id="fotoPreviewWrap" class="mt-3" hidden>
-                                <img id="fotoPreview" class="img-fluid rounded border" style="max-height: 220px;" alt="Pratinjau foto">
-                                <div id="fotoInfo" class="small text-secondary mt-2"></div>
-                                <button type="button" id="btnHapusFoto" class="btn btn-outline-danger btn-sm mt-2">
-                                    <i class="bi bi-trash me-1" aria-hidden="true"></i>Hapus foto
-                                </button>
-                            </div>
+                            <div id="fotoDaftar" class="d-flex flex-wrap justify-content-center gap-2 mt-3"></div>
                             <div id="fotoError" class="text-danger small mt-2" role="alert" hidden></div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
-
-
 
         <div class="row mb-4">
             <div class="col-12 col-md-6">
@@ -368,12 +366,14 @@
             select.focus();
         });
     });
+
     const canvas = document.getElementById("ttd");
     const ctx = canvas.getContext("2d");
     const formLapor = document.getElementById("formLapor");
     const ttdDataInput = document.getElementById("ttdData");
     const clearSignatureButton = document.getElementById("clearSignature");
     let lagiGambar = false;
+    let adaTtd = false;
 
     ctx.strokeStyle = "black";
     ctx.lineWidth = 3;
@@ -401,6 +401,7 @@
         const posisi = posisiCanvas(event);
         ctx.lineTo(posisi.x, posisi.y);
         ctx.stroke();
+        adaTtd = true;
     });
 
     canvas.addEventListener("pointerup", function() {
@@ -414,24 +415,28 @@
     clearSignatureButton.addEventListener("click", function() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ttdDataInput.value = "";
+        adaTtd = false;
     });
 
-    formLapor.addEventListener("submit", function() {
+    formLapor.addEventListener("submit", function(event) {
+        if (!adaTtd) {
+            event.preventDefault();
+            alert("Tanda tangan wajib diisi.");
+            return;
+        }
         ttdDataInput.value = canvas.toDataURL("image/png");
     });
 </script>
 
 <script>
-    /* ===== Lampiran foto: kamera + file ===== */
+    /* ===== Lampiran foto: kamera + file, bisa lebih dari satu ===== */
     (function () {
         const inputFoto    = document.getElementById('foto');
+        const inputPilih   = document.getElementById('fotoPilih');
         const inputKamera  = document.getElementById('fotoKamera');
         const btnKamera    = document.getElementById('btnKamera');
         const btnPilihFile = document.getElementById('btnPilihFile');
-        const btnHapusFoto = document.getElementById('btnHapusFoto');
-        const previewWrap  = document.getElementById('fotoPreviewWrap');
-        const preview      = document.getElementById('fotoPreview');
-        const info         = document.getElementById('fotoInfo');
+        const daftarEl     = document.getElementById('fotoDaftar');
         const errorBox     = document.getElementById('fotoError');
 
         const dialog       = document.getElementById('dialogKamera');
@@ -441,53 +446,61 @@
         const btnBatal     = document.getElementById('btnBatalKamera');
         const btnGanti     = document.getElementById('btnGantiKamera');
 
-        const MAKS_MB       = 5;     // batas ukuran akhir
-        const MAKS_SISI     = 1600;  // sisi terpanjang foto (px) setelah dikecilkan
-        const KOMPRES_ATAS  = 1.5 * 1024 * 1024; // file di atas ini dikecilkan dulu
+        const MAKS_FOTO     = 5;
+        const MAKS_MB       = 2;
+        const MAKS_SISI     = 1600;
+        const KOMPRES_ATAS  = 1.5 * 1024 * 1024;
 
-        // getUserMedia hanya jalan di HTTPS atau localhost
         const bisaKamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
 
-        let stream     = null;
-        let facing     = 'environment';
-        let previewUrl = null;
+        let daftar = [];
+        let stream = null;
+        let facing = 'environment';
 
         function tampilError(pesan) {
             errorBox.textContent = pesan || '';
             errorBox.hidden = !pesan;
         }
 
-        function tampilPreview(file) {
-            if (previewUrl) URL.revokeObjectURL(previewUrl);
-            previewUrl = URL.createObjectURL(file);
-            preview.src = previewUrl;
-            info.textContent = file.name + ' \u2022 ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
-            previewWrap.hidden = false;
+        // Samakan isi input foto[] dengan daftar, lalu gambar ulang pratinjau
+        function perbarui() {
+            const dt = new DataTransfer();
+            daftar.forEach(function (item) { dt.items.add(item.file); });
+            inputFoto.files = dt.files;
+
+            daftarEl.innerHTML = '';
+            daftar.forEach(function (item, i) {
+                const kotak = document.createElement('div');
+                const img = document.createElement('img');
+                img.src = item.url;
+                img.alt = 'Foto ' + (i + 1);
+                img.className = 'foto-thumb rounded border d-block';
+
+                const hapus = document.createElement('button');
+                hapus.type = 'button';
+                hapus.className = 'btn btn-outline-danger btn-sm mt-1';
+                hapus.textContent = 'Hapus';
+                hapus.addEventListener('click', function () {
+                    URL.revokeObjectURL(item.url);
+                    daftar.splice(i, 1);
+                    tampilError('');
+                    perbarui();
+                });
+
+                kotak.append(img, hapus);
+                daftarEl.appendChild(kotak);
+            });
         }
 
-        function hapusFoto() {
-            inputFoto.value = '';
-            inputKamera.value = '';
-            if (previewUrl) {
-                URL.revokeObjectURL(previewUrl);
-                previewUrl = null;
-            }
-            preview.removeAttribute('src');
-            previewWrap.hidden = true;
-        }
-
-        // Kecilkan foto besar dari kamera HP supaya upload tidak berat
         function kompres(file) {
             return new Promise(function (resolve) {
                 const url = URL.createObjectURL(file);
                 const img = new Image();
                 img.onload = function () {
                     const skala = Math.min(1, MAKS_SISI / Math.max(img.naturalWidth, img.naturalHeight));
-                    const w = Math.round(img.naturalWidth * skala);
-                    const h = Math.round(img.naturalHeight * skala);
-                    canvasFoto.width = w;
-                    canvasFoto.height = h;
-                    canvasFoto.getContext('2d').drawImage(img, 0, 0, w, h);
+                    canvasFoto.width = Math.round(img.naturalWidth * skala);
+                    canvasFoto.height = Math.round(img.naturalHeight * skala);
+                    canvasFoto.getContext('2d').drawImage(img, 0, 0, canvasFoto.width, canvasFoto.height);
                     URL.revokeObjectURL(url);
                     canvasFoto.toBlob(function (blob) {
                         resolve(blob ? new File([blob], 'foto-' + Date.now() + '.jpg', { type: 'image/jpeg' }) : file);
@@ -495,36 +508,31 @@
                 };
                 img.onerror = function () {
                     URL.revokeObjectURL(url);
-                    resolve(file); // format tidak bisa dibaca browser -> pakai file asli
+                    resolve(file);
                 };
                 img.src = url;
             });
         }
 
-        // Pasang file ke input name="foto" (yang ikut terkirim saat submit)
-        async function pasangFoto(file) {
+        // Diproses satu per satu karena memakai canvas yang sama
+        async function tambahFoto(files) {
             tampilError('');
-            if (!file) return;
-
-            if (!file.type.startsWith('image/')) {
-                tampilError('File harus berupa gambar.');
-                return;
+            for (let file of files) {
+                if (daftar.length >= MAKS_FOTO) {
+                    tampilError('Maksimal ' + MAKS_FOTO + ' foto.');
+                    break;
+                }
+                const jpgAtauPng = file.type === 'image/jpeg' || file.type === 'image/png';
+                if (!jpgAtauPng || file.size > KOMPRES_ATAS) {
+                    file = await kompres(file);
+                }
+                if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > MAKS_MB * 1024 * 1024) {
+                    tampilError('Ada file yang bukan gambar atau terlalu besar.');
+                    continue;
+                }
+                daftar.push({ file: file, url: URL.createObjectURL(file) });
             }
-
-            if (file.size > KOMPRES_ATAS) {
-                file = await kompres(file);
-            }
-
-            if (file.size > MAKS_MB * 1024 * 1024) {
-                hapusFoto();
-                tampilError('Ukuran foto maksimal ' + MAKS_MB + ' MB.');
-                return;
-            }
-
-            const dt = new DataTransfer();
-            dt.items.add(file);
-            inputFoto.files = dt.files;
-            tampilPreview(file);
+            perbarui();
         }
 
         /* ----- kamera live ----- */
@@ -550,13 +558,14 @@
 
         async function bukaKamera() {
             tampilError('');
-
-            // HTTP biasa / browser lama: buka kamera bawaan HP lewat atribut capture
+            if (daftar.length >= MAKS_FOTO) {
+                tampilError('Maksimal ' + MAKS_FOTO + ' foto.');
+                return;
+            }
             if (!bisaKamera) {
                 inputKamera.click();
                 return;
             }
-
             try {
                 await mulaiStream();
                 dialog.showModal();
@@ -568,7 +577,7 @@
 
         btnKamera.addEventListener('click', bukaKamera);
         btnBatal.addEventListener('click', function () { dialog.close(); });
-        dialog.addEventListener('close', hentikanStream); // juga saat tekan ESC
+        dialog.addEventListener('close', hentikanStream);
 
         btnGanti.addEventListener('click', async function () {
             facing = facing === 'environment' ? 'user' : 'environment';
@@ -593,15 +602,19 @@
                     return;
                 }
                 dialog.close();
-                pasangFoto(new File([blob], 'kamera-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+                tambahFoto([new File([blob], 'kamera-' + Date.now() + '.jpg', { type: 'image/jpeg' })]);
             }, 'image/jpeg', 0.85);
         });
 
         /* ----- pilih file / kamera bawaan HP ----- */
-        btnPilihFile.addEventListener('click', function () { inputFoto.click(); });
-        inputFoto.addEventListener('change', function () { pasangFoto(inputFoto.files[0]); });
-        inputKamera.addEventListener('change', function () { pasangFoto(inputKamera.files[0]); });
-        btnHapusFoto.addEventListener('click', hapusFoto);
+        btnPilihFile.addEventListener('click', function () { inputPilih.click(); });
+        [inputPilih, inputKamera].forEach(function (input) {
+            input.addEventListener('change', async function () {
+                const files = Array.from(input.files);
+                input.value = '';
+                await tambahFoto(files);
+            });
+        });
     })();
 </script>
 <?= $this->endSection() ?>

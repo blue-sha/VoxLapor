@@ -5,6 +5,7 @@ namespace App\Controllers\Petugas;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use App\Controllers\BaseController;
 use App\Models\LaporanModel;
+use App\Models\LaporanFotoModel;
 use App\Models\TanggapanLaporanModel;
 use App\Models\PengesahanLaporanModel;
 use RuntimeException;
@@ -34,9 +35,10 @@ class PetugasController extends BaseController
     {
         $allowed = [
             'menunggu',
+            'disetujui',
             'diproses',
             'tindak lanjut',
-            'menunggu pengesahan', // ditambahkan agar filter URL berfungsi
+            'menunggu pengesahan',
             'ditolak',
             'selesai',
             'semua',
@@ -47,7 +49,7 @@ class PetugasController extends BaseController
             $status = 'semua';
         }
 
-        // Statistik dalam 1 query agregat (lebih ringan dari 7 query terpisah)
+        // Statistik dalam 1 query agregat
         $statModel = new LaporanModel();
         $rows = $statModel
             ->select('status, COUNT(*) as jumlah')
@@ -72,6 +74,7 @@ class PetugasController extends BaseController
         return view('petugas/dashboard', [
             'total'               => $total,
             'baru'                => $counts['menunggu'] ?? 0,
+            'disetujui'           => $counts['disetujui'] ?? 0,
             'diproses'            => $counts['diproses'] ?? 0,
             'tindak_lanjut'       => $counts['tindak lanjut'] ?? 0,
             'ditolak'             => $counts['ditolak'] ?? 0,
@@ -94,13 +97,17 @@ class PetugasController extends BaseController
             ->where('laporan_id', $id)
             ->first();
 
-        $statusPenanganan = (string) ($tanggapan['status_penanganan'] ?? '');
-
         return view('petugas/detail', [
             'laporan'           => $laporan,
-            'tanggapan'         => $tanggapan ?? [], // duplikat key dihapus
-            'status_penanganan' => $statusPenanganan,
+            'tanggapan'         => $tanggapan ?? [],
+            'status_penanganan' => (string) ($tanggapan['status_penanganan'] ?? ''),
             'namaPetugas'       => $this->getNamaPetugas(),
+            'fotoKeluhan'       => (new LaporanFotoModel())
+                ->where(['laporan_id' => $id, 'jenis' => 'keluhan'])
+                ->findAll(),
+            'fotoBalasan'       => (new LaporanFotoModel())
+                ->where(['laporan_id' => $id, 'jenis' => 'balasan'])
+                ->findAll(),
         ]);
     }
 
@@ -113,7 +120,7 @@ class PetugasController extends BaseController
         }
 
         $rules = [
-            'status'    => 'required|in_list[menunggu,diproses,tindak lanjut,menunggu pengesahan,ditolak,selesai]',
+            'status'    => 'required|in_list[menunggu,disetujui,diproses,tindak lanjut,menunggu pengesahan,ditolak,selesai]',
             'tanggapan' => 'permit_empty|max_length[500]',
         ];
 
@@ -139,8 +146,8 @@ class PetugasController extends BaseController
         }
 
         if ($laporan['status'] === 'menunggu') {
-            $model->update($id, ['status' => 'diproses']);
-            return redirect()->back()->with('pesan', 'Laporan disetujui dan sedang diproses.');
+            $model->update($id, ['status' => 'disetujui']);
+            return redirect()->back()->with('pesan', 'Laporan disetujui.');
         }
 
         return redirect()->back()->with('error', 'Laporan tidak dapat disetujui karena status bukan menunggu.');
@@ -204,6 +211,10 @@ class PetugasController extends BaseController
             return redirect()->back()->with('error', 'Isi tanggapan petugas terlebih dahulu sebelum mengajukan pengesahan.');
         }
 
+        if (($tanggapan['status_penanganan'] ?? '') !== 'selesai') {
+            return redirect()->back()->with('error', 'Penanganan harus berstatus selesai sebelum diajukan.');
+        }
+
         $namaPetugas    = trim((string) ($petugas->full_name ?? $petugas->username ?? 'Petugas'));
         $jabatanPetugas = trim((string) ($this->request->getPost('jabatanPetugas') ?? 'Petugas Penerima Laporan'));
         $tanggalSah     = (string) ($tanggapan['tanggal_pemeriksaan'] ?? date('Y-m-d'));
@@ -253,48 +264,20 @@ class PetugasController extends BaseController
 
     public function tanggap($id)
     {
-        $laporan = (new LaporanModel())->find($id);
-        if (! $laporan) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        $tanggapan = (new TanggapanLaporanModel())
-            ->where('laporan_id', $id)
-            ->first();
-
-        return view('petugas/detail', [
-            'laporan'     => $laporan,
-            'tanggapan'   => $tanggapan ?? [],
-            'namaPetugas' => $this->getNamaPetugas(),
-        ]);
+        return redirect()->to('/petugas/detail/' . (int) $id);
     }
 
     public function lihat($id)
     {
-        $laporan = (new LaporanModel())->find($id);
-        if (! $laporan) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        $tanggapan = (new TanggapanLaporanModel())
-            ->where('laporan_id', $id)
-            ->first();
-
-        if (! $tanggapan) {
-            return redirect()->to('petugas/tanggap/' . $id);
-        }
-
-        return view('petugas/lihat', [
-            'laporan'   => $laporan,
-            'tanggapan' => $tanggapan,
-        ]);
+        return redirect()->to('/petugas/detail/' . (int) $id);
     }
 
     // Menyimpan atau memperbarui isi form balasan ke tabel tanggapan_laporan
-    public function tanggapan(int $id)
+    public function tanggapan($id)
     {
         helper('auth');
 
+        $id = (int) $id;
         if ($id <= 0) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -305,6 +288,12 @@ class PetugasController extends BaseController
         $laporan = $laporanModel->find($id);
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
+        }
+
+        // Kunci edit setelah diajukan untuk pengesahan
+        if (! in_array($laporan['status'], ['disetujui', 'diproses', 'tindak lanjut'], true)) {
+            return redirect()->to('/petugas/detail/' . $id)
+                ->with('error', 'Tanggapan sudah tidak bisa diubah.');
         }
 
         $petugasId = (int) user_id();
@@ -323,6 +312,35 @@ class PetugasController extends BaseController
 
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        // Cek foto balasan (maks 5 total, JPG/PNG, 2 MB per foto)
+        $fotoBaru = array_filter(
+            $this->request->getFileMultiple('foto') ?? [],
+            static fn ($file) => $file->getError() !== UPLOAD_ERR_NO_FILE
+        );
+
+        $fotoLama = (new LaporanFotoModel())
+            ->where(['laporan_id' => $id, 'jenis' => 'balasan'])
+            ->findAll();
+
+        // Hanya foto milik laporan ini yang boleh dihapus
+        $idHapus   = array_map('intval', (array) $this->request->getPost('hapusFoto'));
+        $fotoHapus = array_filter(
+            $fotoLama,
+            static fn ($foto) => in_array((int) $foto['id'], $idHapus, true)
+        );
+
+        if (count($fotoLama) - count($fotoHapus) + count($fotoBaru) > 5) {
+            return redirect()->back()->withInput()->with('error', 'Foto balasan maksimal 5.');
+        }
+
+        foreach ($fotoBaru as $file) {
+            if (! $file->isValid()
+                || ! in_array($file->getMimeType(), ['image/jpeg', 'image/png'], true)
+                || $file->getSizeByUnit('mb') > 2) {
+                return redirect()->back()->withInput()->with('error', 'Foto harus JPG/PNG dan maksimal 2 MB.');
+            }
         }
 
         $tanggapanLama = $tanggapanModel->where('laporan_id', $id)->first();
@@ -373,15 +391,29 @@ class PetugasController extends BaseController
                 throw new RuntimeException('Transaksi penyimpanan tanggapan gagal.');
             }
 
-            if ($namaTtdBaru !== null && ! empty($ttdLama)) {
-                $pathLama = FCPATH . 'uploads/tanda_tangan/petugas/' . basename((string) $ttdLama);
-                if (is_file($pathLama)) {
-                    @unlink($pathLama);
+            // Hapus foto yang dicentang
+            foreach ($fotoHapus as $foto) {
+                (new LaporanFotoModel())->delete($foto['id']);
+                $path = FCPATH . 'uploads/balasan/' . basename($foto['nama_file']);
+                if (is_file($path)) {
+                    @unlink($path);
                 }
             }
 
+            // Upload setelah data utama tersimpan
+            try {
+                (new LaporanFotoModel())->upload($fotoBaru, $id, 'balasan');
+            } catch (Throwable $e) {
+                log_message('error', 'Gagal upload foto balasan #{id}: {msg}', ['id' => $id, 'msg' => $e->getMessage()]);
+                session()->setFlashdata('error', 'Tanggapan tersimpan, tetapi ada foto yang gagal diupload.');
+            }
+
+            if ($namaTtdBaru !== null && ! empty($ttdLama)) {
+                $this->hapusFileTtdJikaAda((string) $ttdLama);
+            }
+
             return redirect()
-                ->to('/petugas/detail/' . $laporan['id'])
+                ->to('/petugas/detail/' . $id)
                 ->with('pesan', $isEdit ? 'Tanggapan berhasil diperbarui.' : 'Tanggapan berhasil disimpan.');
         } catch (DomainException | InvalidArgumentException $e) {
             $db->transRollback();

@@ -1,14 +1,12 @@
 <?php
 
 /**
- * @var array $laporan
- * @var array|null $tanggapan
- * @var string $status_penanganan
- * @var array  $laporan
- * @var array  $tanggapan
- * @var bool   $isEdit
- * @var string $namaPetugas
- * @var string $nama_petugas
+ * @var array       $laporan
+ * @var array|null  $tanggapan
+ * @var string      $status_penanganan
+ * @var bool        $isEdit
+ * @var string      $namaPetugas
+ * @var string      $nama_petugas
  */
 
 $statusLaporan    = (string) ($laporan['status'] ?? '');
@@ -22,13 +20,16 @@ $isEdit           = $modeEditAwal || $adaTanggapan;
 $namaPetugasTampil = $namaPetugas ?? ($nama_petugas ?? 'Petugas');
 $statusVal        = old('statusPenanganan', $tanggapan['status_penanganan'] ?? '');
 $hasilVal         = old('hasilPemeriksaan', $tanggapan['hasil_pemeriksaan'] ?? '');
-$tindakanVal       = old('tindakan', $tanggapan['tindakan_dilakukan'] ?? '');
+$tindakanVal      = old('tindakan', $tanggapan['tindakan_dilakukan'] ?? '');
 $tglPeriksa       = old('tanggalPemeriksaan', $tanggapan['tanggal_pemeriksaan'] ?? '');
 $targetVal        = old('target', $tanggapan['target_penyelesaian'] ?? '');
 $ttdLama          = $tanggapan['tanda_tangan'] ?? '';
 $validationErrors = session('errors') ?? [];
 $laporanId        = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
 $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) session()->getFlashdata('error');
+if (! in_array($statusLaporan, ['disetujui', 'diproses', 'tindak lanjut'], true)) {
+    $modeEditAwal = false;
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -654,6 +655,21 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                 border-top: 1px solid var(--border);
             }
         }
+        .foto-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .foto-grid img {
+            display: block;
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
     </style>
 </head>
 
@@ -673,6 +689,12 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
     </section>
 
     <main class="container">
+        <?php foreach (['pesan' => '#15803d', 'error' => '#b91c1c'] as $kunci => $warna): ?>
+            <?php if (session()->getFlashdata($kunci)): ?>
+                <div class="card" style="padding:12px 18px; color:<?= $warna ?>;"><?= esc(session()->getFlashdata($kunci)) ?></div>
+            <?php endif ?>
+        <?php endforeach ?>
+
         <!-- Ringkasan Informasi Detail -->
         <section class="card">
             <div class="card-header">
@@ -747,9 +769,19 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                         <h3>Dokumentasi</h3>
                     </div>
                     <div class="card-body">
-                        <?php if (!empty($laporan['foto'])): ?>
-                            <img class="doc-img" src="<?= esc(base_url('uploads/laporan/' . $laporan['foto']), 'attr') ?>" alt="Dokumentasi Keluhan">
-                        <?php else: ?>
+                        <?php
+                        $daftarFoto = array_column($fotoKeluhan ?? [], 'nama_file');
+                        if (empty($daftarFoto) && ! empty($laporan['foto'])) {
+                            $daftarFoto = [$laporan['foto']];
+                        }
+                        ?>
+                        <div class="foto-grid">
+                            <?php foreach ($daftarFoto as $namaFoto): ?>
+                                <?php $urlFoto = esc(base_url('uploads/laporan/' . $namaFoto), 'attr'); ?>
+                                <a href="<?= $urlFoto ?>" target="_blank"><img src="<?= $urlFoto ?>" alt="Dokumentasi Keluhan"></a>
+                            <?php endforeach ?>
+                        </div>
+                        <?php if (empty($daftarFoto)): ?>
                             <span style="color:var(--muted);">Tidak ada foto dokumentasi.</span>
                         <?php endif ?>
                     </div>
@@ -794,12 +826,13 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
         <!-- Tombol Aksi -->
         <div class="actions">
             <?php if ($statusLaporan === 'menunggu'): ?>
-                <form action="<?= base_url('petugas/tolak/' . $laporan['id']) ?>" method="post" style="display:inline;">
+                <form action="<?= base_url('petugas/tolak/' . $laporanId) ?>" method="post" style="display:inline;">
                     <?= csrf_field() ?>
+                    <input type="text" name="alasan" placeholder="Alasan penolakan" required>
                     <button type="submit" class="btn btn-reject">Reject</button>
                 </form>
 
-                <form action="<?= base_url('petugas/setujui/' . $laporan['id']) ?>" method="post" style="display:inline;">
+                <form action="<?= base_url('petugas/setujui/' . $laporanId) ?>" method="post" style="display:inline;">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-approve">Approve</button>
                 </form>
@@ -814,7 +847,7 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                         <button type="button" class="vox-dialog-close" aria-label="Tutup" onclick="document.getElementById('popup-alasan').close()">&times;</button>
                     </div>
                     <div class="vox-dialog-body">
-                        <div class="vox-dialog-item" style="background:#fef2f2; color:var(--danger); margin-bottom:0;">
+                        <div class="vox-dialog-item" style="background:#fef2f2; color:var(--danger-text); margin-bottom:0;">
                             <?= nl2br(esc($laporan['alasan_ditolak'] ?? '-')) ?>
                         </div>
                     </div>
@@ -822,12 +855,12 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                         <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-alasan').close()">Tutup</button>
                     </div>
                 </dialog>
-            <?php elseif ($statusLaporan === 'diproses' || $statusLaporan === 'selesai' || $statusLaporan === 'menunggu pengesahan'): ?>
+            <?php elseif (in_array($statusLaporan, ['disetujui', 'diproses', 'selesai', 'menunggu pengesahan'], true)): ?>
                 <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
                     <?= $adaTanggapan ? 'lihat tanggapan' : 'Balas Laporan' ?>
                 </button>
-                <?php elseif ($statusLaporan === 'tindak lanjut'): ?>
-                 <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
+            <?php elseif ($statusLaporan === 'tindak lanjut'): ?>
+                <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
                     <?= $adaTanggapan ? 'lihat tindakan Lanjut' : 'Balas Laporan' ?>
                 </button>
             <?php endif ?>
@@ -870,13 +903,24 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                                 </div>
                             <?php endif ?>
 
+                            <?php if (!empty($fotoBalasan)): ?>
+                                <div class="vox-dialog-item">
+                                    <div class="vox-dialog-label">Foto Balasan</div>
+                                    <div class="foto-grid">
+                                        <?php foreach ($fotoBalasan as $f): ?>
+                                            <?php $urlFoto = esc(base_url('uploads/balasan/' . $f['nama_file']), 'attr'); ?>
+                                            <a href="<?= $urlFoto ?>" target="_blank"><img src="<?= $urlFoto ?>" alt="Foto balasan"></a>
+                                        <?php endforeach ?>
+                                    </div>
+                                </div>
+                            <?php endif ?>
+
                             <?php if (!empty($tanggapan['tanda_tangan'])): ?>
                                 <div class="vox-dialog-item" style="margin-bottom:0;">
                                     <div class="vox-dialog-label">Tanda Tangan Petugas</div>
                                     <img src="<?= esc(base_url('uploads/tanda_tangan/petugas/' . $tanggapan['tanda_tangan']), 'attr') ?>" height="80" alt="Tanda tangan petugas" style="object-fit:contain; margin-top:4px;">
                                 </div>
                             <?php endif ?>
-
                         </div>
                     <?php endif ?>
 
@@ -914,7 +958,7 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                                                 <span>Dalam Proses</span>
                                             </label>
                                             <label class="status-pill">
-                                                <input type="radio" name="statusPenanganan" value="menunggu pengadaan/penggantian" <?= $statusVal === 'menunggu pengadaan/penggatian' ? 'checked' : '' ?>>
+                                                <input type="radio" name="statusPenanganan" value="menunggu pengadaan/penggantian" <?= $statusVal === 'menunggu pengadaan/penggantian' ? 'checked' : '' ?>>
                                                 <span>Menunggu Pengadaan</span>
                                             </label>
                                             <label class="status-pill">
@@ -937,6 +981,31 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                                     <label for="tindakan" class="section-tab">&#9881; Tindakan Yang Dilakukan</label>
                                     <textarea name="tindakan" id="tindakan" maxlength="500"
                                         placeholder="Tindakan Yang Dilakukan Oleh Petugas" required><?= esc($tindakanVal) ?></textarea>
+                                </div>
+
+                                <!-- Foto Balasan -->
+                                <div class="section-box">
+                                    <label for="fotoBalasan" class="section-tab">&#128247; Foto Balasan (maks 5, per foto 2 MB)</label>
+                                    <?php if (! empty($fotoBalasan)): ?>
+                                        <div style="font-size:0.8rem; margin-top:8px;">Foto saat ini (centang untuk menghapus):</div>
+                                        <div class="foto-grid">
+                                            <?php foreach ($fotoBalasan as $f): ?>
+                                                <label>
+                                                    <img src="<?= esc(base_url('uploads/balasan/' . $f['nama_file']), 'attr') ?>" alt="Foto balasan">
+                                                    <input type="checkbox" name="hapusFoto[]" value="<?= (int) $f['id'] ?>"> Hapus
+                                                </label>
+                                            <?php endforeach ?>
+                                        </div>
+                                    <?php endif ?>
+                                    <input type="file" name="foto[]" id="fotoBalasan" accept="image/jpeg,image/png" multiple style="display:block; width:100%; padding:10px;">
+                                    <button type="button" class="btn-clear" id="btnKameraBalasan">&#128247; Ambil dengan Kamera</button>
+                                    <input type="file" id="kameraBawaan" accept="image/*" capture="environment" style="display:none">
+                                    <div id="areaKamera" style="display:none; margin-top:8px;">
+                                        <video id="videoBalasan" autoplay playsinline muted style="width:100%; border-radius:8px; background:#000;"></video>
+                                        <button type="button" class="btn-clear" id="btnJepretBalasan">Ambil Foto</button>
+                                        <button type="button" class="btn-clear" id="btnTutupKamera">Tutup Kamera</button>
+                                    </div>
+                                    <div id="previewBalasan" class="foto-grid"></div>
                                 </div>
 
                                 <!-- Tanda Tangan & Tanggal Pemeriksaan -->
@@ -995,19 +1064,20 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                 </div>
 
                 <div class="vox-dialog-footer">
-                    <?php if ($status_penanganan === 'dalam proses'|| $statusLaporan  === 'tindak lanjut'): ?>
+                    <?php if ($adaTanggapan && in_array($statusLaporan, ['disetujui', 'diproses', 'tindak lanjut'], true)): ?>
                         <button type="button" id="btn-edit-vox" class="btn btn-edit-vox" onclick="bukaEdit()" <?= $modeEditAwal ? 'style="display:none"' : '' ?>>Edit</button>
                         <button type="button" id="btn-batal-vox" class="btn btn-secondary-vox" onclick="batalEdit()" <?= $modeEditAwal ? '' : 'style="display:none"' ?>>Batal</button>
-                    <?php else: ?>
                     <?php endif ?>
-                        <?php if ($status_penanganan === 'selesai'):?>
-                        <form action="<?= site_url('petugas/ajukan/' . $laporan['id']) ?>" method="post" onsubmit="return confirm('Yakin ingin mengajukan pengesahan? Setelah melakukan pengesahan Tidak akan Lagi bisa Melakukan Aksi Edit');">
+
+                    <?php if ($statusPenanganan === 'selesai' && $statusLaporan === 'diproses'): ?>
+                        <form action="<?= site_url('petugas/ajukan/' . $laporanId) ?>" method="post" onsubmit="return confirm('Yakin ingin mengajukan pengesahan? Setelah diajukan, tanggapan tidak bisa diedit lagi.');">
                             <?= csrf_field() ?>
-                            <button type="submit" class="btn btn-primary">Ajukan Pengesahan</button>
+                            <button type="submit" class="btn btn-approve">Ajukan Pengesahan</button>
                         </form>
                     <?php endif ?>
+
                     <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-tanggapan').close()">Tutup</button>
-                    </>
+                </div>
             </dialog>
         <?php endif ?>
     </main>
@@ -1100,6 +1170,83 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
             tampil("view-tanggapan", true);
             tampil("btn-batal-vox", false);
             tampil("btn-edit-vox", true);
+        }
+
+        // Foto balasan: dari file atau kamera, ditambahkan satu per satu
+        const inputBalasan = document.getElementById("fotoBalasan");
+        if (inputBalasan) {
+            const video = document.getElementById("videoBalasan");
+            const areaKamera = document.getElementById("areaKamera");
+            const kameraBawaan = document.getElementById("kameraBawaan");
+            let daftarFotoBaru = [];
+            let stream = null;
+
+            function tambahFoto(files) {
+                daftarFotoBaru = daftarFotoBaru.concat(files);
+                if (daftarFotoBaru.length > 5) {
+                    alert("Maksimal 5 foto.");
+                    daftarFotoBaru = daftarFotoBaru.slice(0, 5);
+                }
+                const dt = new DataTransfer();
+                const preview = document.getElementById("previewBalasan");
+                preview.innerHTML = "";
+                daftarFotoBaru.forEach(function(file) {
+                    dt.items.add(file);
+                    const img = document.createElement("img");
+                    img.src = URL.createObjectURL(file);
+                    img.alt = file.name;
+                    preview.appendChild(img);
+                });
+                inputBalasan.files = dt.files;
+            }
+
+            function tutupKamera() {
+                if (stream) stream.getTracks().forEach(function(t) { t.stop(); });
+                stream = null;
+                areaKamera.style.display = "none";
+            }
+
+            inputBalasan.addEventListener("change", function() {
+                tambahFoto(Array.from(inputBalasan.files));
+            });
+
+            kameraBawaan.addEventListener("change", function() {
+                tambahFoto(Array.from(kameraBawaan.files));
+                kameraBawaan.value = "";
+            });
+
+            document.getElementById("btnKameraBalasan").addEventListener("click", async function() {
+                // Tanpa HTTPS/localhost, pakai kamera bawaan HP
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    kameraBawaan.click();
+                    return;
+                }
+                if (stream) return;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: "environment" } }
+                    });
+                    video.srcObject = stream;
+                    areaKamera.style.display = "";
+                } catch (e) {
+                    alert("Kamera tidak bisa diakses. Cek izin kamera di browser.");
+                }
+            });
+
+            document.getElementById("btnJepretBalasan").addEventListener("click", function() {
+                if (!video.videoWidth) return;
+                const skala = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
+                const kanvas = document.createElement("canvas");
+                kanvas.width = Math.round(video.videoWidth * skala);
+                kanvas.height = Math.round(video.videoHeight * skala);
+                kanvas.getContext("2d").drawImage(video, 0, 0, kanvas.width, kanvas.height);
+                kanvas.toBlob(function(blob) {
+                    if (blob) tambahFoto([new File([blob], "kamera-" + Date.now() + ".jpg", { type: "image/jpeg" })]);
+                }, "image/jpeg", 0.85);
+            });
+
+            document.getElementById("btnTutupKamera").addEventListener("click", tutupKamera);
+            document.getElementById("popup-tanggapan").addEventListener("close", tutupKamera);
         }
 
         if (bukaDialog) {
