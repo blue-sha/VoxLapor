@@ -21,11 +21,14 @@
         * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { margin: 0; background: #f8fafc; color: var(--text); }
         .container { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+        /* Sisa navbar lama; halaman ini menggunakan RoleSidebar. */
+        /*
         .topbar {
             display: flex; justify-content: space-between; align-items: center;
             background: #fff; padding: 12px 24px; border-bottom: 1px solid var(--border);
         }
         .topbar nav a { margin-left: 20px; text-decoration: none; color: var(--primary); font-weight: 600; }
+        */
         .hero {
             background: linear-gradient(rgba(15, 23, 82, 0.78), rgba(15, 23, 82, 0.78)), #1e3a8a;
             color: #fff; text-align: center; padding: 36px 16px; margin-bottom: 24px;
@@ -73,10 +76,13 @@
         .btn-reject { background: var(--danger); color: #fff; }
         .btn-approve { background: var(--success); color: #fff; }
         .btn-followup { background: var(--primary); color: #fff; margin-left: auto; }
+        /* Tidak ada elemen .info-banner pada halaman detail. */
+        /*
         .info-banner {
             background: var(--bg-soft); color: var(--primary-dark); text-align: center;
             padding: 12px 16px; border-radius: 8px; font-size: 0.85rem; margin-top: 20px;
         }
+        */
         @media (max-width: 720px) {
             .summary-grid, .two-col { grid-template-columns: 1fr; }
             .btn-followup { margin-left: 0; }
@@ -85,12 +91,7 @@
 </head>
 <body>
 
-<header class="topbar">
-    <strong>VoxLapor</strong>
-    <nav>
-        <a href="<?= base_url('petugas/dashboard') ?>">Home</a>
-    </nav>
-</header>
+<?= view('layout/RoleSidebar', ['roleSidebar' => 'petugas']) ?>
 
 <section class="hero">
     <h1>Selamat Datang di VoxLapor</h1>

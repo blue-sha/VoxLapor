@@ -8,13 +8,7 @@
 </head>
 
 <body>
-    <nav>
-        <a href="<?= base_url('beranda'); ?>">Beranda</a>
-        <a href="<?= base_url('admin/dashboard'); ?>">Dashboard</a>
-        <a href="<?= base_url('admin/pengesahan'); ?>">Pengesahan</a>
-        <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
-        <a href="<?= url_to('logout') ?>">Logout</a>
-    </nav>
+    <?= view('layout/RoleSidebar', ['roleSidebar' => 'admin']) ?>
     <p><b>Total Pengguna:</b> <?= esc($totalUser); ?></p>
     <p><b>Admin:</b> <?= esc($totalAdmin); ?></p>
     <p><b>Petugas:</b> <?= esc($totalPetugas); ?></p>

@@ -1,0 +1,91 @@
+.pagination-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 0.85rem 1rem;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+.pagination-wrap nav {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.pagination-wrap ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pagination-wrap ul li {
+    margin: 0;
+    padding: 0;
+}
+
+.pagination-wrap ul li > a,
+.pagination-wrap ul li > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    color: var(--primary, #1428b8);
+    background: transparent;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pagination-wrap ul li:not(.active) > a:hover,
+.pagination-wrap ul li:not(.active) > a:active {
+    border-color: var(--border, #d5def2);
+    color: var(--primary-dark, #0b1978);
+    background: var(--bg-soft, #eef2ff);
+}
+
+.pagination-wrap ul li > a:focus-visible {
+    outline: 3px solid rgba(20, 40, 184, 0.25);
+    outline-offset: 2px;
+}
+
+.pagination-wrap ul li.active > a,
+.pagination-wrap ul li.active > span,
+.pagination-wrap ul li > a[aria-current="page"],
+.pagination-wrap ul li > span[aria-current="page"] {
+    border-color: var(--primary-dark, #0b1978);
+    color: #fff;
+    background: var(--primary-dark, #0b1978);
+    font-weight: 700;
+}
+
+[data-ajax-pagination][aria-busy="true"] .pagination-wrap {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+@media (max-width: 575.98px) {
+    .pagination-wrap {
+        padding: 0.75rem 0.5rem;
+    }
+
+    .pagination-wrap ul {
+        gap: 0.25rem;
+    }
+
+    .pagination-wrap ul li > a,
+    .pagination-wrap ul li > span {
+        min-width: 40px;
+        padding-inline: 0.65rem;
+    }
+}

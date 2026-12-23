@@ -15,6 +15,7 @@ $status = $tanggapan['status_penanganan'] ?? '';
 </head>
 
 <body>
+    <?= view('layout/RoleSidebar', ['roleSidebar' => 'petugas']) ?>
     <h3>Balasan Petugas</h3>
 
     <table border="1" cellpadding="8" cellspacing="0">

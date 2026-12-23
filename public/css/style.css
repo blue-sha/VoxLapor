@@ -1,16 +1,23 @@
+/* Tidak ditemukan halaman yang menautkan file ini atau memakai selector berikut. */
+/*
 .opsi{
   margin-right: 25px;
   margin-left: 30px;
 }
+*/
 
+/*
 .menu-kanan {
   position: fixed;
   top: 20px;
   right: 20px;
   display: flex;
-  gap: 70px;              /* jarak antar link */
+  gap: 70px;
 }
+*/
+/* Catatan lama: jarak antar link. */
 
+/*
 .menu-kanan a {
   background: #3b82f6;
   color: #fff;
@@ -18,3 +25,4 @@
   border-radius: 6px;
   text-decoration: none;
 }
+*/

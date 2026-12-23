@@ -131,6 +131,7 @@ $ttdLama    = $tanggapan['ttd'] ?? '';
     </style>
 </head>
 <body>
+    <?= view('layout/RoleSidebar', ['roleSidebar' => 'petugas']) ?>
     <div class="modal-card">
         <div class="modal-header">
             <h2><?= $isEdit ? 'Edit Hasil Tindak Lanjut' : 'Hasil Tindak Lanjut' ?></h2>

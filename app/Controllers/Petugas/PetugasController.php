@@ -15,12 +15,12 @@ class PetugasController extends BaseController
         return view('petugas/dashboard', [
             'total' => $model->countAllResults(),
             'baru'  => $model->where('status', 'menunggu')->countAllResults(),
-            'laporan' => $model->orderBy('created_at', 'DESC')->paginate(5),
+            'laporan' => $model->orderBy('created_at', 'DESC')->paginate(6),
             'pager'   => $model->pager,
         ]);
     }
 
-    /*  public function keluhan()
+     public function keluhan()
     {
         $status = $this->request->getGet('status') ?? 'menunggu';
         $model  = new LaporanModel();
@@ -36,7 +36,7 @@ class PetugasController extends BaseController
             'pager'   => $model->pager,
             'status'  => $status,
         ]);
-    }*/
+    }
 
     public function detail($id)
     {

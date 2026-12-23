@@ -15,12 +15,13 @@ class ProfilController extends BaseController
 
         $foto = ! empty($user['foto_profil'])
             ? base_url('uploads/foto_profil/' . $user['foto_profil'])
-            : 'default-profil.png';
+            : base_url('uploads/foto_profil/default-profile.png');
 
         return view('User/profil', [
             'full_name'  => $user['full_name'] ?: $user['username'],
-            'email' => $user['email'],
-            'foto'  => $foto,
+            'email'      => $user['email'],
+            'foto'       => $foto,
+            'jabatan'    => $user['jabatan'] ?? '',
         ]);
     }
 
@@ -36,19 +37,19 @@ class ProfilController extends BaseController
             return redirect()->back();
         }
 
-        $model = new UserModel();
-        $user  = $model->find(user_id());
-        $file  = $this->request->getFile('foto');
+        $model      = new UserModel();
+        $user       = $model->find(user_id());
+        $file       = $this->request->getFile('foto');
+        $uploadPath = FCPATH . 'uploads/foto_profil';
 
         $namaBaru = $file->getRandomName();
-        $file->move(FCPATH . 'uploads/profil', $namaBaru);
+        $file->move($uploadPath, $namaBaru);
 
-        // hapus foto lama
-        if (! empty($user['foto']) && is_file(FCPATH . 'uploads/profil/' . $user['foto'])) {
-            unlink(FCPATH . 'uploads/profil/' . $user['foto']);
+        if (! empty($user['foto_profil']) && is_file($uploadPath . DIRECTORY_SEPARATOR . $user['foto_profil'])) {
+            unlink($uploadPath . DIRECTORY_SEPARATOR . $user['foto_profil']);
         }
 
-        $model->update(user_id(), ['foto' => $namaBaru]);
+        $model->update(user_id(), ['foto_profil' => $namaBaru]);
 
         return redirect()->to('avatar/profil');
     }

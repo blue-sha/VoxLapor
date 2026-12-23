@@ -6,13 +6,7 @@
     <title>Pengesahan Laporan</title>
 </head>
 <body>
-    <nav>
-        <a href="<?= base_url('beranda'); ?>">Beranda</a>
-        <a href="<?= base_url('admin/dashboard'); ?>">Dashboard</a>
-        <a href="<?= base_url('admin/users'); ?>">Pengguna</a>
-        <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
-        <a href="<?= url_to('logout') ?>">Logout</a>
-    </nav>
+    <?= view('layout/RoleSidebar', ['roleSidebar' => 'admin']) ?>
     <table border=1 cellpadding=2>
         <tr>
             <th colspan=4>Daftar Kepala Unit</th>

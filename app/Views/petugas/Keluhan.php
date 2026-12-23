@@ -16,6 +16,7 @@ $waktuServerStr = date('d M Y, H:i') . ' WIB';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Keluhan - VoxLapor</title>
+    <link rel="stylesheet" href="<?= base_url('assets/css/pagination.css') ?>">
     <style>
         :root {
             --primary: #1428b8;
@@ -29,6 +30,8 @@ $waktuServerStr = date('d M Y, H:i') . ' WIB';
         *, *::before, *::after { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
         body { margin: 0; background: var(--bg-page); color: var(--text); overflow-x: hidden; }
 
+        /* Sisa navbar lama; halaman ini menggunakan RoleSidebar. */
+        /*
         .topbar {
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
             background: #fff; padding: 12px 24px; border-bottom: 1px solid var(--border);
@@ -36,6 +39,7 @@ $waktuServerStr = date('d M Y, H:i') . ' WIB';
         .topbar .brand { font-weight: 800; color: var(--primary-dark); }
         .topbar nav { display: flex; flex-wrap: wrap; gap: 18px; }
         .topbar nav a { text-decoration: none; color: var(--primary); font-weight: 600; font-size: 0.92rem; }
+        */
 
         .container { max-width: 1120px; margin: 28px auto 40px; padding: 0 16px; }
         .page-top {
@@ -93,62 +97,6 @@ $waktuServerStr = date('d M Y, H:i') . ' WIB';
         }
         .aksi-link:hover, .aksi-btn:hover { opacity: 0.85; }
 
-        /* Pagination Bar Horizontal Ala Navbar */
-        .pagination-wrap {
-            margin-top: 20px;
-            display: flex;
-            justify-content: center;
-        }
-        .pagination-wrap nav {
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 6px 10px;
-            box-shadow: 0 4px 14px rgba(9, 21, 102, 0.06);
-        }
-        .pagination-wrap ul {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            list-style: none;
-            margin: 0;
-            padding: 0;
-        }
-        .pagination-wrap ul li {
-            margin: 0;
-            padding: 0;
-        }
-        .pagination-wrap ul li a,
-        .pagination-wrap ul li span {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 36px;
-            height: 36px;
-            padding: 0 12px;
-            border-radius: 7px;
-            text-decoration: none;
-            font-size: 0.88rem;
-            font-weight: 600;
-            color: var(--primary);
-            background: transparent;
-            transition: background-color 0.15s ease, color 0.15s ease;
-        }
-        .pagination-wrap ul li a:hover {
-            background: var(--bg-soft);
-            color: var(--primary-dark);
-        }
-        .pagination-wrap ul li.active a,
-        .pagination-wrap ul li.active span,
-        .pagination-wrap ul li a[aria-current="page"],
-        .pagination-wrap ul li span[aria-current="page"] {
-            background: var(--primary-dark);
-            color: #fff;
-            font-weight: 700;
-        }
-
         /* Lembar Cetak Satuan (Tersembunyi di layar biasa, tampil saat print satuan) */
         #area-print-satuan {
             display: none;
@@ -203,13 +151,15 @@ $waktuServerStr = date('d M Y, H:i') . ' WIB';
         }
 
         @media (max-width: 520px) {
+            /*
             .topbar { padding: 12px 16px; }
+            */
             .print-meta-grid { grid-template-columns: 1fr; }
         }
 
         @media print {
             body { background: #fff; }
-            .topbar, .page-top, .flash-msg, .btn-export, .pagination-wrap, dialog { display: none !important; }
+            /* .topbar, */ .page-top, .flash-msg, .btn-export, .pagination-wrap, dialog { display: none !important; }
             body.print-satuan .laporan-card { display: none !important; }
             body.print-satuan #area-print-satuan { display: block !important; box-shadow: none; }
             body:not(.print-satuan) .laporan-card { box-shadow: none; }
@@ -218,14 +168,9 @@ $waktuServerStr = date('d M Y, H:i') . ' WIB';
 </head>
 <body>
 
-<header class="topbar">
-    <div class="brand">VoxLapor</div>
-    <nav>
-        <a href="<?= base_url('petugas/dashboard') ?>">Home</a>
-    </nav>
-</header>
+<?= view('layout/RoleSidebar', ['roleSidebar' => 'petugas']) ?>
 
-<main class="container">
+<main class="container" id="petugas-keluhan-results" data-ajax-pagination>
     <div class="page-top">
         <h2>Daftar Keluhan</h2>
 
@@ -400,5 +345,6 @@ function exportSatuanPrint(btn) {
     }, 300);
 }
 </script>
+<script src="<?= base_url('assets/js/app.js') ?>" defer></script>
 </body>
 </html>

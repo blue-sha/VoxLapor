@@ -1,3 +1,5 @@
+<?= $this->extend('layout/main') ?>
+<?= $this->section('content') ?>
 <?php
 
 /**
@@ -10,6 +12,7 @@
  * @var int $selesai
  * @var array $laporan
  * @var \CodeIgniter\Pager\Pager|null $pager
+ * 
  */
 
 date_default_timezone_set('Asia/Jakarta');
@@ -108,6 +111,7 @@ $fallbackKeluhan = [
 $sumberLaporan    = (!empty($laporan) && is_array($laporan)) ? $laporan : $fallbackKeluhan;
 $laporanDashboard = array_slice($sumberLaporan, 0, 5);
 ?>
+<?= $this->section('styles') ?>
 <!DOCTYPE html>
 <html lang="id">
 
@@ -117,760 +121,34 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
     <title>Dashboard Petugas - VoxLapor</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
-        :root {
-            --primary: #1428b8;
-            --primary-dark: #0b1978;
-            --bg-page: #f4f6fb;
-            --bg-soft: #eef2ff;
-            --border: #d5def2;
-            --text: #1e293b;
-            --muted: #64748b;
-        }
-
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            font-family: system-ui, -apple-system, sans-serif;
-        }
-
-        body {
-            margin: 0;
-            background: var(--bg-page);
-            color: var(--text);
-            overflow-x: hidden;
-        }
-
-        .server-bar {
-            background: #07124d;
-            color: #e2e8f0;
-            font-size: 0.78rem;
-            padding: 6px 28px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .filter-bar {
-            background: #07124d;
-            color: #e2e8f0;
-            font-size: 0.78rem;
-            padding: 6px 28px;
-            display: flex; 
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .filter-link {
-            text-decoration: none;
-            padding: 6px 14px;
-            border-radius: 999px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            border: 1px solid var(--primary);
-            color: var(--primary);
-            background: #fff;
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            background: #fff;
-            padding: 12px 28px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 800;
-            color: var(--primary-dark);
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 14px 22px;
-        }
-
-        .nav-links a {
-            text-decoration: none;
-            color: var(--primary);
-            font-weight: 600;
-            font-size: 0.92rem;
-        }
-
-        .nav-links a.logout {
-            color: #b91c1c;
-        }
-
-        .hero {
-            background: linear-gradient(rgba(15, 23, 82, 0.78), rgba(15, 23, 82, 0.78)), #1e3a8a;
-            color: #fff;
-            text-align: center;
-            padding: 40px 16px;
-        }
-
-        .hero h1 {
-            margin: 0 0 8px;
-            font-size: clamp(1.5rem, 4vw, 2rem);
-        }
-
-        .hero .tagline {
-            color: #fbbf24;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-
-        .hero p {
-            margin: 0 auto;
-            max-width: 640px;
-            font-size: 0.95rem;
-            opacity: 0.92;
-        }
-
-        .page-title {
-            text-align: center;
-            margin: 28px 16px 20px;
-        }
-
-        .page-title h2 {
-            margin: 0 0 4px;
-            color: var(--primary-dark);
-            font-size: clamp(1.25rem, 3.5vw, 1.5rem);
-        }
-
-        .page-title p {
-            margin: 0;
-            color: var(--muted);
-            font-size: 0.9rem;
-        }
-
-        .container {
-            max-width: 1120px;
-            margin: 0 auto 40px;
-            padding: 0 16px;
-        }
-
-        .panel {
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 20px;
-            margin-bottom: 24px;
-            box-shadow: 0 4px 16px rgba(15, 23, 82, 0.04);
-        }
-
-        .panel-heading {
-            margin: 0 0 14px;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--primary-dark);
-        }
-
-        .search-wrap {
-            margin-bottom: 16px;
-        }
-
-        .search-input {
-            width: 100%;
-            padding: 10px 14px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 0.92rem;
-            background: #f8faff;
-        }
-
-        .pagination-wrap {
-            margin-top: 20px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .pagination-wrap nav {
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 6px 10px;
-            box-shadow: 0 4px 14px rgba(9, 21, 102, 0.06);
-        }
-
-        .pagination-wrap ul {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            list-style: none;
-            margin: 0;
-            padding: 0;
-        }
-
-        .pagination-wrap ul li {
-            margin: 0;
-            padding: 0;
-        }
-
-        .pagination-wrap ul li a,
-        .pagination-wrap ul li span {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 36px;
-            height: 36px;
-            padding: 0 12px;
-            border-radius: 7px;
-            text-decoration: none;
-            font-size: 0.88rem;
-            font-weight: 600;
-            color: var(--primary);
-            background: transparent;
-            transition: background-color 0.15s ease, color 0.15s ease;
-        }
-
-        .pagination-wrap ul li a:hover {
-            background: var(--bg-soft);
-            color: var(--primary-dark);
-        }
-
-        .pagination-wrap ul li.active a,
-        .pagination-wrap ul li.active span,
-        .pagination-wrap ul li a[aria-current="page"],
-        .pagination-wrap ul li span[aria-current="page"] {
-            background: var(--primary-dark);
-            color: #fff;
-            font-weight: 700;
-        }
-
-        .stat-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        .stat-card {
-            border-radius: 10px;
-            padding: 18px 20px;
-            color: #fff;
-            text-decoration: none;
-            display: block;
-            transition: transform 0.15s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-2px);
-        }
-
-        .stat-num {
-            font-size: clamp(1.45rem, 3vw, 1.8rem);
-            font-weight: 800;
-            line-height: 1.1;
-        }
-
-        .stat-lbl {
-            font-size: 0.88rem;
-            opacity: 0.95;
-            margin-top: 6px;
-        }
-
-        .c-navy {
-            background: #0d217d;
-        }
-
-        .c-orange {
-            background: #f59e0b;
-        }
-
-        .c-red {
-            background: #b91c1c;
-        }
-
-        .c-purple {
-            background: #6d28d9;
-        }
-
-        .c-blue {
-            background: #1d4ed8;
-        }
-
-        .c-green {
-            background: #2e7d5b;
-        }
-
-        .table-card {
-            padding: 0;
-            overflow: hidden;
-        }
-
-        .table-header-bar {
-            background: var(--primary);
-            color: #fff;
-            padding: 14px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .table-header-bar h3 {
-            margin: 0;
-            font-size: 1.05rem;
-        }
-
-        .btn-print {
-            background: #fff;
-            color: var(--primary-dark);
-            border: none;
-            border-radius: 6px;
-            padding: 6px 12px;
-            font-weight: 700;
-            font-size: 0.8rem;
-            cursor: pointer;
-        }
-
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        table.data-table {
-            width: 100%;
-            min-width: 600px;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-        }
-
-        table.data-table thead th {
-            background: var(--primary-dark);
-            color: #fff;
-            text-align: left;
-            padding: 11px 16px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        table.data-table tbody tr {
-            background: var(--primary);
-            color: #fff;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-        }
-
-        table.data-table tbody td {
-            padding: 12px 16px;
-            vertical-align: middle;
-        }
-
-        .action-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .action-btn {
-            background: none;
-            border: none;
-            color: #fff;
-            font-weight: 700;
-            font-size: 0.82rem;
-            cursor: pointer;
-            text-decoration: underline;
-            padding: 0;
-        }
-
-        .table-footer {
-            padding: 12px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            background: #fff;
-            font-size: 0.88rem;
-        }
-
-        .more-link {
-            color: var(--primary-dark);
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .loc-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-            gap: 18px;
-            align-items: start;
-        }
-
-        .map-box {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            overflow: hidden;
-            background: #eef2ff;
-            min-height: 290px;
-            position: relative;
-            z-index: 1;
-        }
-
-        #petaKampus {
-            width: 100%;
-            height: 290px;
-        }
-
-        .label-gedung-peta {
-            background: var(--primary-dark);
-            color: #fff;
-            border: 1px solid #fff;
-            border-radius: 6px;
-            padding: 2px 8px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            box-shadow: 0 2px 8px rgba(11, 25, 120, 0.35);
-            white-space: nowrap;
-        }
-
-        .label-gedung-peta.aktif {
-            background: #d97706;
-            color: #fff;
-        }
-
-        .label-gedung-peta::before {
-            display: none;
-        }
-
-        .building-card {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            overflow: hidden;
-            background: #fff;
-        }
-
-        .building-head {
-            background: var(--primary);
-            color: #fff;
-            padding: 10px 14px;
-            font-weight: 700;
-            font-size: 0.9rem;
-        }
-
-        .building-body {
-            padding: 14px;
-        }
-
-        .building-select {
-            width: 100%;
-            padding: 8px 10px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            margin-bottom: 12px;
-            font-size: 0.88rem;
-            background: #fff;
-        }
-
-        .building-photo {
-            width: 100%;
-            height: 125px;
-            object-fit: cover;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            display: block;
-            background: #eef2ff;
-        }
-
-        .building-name {
-            margin: 0 0 8px;
-            color: var(--primary-dark);
-            font-size: 1rem;
-        }
-
-        .building-meta {
-            font-size: 0.82rem;
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        .coord-note {
-            margin-top: 8px;
-            font-size: 0.76rem;
-            color: var(--primary-dark);
-            background: var(--bg-soft);
-            padding: 6px 8px;
-            border-radius: 6px;
-            word-break: break-all;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-            gap: 18px;
-        }
-
-        .bars-wrap {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-around;
-            height: 180px;
-            padding: 16px 12px 8px;
-            border-bottom: 1px solid var(--border);
-            gap: 8px;
-        }
-
-        .bar-col {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            flex: 1;
-            max-width: 56px;
-            height: 100%;
-            justify-content: flex-end;
-        }
-
-        .bar-fill {
-            width: 32px;
-            max-width: 100%;
-            background: var(--primary);
-            border-radius: 6px 6px 0 0;
-            min-height: 8px;
-            transition: height 0.25s ease;
-        }
-
-        .bar-lbl {
-            font-size: 0.78rem;
-            color: var(--muted);
-            margin-top: 6px;
-        }
-
-        .months-head {
-            background: var(--primary-dark);
-            color: #fff;
-            padding: 10px 14px;
-            border-radius: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-
-        .year-badge {
-            background: #fff;
-            color: var(--primary-dark);
-            padding: 2px 10px;
-            border-radius: 999px;
-            font-weight: 700;
-            font-size: 0.8rem;
-        }
-
-        .month-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 8px;
-        }
-
-        .month-btn {
-            border: 1px solid var(--border);
-            background: #fff;
-            color: var(--primary-dark);
-            border-radius: 6px;
-            padding: 7px 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .month-btn.active {
-            background: var(--primary);
-            color: #fff;
-            border-color: var(--primary);
-        }
-
-        .detail-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 8px 0;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.88rem;
-        }
-
-        .detail-label {
-            color: var(--muted);
-            font-weight: 600;
-        }
-
-        .detail-val {
-            color: var(--text);
-            font-weight: 700;
-            text-align: right;
-        }
-
-        /* Lembar Cetak Satuan */
-        #area-print-satuan {
-            display: none;
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            overflow: hidden;
-            margin-bottom: 24px;
-        }
-
-        .print-satuan-head {
-            background: var(--primary);
-            color: #fff;
-            padding: 16px 20px;
-        }
-
-        .print-satuan-head h3 {
-            margin: 0 0 4px;
-            font-size: 1.15rem;
-        }
-
-        .print-satuan-head p {
-            margin: 0;
-            font-size: 0.85rem;
-            opacity: 0.92;
-        }
-
-        .print-satuan-body {
-            padding: 20px;
-        }
-
-        .print-meta-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px 20px;
-            margin-bottom: 16px;
-            font-size: 0.9rem;
-        }
-
-        .print-item-lbl {
-            font-size: 0.78rem;
-            color: var(--muted);
-            font-weight: 600;
-        }
-
-        .print-item-val {
-            font-weight: 700;
-            color: var(--text);
-            margin-top: 2px;
-        }
-
-        .print-uraian-box {
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 12px 14px;
-            background: #f8faff;
-            font-size: 0.9rem;
-        }
-
-        @media (max-width: 820px) {
-            .stat-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .loc-grid,
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 520px) {
-            .stat-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .server-bar,
-            .topbar {
-                padding: 10px 16px;
-            }
-
-            .topbar {
-                flex-direction: column;
-                gap: 10px;
-            }
-
-            .month-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-            .print-meta-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media print {
-            body {
-                background: #fff;
-            }
-
-            .server-bar,
-            .topbar,
-            .hero,
-            .page-title,
-            .search-wrap,
-            .btn-print,
-            .table-footer,
-            .coord-note,
-            dialog {
-                display: none !important;
-            }
-
-            body.print-satuan main.container>section:not(#area-print-satuan) {
-                display: none !important;
-            }
-
-            body.print-satuan #area-print-satuan {
-                display: block !important;
-                box-shadow: none;
-            }
-        }
     </style>
+    <?= $this->endsection() ?>
 </head>
 
 <body>
-
-    <div class="server-bar">
-        <span>VoxLapor - Kampus POLBAN</span>
-        <span>Waktu Server: <strong id="jamServerText"><?= esc($waktuServerStr) ?></strong></span>
-    </div>
-
-    <header class="topbar">
-        <div class="brand">
-            <span>VoxLapor</span>
+    <div class="sambutan-hero d-flex align-items-center" id="content-1">
+        <div class="container text-light">
+            <div class="row flex-column align-items-center justify-content-center text-center">
+                <div class="col">
+                    <img src="<?= base_url('/assets/Polban.png') ?>" id="Polban" alt="Logo Politeknik Negeri Bandung">
+                </div>
+                <div class="col">
+                    <h1 class="">Selamat datang di VoxLapor</h1>
+                </div>
+                <div class="mt-3">
+                    <h4 class="text-warning">Suara anda, Perubahan untuk kita</h4>
+                    <p class="lead">Sampaikan aspirasi, laporan, dan pengaduan terkait fasilitas serta sarana prasarana kampus dengan mudah dan cepat</p>
+                </div>
+            </div>
         </div>
-        <nav class="nav-links">
-            <a href="<?= url_to('logout') ?>" class="logout">Logout</a>
-        </nav>
-    </header>
-
-    <section class="hero">
-        <h1>Selamat Datang di VoxLapor</h1>
-        <div class="tagline">Suara anda, Perubahan untuk Kita</div>
-        <p>Sampaikan laporan dan pengaduan terkait fasilitas serta layanan prasarana kampus dengan mudah dan cepat.</p>
-    </section>
-
-    <div class="page-title">
-        <h2>Dashboard Petugas</h2>
-        <p>Kelola laporan, melakukan verifikasi, dan tindak lanjut.</p>
     </div>
-
-    <main class="container">
+    <div class="container-fluid border rounded-top-5 bg-light p-5" id="content-2">
         <?php if (session()->getFlashdata('pesan')): ?>
             <div class="panel" style="padding:12px 18px; color:#15803d; background:#dcfce7; border-color:#86efac;">
                 <?= esc(session()->getFlashdata('pesan')) ?>
             </div>
         <?php endif ?>
 
-        <!-- Lembar Cetak Satuan -->
         <section id="area-print-satuan">
             <div class="print-satuan-head">
                 <h3>Informasi Detail Laporan - VoxLapor POLBAN</h3>
@@ -908,8 +186,7 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
             </div>
         </section>
 
-        <!-- Kartu Statistik -->
-        <section class="panel">
+        <section class="panel container-fluid">
             <h3 class="panel-heading">Laporan Masuk</h3>
             <div class="search-wrap">
                 <input type="search" id="cariLaporan" class="search-input" placeholder="Cari nama gedung atau ID..">
@@ -942,100 +219,84 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
             </div>
         </section>
 
-        <div class="filter-bar">
-            <?php
-            $filters = [
-                'menunggu' => 'Baru',
-                'diproses' => 'Diproses',
-                'selesai'  => 'Selesai',
-                'semua'    => 'Semua',
-            ];
-            foreach ($filters as $key => $label):
-                $isActive = ($statusAktif === $key) ? 'active' : '';
-            ?>
-                <a href="?status=<?= esc($key) ?>" class="filter-link <?= $isActive ?>"><?= esc($label) ?></a>
-            <?php endforeach ?>
-        </div>
-        <!-- Daftar Laporan (Maksimal 5 Data Keluhan) -->
-        <section class="panel table-card">
-            <div class="table-header-bar">
-                <h3>Daftar Laporan</h3>
-                <button type="button" class="btn-print" onclick="printSemuaLaporan()">Export / Print</button>
+        <section class="bg-white shadow-sm rounded-4 overflow-hidden mb-4" aria-labelledby="riwayat-title">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-white px-3 py-2" style="background-color: #1304E3;">
+                <h2 id="riwayat-title" class="h6 fw-bold mb-0">Filter Riwayat</h2>
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="window.print()">
+                    <i class="bi bi-printer me-1" aria-hidden="true"></i>Cetak / Export
+                </button>
             </div>
-            <div class="table-responsive">
-                <table class="data-table" id="tabelLaporan">
-                    <thead>
-                        <tr>
-                            <th>Nomor Pengaduan</th>
-                            <th>Pelapor</th>
-                            <th>Objek</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($laporanDashboard)): ?>
-                            <tr>
-                                <td colspan="5" style="text-align:center;">Belum ada riwayat laporan.</td>
-                            </tr>
-                        <?php else: ?>
-                            <?php foreach ($laporanDashboard as $l): ?>
-                                <?php
-                                $noLaporan = $l['nomor_laporan'] ?? ('LAP-' . $l['id']);
-                                $gedung    = $l['gedung'] ?? '-';
-                                $pelapor   = $l['nama_pelapor'] ?? 'Unknown';
-                                $objek     = $l['objek'] ?? '-';
-                                $statusRaw = (string) ($l['status'] ?? '');
-                                $statusLbl = $statusRaw !== '' ? ucfirst(str_replace('_', ' ', $statusRaw)) : '-';
-                                $deskripsi = $l['deskripsi'] ?? ($l['keterangan'] ?? ($l['alasan'] ?? '-'));
-                                ?>
-                                <tr data-search="<?= esc(strtolower($noLaporan . ' ' . $gedung . ' ' . $pelapor . ' ' . $objek)) ?>">
-                                    <td><?= esc($noLaporan) ?></td>
-                                    <td><?= esc($pelapor) ?></td>
-                                    <td><?= esc($objek) ?></td>
-                                    <td><?= esc($statusLbl) ?></td>
-                                    <td>
-                                        <div class="action-links">
-                                            <button type="button" class="action-btn"
-                                                data-id="<?= (int) $l['id'] ?>"
-                                                data-nomor="<?= esc($noLaporan) ?>"
-                                                data-pelapor="<?= esc($pelapor) ?>"
-                                                data-gedung="<?= esc($gedung) ?>"
-                                                data-objek="<?= esc($objek) ?>"
-                                                data-status="<?= esc($statusLbl) ?>"
-                                                data-deskripsi="<?= esc($deskripsi) ?>"
-                                                onclick="bukaDetail(this)">Detail</button>
-                                            <button type="button" class="action-btn"
-                                                data-nomor="<?= esc($noLaporan) ?>"
-                                                data-pelapor="<?= esc($pelapor) ?>"
-                                                data-gedung="<?= esc($gedung) ?>"
-                                                data-objek="<?= esc($objek) ?>"
-                                                data-status="<?= esc($statusLbl) ?>"
-                                                data-deskripsi="<?= esc($deskripsi) ?>"
-                                                onclick="exportSatuanPrint(this)">Export</button>
 
-                                            <?php if ($statusRaw === 'menunggu'): ?>
-                                                <form action="<?= base_url('petugas/setujui/' . $l['id']) ?>" method="post" style="display:inline;">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="action-btn">Approve</button>
-                                                </form>
-                                                <button type="button" class="action-btn" onclick="bukaTolak(<?= (int) $l['id'] ?>)">Reject</button>
-                                            <?php endif ?>
+            <div class="d-flex flex-nowrap justify-content-center justify-content-md-start gap-2 p-3">
+                <button type="button" class="btn btn-primary dashboard-filter-button" data-report-filter="semua" aria-pressed="true">Semua</button>
+                <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="selesai" aria-pressed="false">Selesai</button>
+                <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="diproses" aria-pressed="false">Diproses</button>
+                <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="lainnya" aria-pressed="false">Lainnya</button>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-white px-3 py-2" style="background-color: #1304E3;">
+                <h2 class="h6 fw-bold mb-0">Daftar Riwayat Pengaduan</h2>
+                <span class="small"><?= $total ?> laporan</span>
+            </div>
+
+            <div id="wadah-tabel">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle dashboard-history-table mb-0">
+                        <tbody>
+                            <?php foreach ($laporan as $l): ?>
+                                <?php
+                                $status = strtolower(trim((string) ($l['status'] ?? 'menunggu')));
+                                $prioritas = strtolower(trim(str_replace('_', ' ', (string) ($l['prioritas'] ?? ''))));
+                                $statusClasses = [
+                                    'menunggu' => 'text-bg-light',
+                                    'diproses' => 'text-bg-light',
+                                    'tindak lanjut' => 'text-bg-light',
+                                    'selesai' => 'text-bg-light',
+                                    'ditolak' => 'text-bg-light',
+                                ];
+                                $prioritasClasses = [
+                                    'rendah' => '',
+                                    'sedang' => '',
+                                    'tinggi' => '',
+                                    'sangat mendesak' => '',
+                                ];
+                                $statusClass = $statusClasses[$status] ?? 'text-bg-light';
+                                $prioritasClass = $prioritasClasses[$prioritas] ?? '';
+                                $prioritasLabel = $prioritas === '' ? '-' : ucwords($prioritas);
+                                ?>
+                                <tr data-report-row data-status="<?= esc($status, 'attr') ?>">
+                                    <td class="dashboard-history-reporter">
+                                    </td>
+                                    <td class="small">
+                                        <span class="fw-bold fs-4 dashboard-history-object"><?= esc($l['nomor_laporan'] ?? '-') ?></span>
+                                        <span class="fw-semibold fs-6"><?= esc($l['nama_pelapor']) ?></span>
+                                    </td>
+
+                                    <td>
+                                        <div class="dashboard-history-number"><?= esc($l['objek'] ?? '-') ?></div>
+                                        <span class="badge <?= esc($statusClass, 'attr') ?>"><?= esc(ucfirst($status)) ?></span>
+                                    </td>
+                                    <td class="text-center">
+                                        <a href="<?= site_url('petugas/detail/' . (int) ($l['id'] ?? 0)) ?>" class="btn badge bg-transparent border border-light text-white px-3 py-2 rounded-pill">
+                                            <i class="bi bi-eye me-1" aria-hidden="true"></i>Detail
+                                        </a>
                                     </td>
                                 </tr>
-                            <?php endforeach ?>
-                        <?php endif ?>
-                    </tbody>
-                </table>
-                <div class="pagination-wrap">
+                            <?php endforeach; ?>
+                            <tr data-report-empty class="<?= $total > 0 ? 'd-none' : '' ?>">
+                                <td colspan="5" class="text-center text-secondary py-4">
+                                    <?= $total > 0 ? 'Tidak ada laporan yang sesuai dengan filter ini.' : 'Anda belum memiliki laporan.' ?>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination-wrap dashboard-pagination">
                     <?= $pager->links() ?>
                 </div>
             </div>
-            <div class="table-footer">
-            </div>
         </section>
 
-        <!-- Lokasi Tempat Keluhan -->
         <section class="panel">
             <h3 class="panel-heading">Lokasi tempat keluhan</h3>
             <div class="loc-grid">
@@ -1065,7 +326,6 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
             </div>
         </section>
 
-        <!-- Statistik Bulanan (Waktu Server) -->
         <section class="panel">
             <div class="stats-grid">
                 <div>
@@ -1103,9 +363,7 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
                 </div>
             </div>
         </section>
-    </main>
-
-    <!-- Modal Detail Laporan -->
+    
     <dialog id="popup-detail" style="border:1px solid #d5def2; border-radius:10px; padding:20px; max-width:460px; width:92%;">
         <h3 style="margin-top:0; color:#0b1978;">Detail Laporan</h3>
         <div class="detail-row"><span class="detail-label">Nomor Pengaduan</span><span class="detail-val" id="detNomor">-</span></div>
@@ -1123,7 +381,6 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
         </div>
     </dialog>
 
-    <!-- Modal Tolak Laporan -->
     <dialog id="popup-tolak" style="border:1px solid #d5def2; border-radius:10px; padding:20px; max-width:420px; width:90%;">
         <form method="post" id="form-tolak">
             <?= csrf_field() ?>
@@ -1337,7 +594,102 @@ $laporanDashboard = array_slice($sumberLaporan, 0, 5);
                 bar.style.height = Math.max(8, Math.round((pct / 100) * 140)) + 'px';
             });
         }
+        document.addEventListener('DOMContentLoaded', function() {
+            const filterButtons = document.querySelectorAll('[data-report-filter]');
+            const reportRows = document.querySelectorAll('[data-report-row]');
+            const emptyRow = document.querySelector('[data-report-empty]');
+
+            filterButtons.forEach(function(button) {
+                button.addEventListener('click', function() {
+                    const filter = button.dataset.reportFilter;
+                    let visibleRows = 0;
+
+                    reportRows.forEach(function(row) {
+                        const status = row.dataset.status;
+                        const matches = filter === 'semua' ||
+                            status === filter ||
+                            (filter === 'lainnya' && status !== 'selesai' && status !== 'diproses' && status !== 'baru');
+
+                        row.classList.toggle('d-none', !matches);
+                        if (matches) visibleRows++;
+                    });
+
+                    emptyRow.classList.toggle('d-none', visibleRows > 0);
+                    filterButtons.forEach(function(filterButton) {
+                        const active = filterButton === button;
+                        filterButton.classList.toggle('btn-primary', active);
+                        filterButton.classList.toggle('btn-outline-primary', !active);
+                        filterButton.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    });
+                });
+            });
+        });
+
+        document.addEventListener('click', function(e) {
+            const link = e.target.closest('.pagination-wrap a');
+
+            if (!link) {
+                return;
+            }
+
+            const tableContainer = document.querySelector('#wadah-tabel');
+            if (!tableContainer) {
+                return;
+            }
+
+            e.preventDefault();
+            tableContainer.setAttribute('aria-busy', 'true');
+
+            fetch(link.href, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+                .then(function(response) {
+                    if (!response.ok) {
+                        throw new Error('Permintaan pagination gagal (' + response.status + ').');
+                    }
+                    return response.text();
+                })
+                .then(function(html) {
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const newTableContainer = doc.querySelector('#wadah-tabel');
+
+                    if (!newTableContainer) {
+                        throw new Error('Data daftar riwayat tidak ditemukan pada respons.');
+                    }
+
+                    tableContainer.innerHTML = newTableContainer.innerHTML;
+                    tableContainer.removeAttribute('aria-busy');
+
+                    tableContainer.querySelectorAll('[data-report-row]').forEach(function(row, index) {
+                        row.style.animationDelay = Math.min(index, 4) * 55 + 'ms';
+                        void row.offsetWidth;
+                        row.classList.add('history-row-enter');
+                        row.addEventListener('animationend', function() {
+                            row.classList.remove('history-row-enter');
+                            row.style.animationDelay = '';
+                        }, { once: true });
+                    });
+                })
+                .catch(function(error) {
+                    tableContainer.removeAttribute('aria-busy');
+                    console.error('Gagal memuat halaman riwayat:', error);
+
+                    let errorMessage = tableContainer.querySelector('[data-pagination-error]');
+                    if (!errorMessage) {
+                        errorMessage = document.createElement('p');
+                        errorMessage.dataset.paginationError = '';
+                        errorMessage.className = 'text-danger px-3 py-2 mb-0';
+                        errorMessage.setAttribute('role', 'alert');
+                        tableContainer.prepend(errorMessage);
+                    }
+
+                    errorMessage.textContent = 'Riwayat gagal dimuat. Silakan coba lagi.';
+                });
+            });
     </script>
 </body>
 
 </html>
+<?= $this->endsection() ?>

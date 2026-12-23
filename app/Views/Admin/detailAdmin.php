@@ -8,6 +8,7 @@
 </head>
 
 <body>
+    <?= view('layout/RoleSidebar', ['roleSidebar' => 'admin']) ?>
     <h1>Detail Laporan</h1>
     <p><b>Nomor Laporan:</b> <?= esc($laporan['nomor_laporan']); ?></p>
     <p><b>Tanggal Keluhan:</b> <?= esc($laporan['created_at']); ?></p>

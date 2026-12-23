@@ -2,6 +2,13 @@
 
 /**
  * @var string $username
+ * @var int $totalDiproses
+ * @var int $total
+ * @var int $totalTindakLanjut
+ * @var int $totalMenungguPengesahan
+ * @var int $totalSelesai
+ * @var int $totalDitolak
+ * @var array $laporan
  */
 ?>
 
@@ -10,17 +17,12 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Admin</title>
 </head>
 
 <body>
-    <nav>
-        <a href="<?= base_url('beranda'); ?>">Beranda</a>
-        <a href="<?= base_url('admin/pengesahan'); ?>">Pengesahan</a>
-        <a href="<?= base_url('admin/users'); ?>">Pengguna</a>
-        <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
-        <a href="<?= url_to('logout') ?>">Logout</a>
-    </nav>
+    <?= view('layout/RoleSidebar', ['roleSidebar' => 'admin']) ?>
     <h3>Dashboard Admin</h3>
     <p>Kelola laporan, user, dan konfigurasi sistem. Mengesahkan laporan dan print laporan.</p>
     <p>Selamat datang, <?= esc($username) ?></p>

@@ -25,6 +25,10 @@ class AuthController extends MythAuthController
         unset($_SESSION['redirect_url']);
         session()->remove('redirect_url');
 
-        return parent::logout();
+        if ($this->auth->check()) {
+            $this->auth->logout();
+        }
+
+        return redirect()->to(site_url('login'));
     }
 }
