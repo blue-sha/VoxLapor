@@ -9,7 +9,7 @@
  * @var bool   $isEdit
  * @var string $namaPetugas
  * @var string $nama_petugas
-*/
+ */
 
 $statusLaporan    = (string) ($laporan['status'] ?? '');
 $statusPenanganan = (string) ($status_penanganan ?? ($tanggapan['status_penanganan'] ?? ''));
@@ -345,7 +345,8 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
             gap: 10px;
 
         }
-           :root {
+
+        :root {
             --primary: #1428b8;
             --primary-dark: #0b1978;
             --bg-soft: #eef2ff;
@@ -358,106 +359,300 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
             --danger-bg: #fef2f2;
             --danger-text: #b91c1c;
         }
-        *, *::before, *::after { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-        body { margin: 0; background: #f1f5f9; color: var(--text); }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f1f5f9;
+            color: var(--text);
+        }
+
         .modal-card {
-            max-width: 760px; margin: 0 auto; background: #fff;
-            border: 2px solid var(--primary); border-radius: 14px; overflow: hidden;
+            max-width: 760px;
+            margin: 0 auto;
+            background: #fff;
+            border: 2px solid var(--primary);
+            border-radius: 14px;
+            overflow: hidden;
             box-shadow: 0 12px 30px rgba(15, 23, 82, 0.12);
         }
+
         .modal-header {
-            background: var(--primary); color: #fff; padding: 14px 20px;
-            display: flex; justify-content: space-between; align-items: center;
+            background: var(--primary);
+            color: #fff;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
-        .modal-header h2 { margin: 0; font-size: 1.15rem; }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.15rem;
+        }
+
         .close-link {
-            color: #fff; text-decoration: none; font-size: 1.4rem; line-height: 1; padding: 0 6px;
+            color: #fff;
+            text-decoration: none;
+            font-size: 1.4rem;
+            line-height: 1;
+            padding: 0 6px;
         }
-        .modal-body { padding: 20px; }
+
+        .modal-body {
+            padding: 20px;
+        }
+
         .alert-error {
-            background: var(--danger-bg); color: var(--danger-text);
-            border: 1px solid #fecaca; border-radius: 10px;
-            padding: 12px 14px; margin-bottom: 16px; font-size: 0.88rem;
+            background: var(--danger-bg);
+            color: var(--danger-text);
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font-size: 0.88rem;
         }
+
         .status-bar {
-            display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
         }
+
         .status-icon {
-            width: 44px; height: 44px; border-radius: 50% 50% 50% 4px;
-            background: var(--bg-soft); color: var(--primary);
-            display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50% 50% 50% 4px;
+            background: var(--bg-soft);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
         }
+
         .status-box {
-            flex: 1; background: var(--bg-soft); border-radius: 10px;
-            padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+            flex: 1;
+            background: var(--bg-soft);
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
         }
-        .status-label { font-size: 0.85rem; color: var(--primary-dark); font-weight: 600; }
-        .status-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .status-label {
+            font-size: 0.85rem;
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        .status-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
         .status-pill {
-            background: #fff; border: 1px solid var(--border); border-radius: 999px;
-            padding: 4px 10px; font-size: 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
-        .status-pill input:checked + span { font-weight: 700; color: var(--success-text); }
+
+        .status-pill input:checked+span {
+            font-weight: 700;
+            color: var(--success-text);
+        }
+
         .section-box {
-            background: var(--bg-soft); border-radius: 10px; padding: 10px; margin-bottom: 18px;
+            background: var(--bg-soft);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 18px;
         }
+
         .section-tab {
-            display: inline-flex; align-items: center; gap: 8px;
-            background: var(--primary); color: #fff; padding: 6px 14px;
-            border-radius: 8px 8px 0 0; font-size: 0.85rem; font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 8px 8px 0 0;
+            font-size: 0.85rem;
+            font-weight: 600;
         }
+
         .section-box textarea {
-            width: 100%; min-height: 110px; border: 1px solid var(--border);
-            border-radius: 0 8px 8px 8px; padding: 10px 12px; font-size: 0.92rem;
-            background: #f8faff; color: var(--text); resize: vertical;
+            width: 100%;
+            min-height: 110px;
+            border: 1px solid var(--border);
+            border-radius: 0 8px 8px 8px;
+            padding: 10px 12px;
+            font-size: 0.92rem;
+            background: #f8faff;
+            color: var(--text);
+            resize: vertical;
         }
-        .two-col-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+
+        .two-col-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
         .ttd-area {
-            background: #f8faff; border: 1px solid var(--border);
-            border-radius: 0 8px 8px 8px; padding: 10px; text-align: center;
+            background: #f8faff;
+            border: 1px solid var(--border);
+            border-radius: 0 8px 8px 8px;
+            padding: 10px;
+            text-align: center;
         }
+
         .ttd-area canvas {
-            width: 100%; max-width: 100%; height: 110px;
-            background: #fff; border: 1px dashed #94a3b8; border-radius: 6px; touch-action: none;
+            width: 100%;
+            max-width: 100%;
+            height: 110px;
+            background: #fff;
+            border: 1px dashed #94a3b8;
+            border-radius: 6px;
+            touch-action: none;
         }
-        .ttd-preview { margin-bottom: 8px; }
-        .ttd-preview img { max-height: 60px; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
+
+        .ttd-preview {
+            margin-bottom: 8px;
+        }
+
+        .ttd-preview img {
+            max-height: 60px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: #fff;
+        }
+
         .btn-clear {
-            margin-top: 8px; background: #fff; border: 1px solid var(--border);
-            color: var(--primary-dark); border-radius: 6px; padding: 4px 12px; font-size: 0.8rem; cursor: pointer;
+            margin-top: 8px;
+            background: #fff;
+            border: 1px solid var(--border);
+            color: var(--primary-dark);
+            border-radius: 6px;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
         }
+
         .date-box {
-            background: var(--bg-soft); border-radius: 10px; padding: 10px;
+            background: var(--bg-soft);
+            border-radius: 10px;
+            padding: 10px;
         }
+
         .date-box input[type="date"] {
-            width: 100%; margin-top: 6px; padding: 8px 10px;
-            border: 1px solid var(--border); border-radius: 8px; background: #f8faff;
-            font-weight: 600; color: var(--primary-dark);
+            width: 100%;
+            margin-top: 6px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #f8faff;
+            font-weight: 600;
+            color: var(--primary-dark);
         }
+
         .footer-bar {
-            display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-soft);
-            border-radius: 10px; overflow: hidden; margin-bottom: 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--bg-soft);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 18px;
         }
+
         .footer-cell {
-            padding: 10px 14px; display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        .footer-cell > div { flex: 1; }
-        .footer-cell + .footer-cell { border-left: 1px solid var(--border); }
-        .footer-cell label { display: block; font-size: 0.75rem; color: var(--muted); }
+
+        .footer-cell>div {
+            flex: 1;
+        }
+
+        .footer-cell+.footer-cell {
+            border-left: 1px solid var(--border);
+        }
+
+        .footer-cell label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
         .footer-cell input[type="date"] {
-            border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
-            background: #fff; font-weight: 700; color: var(--primary-dark); margin-top: 2px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 8px;
+            background: #fff;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-top: 2px;
         }
-        .petugas-name { font-weight: 700; color: var(--primary-dark); font-size: 0.92rem; margin-top: 2px; }
-        .submit-wrap { display: flex; justify-content: flex-end; gap: 10px; }
+
+        .petugas-name {
+            font-weight: 700;
+            color: var(--primary-dark);
+            font-size: 0.92rem;
+            margin-top: 2px;
+        }
+
+        .submit-wrap {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
         .btn-submit {
-            background: var(--primary); color: #fff; border: none; border-radius: 8px;
-            padding: 10px 22px; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 22px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
         }
-        .btn-submit:hover { background: var(--primary-dark); }
+
+        .btn-submit:hover {
+            background: var(--primary-dark);
+        }
+
         @media (max-width: 640px) {
-            .two-col-form, .footer-bar { grid-template-columns: 1fr; }
-            .footer-cell + .footer-cell { border-left: none; border-top: 1px solid var(--border); }
+
+            .two-col-form,
+            .footer-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-cell+.footer-cell {
+                border-left: none;
+                border-top: 1px solid var(--border);
+            }
         }
     </style>
 </head>
@@ -599,7 +794,7 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
         <!-- Tombol Aksi -->
         <div class="actions">
             <?php if ($statusLaporan === 'menunggu'): ?>
-                <form action="<?= base_url('petugas/tolak/' . $laporan['id'] ) ?>" method="post" style="display:inline;">
+                <form action="<?= base_url('petugas/tolak/' . $laporan['id']) ?>" method="post" style="display:inline;">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-reject">Reject</button>
                 </form>
@@ -627,13 +822,13 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
                         <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-alasan').close()">Tutup</button>
                     </div>
                 </dialog>
-            <?php elseif (empty($tanggapan)): ?>
+            <?php elseif ($statusLaporan === 'diproses' || $statusLaporan === 'selesai' || $statusLaporan === 'menunggu pengesahan'): ?>
                 <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
-                    Balas Keluhan
+                    <?= $adaTanggapan ? 'lihat tanggapan' : 'Balas Laporan' ?>
                 </button>
-            <?php else: ?>
-                <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
-                    Lihat Tindak Lanjut Petugas
+                <?php elseif ($statusLaporan === 'tindak lanjut'): ?>
+                 <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
+                    <?= $adaTanggapan ? 'lihat tindakan Lanjut' : 'Balas Laporan' ?>
                 </button>
             <?php endif ?>
         </div>
@@ -647,266 +842,274 @@ $modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) sessio
 
                 <div class="vox-dialog-body">
                     <?php if ($adaTanggapan): ?>
-                    <div id="view-tanggapan" <?= $modeEditAwal ? 'style="display:none"' : '' ?>>
-                        <div class="vox-dialog-item">
-                            <div class="vox-dialog-label">Tanggal Pemeriksaan</div>
-                            <div><?= esc($tanggapan['tanggal_pemeriksaan'] ?? '-') ?></div>
-                        </div>
-
-                        <div class="vox-dialog-item">
-                            <div class="vox-dialog-label">Hasil Pemeriksaan</div>
-                            <div><?= nl2br(esc($tanggapan['hasil_pemeriksaan'] ?? '-')) ?></div>
-                        </div>
-
-                        <div class="vox-dialog-item">
-                            <div class="vox-dialog-label">Tindakan yang Dilakukan</div>
-                            <div><?= nl2br(esc($tanggapan['tindakan_dilakukan'] ?? '-')) ?></div>
-                        </div>
-
-                        <div class="vox-dialog-item">
-                            <div class="vox-dialog-label">Status Penanganan</div>
-                            <div><?= esc($statusPenanganan !== '' ? ucwords(str_replace('_', ' ', $statusPenanganan)) : '-') ?></div>
-                        </div>
-
-                        <?php if (!empty($tanggapan['target_penyelesaian'])): ?>
+                        <div id="view-tanggapan" <?= $modeEditAwal ? 'style="display:none"' : '' ?>>
                             <div class="vox-dialog-item">
-                                <div class="vox-dialog-label">Target Penyelesaian</div>
-                                <div><?= esc($tanggapan['target_penyelesaian']) ?></div>
+                                <div class="vox-dialog-label">Tanggal Pemeriksaan</div>
+                                <div><?= esc($tanggapan['tanggal_pemeriksaan'] ?? '-') ?></div>
                             </div>
-                        <?php endif ?>
 
-                        <?php if (!empty($tanggapan['tanda_tangan'])): ?>
-                            <div class="vox-dialog-item" style="margin-bottom:0;">
-                                <div class="vox-dialog-label">Tanda Tangan Petugas</div>
-                                <img src="<?= esc(base_url('uploads/tanda_tangan/petugas/' . $tanggapan['tanda_tangan']), 'attr') ?>" height="80" alt="Tanda tangan petugas" style="object-fit:contain; margin-top:4px;">
+                            <div class="vox-dialog-item">
+                                <div class="vox-dialog-label">Hasil Pemeriksaan</div>
+                                <div><?= nl2br(esc($tanggapan['hasil_pemeriksaan'] ?? '-')) ?></div>
                             </div>
-                        <?php endif ?>
-                    </div>
+
+                            <div class="vox-dialog-item">
+                                <div class="vox-dialog-label">Tindakan yang Dilakukan</div>
+                                <div><?= nl2br(esc($tanggapan['tindakan_dilakukan'] ?? '-')) ?></div>
+                            </div>
+
+                            <div class="vox-dialog-item">
+                                <div class="vox-dialog-label">Status Penanganan</div>
+                                <div><?= esc($statusPenanganan !== '' ? ucwords(str_replace('_', ' ', $statusPenanganan)) : '-') ?></div>
+                            </div>
+
+                            <?php if (!empty($tanggapan['target_penyelesaian'])): ?>
+                                <div class="vox-dialog-item">
+                                    <div class="vox-dialog-label">Target Penyelesaian</div>
+                                    <div><?= esc($tanggapan['target_penyelesaian']) ?></div>
+                                </div>
+                            <?php endif ?>
+
+                            <?php if (!empty($tanggapan['tanda_tangan'])): ?>
+                                <div class="vox-dialog-item" style="margin-bottom:0;">
+                                    <div class="vox-dialog-label">Tanda Tangan Petugas</div>
+                                    <img src="<?= esc(base_url('uploads/tanda_tangan/petugas/' . $tanggapan['tanda_tangan']), 'attr') ?>" height="80" alt="Tanda tangan petugas" style="object-fit:contain; margin-top:4px;">
+                                </div>
+                            <?php endif ?>
+
+                        </div>
                     <?php endif ?>
 
                     <div id="form-tanggapan" <?= ($adaTanggapan && ! $modeEditAwal) ? 'style="display:none"' : '' ?>>
-                         <div class="modal-card">
-        <form id="formLapor" class="modal-body" action="<?= esc(base_url('petugas/tanggapan/' . $laporanId), 'attr') ?>" method="post" enctype="multipart/form-data">
-            <?= csrf_field() ?>
+                        <div class="modal-card">
+                            <form id="formLapor" class="modal-body" action="<?= esc(base_url('petugas/tanggapan/' . $laporanId), 'attr') ?>" method="post" enctype="multipart/form-data">
+                                <?= csrf_field() ?>
 
-            <?php if (session()->getFlashdata('error')): ?>
-                <div class="alert-error"><?= esc(session()->getFlashdata('error')) ?></div>
-            <?php endif ?>
+                                <?php if (session()->getFlashdata('error')): ?>
+                                    <div class="alert-error"><?= esc(session()->getFlashdata('error')) ?></div>
+                                <?php endif ?>
 
-            <?php if (! empty($validationErrors)): ?>
-                <div class="alert-error">
-                    <ul style="margin:0; padding-left:18px;">
-                        <?php foreach ($validationErrors as $err): ?>
-                            <li><?= esc($err) ?></li>
-                        <?php endforeach ?>
-                    </ul>
-                </div>
-            <?php endif ?>
+                                <?php if (! empty($validationErrors)): ?>
+                                    <div class="alert-error">
+                                        <ul style="margin:0; padding-left:18px;">
+                                            <?php foreach ($validationErrors as $err): ?>
+                                                <li><?= esc($err) ?></li>
+                                            <?php endforeach ?>
+                                        </ul>
+                                    </div>
+                                <?php endif ?>
 
-            <!-- Status Penanganan -->
-            <div class="status-bar">
-                <div class="status-icon">&#10003;</div>
-                <div class="status-box">
-                    <span class="status-label">Status Penanganan</span>
-                    <div class="status-options">
-                        <label class="status-pill">
-                            <input type="radio" name="statusPenanganan" value="selesai" <?= $statusVal === 'selesai' ? 'checked' : '' ?> required>
-                            <span>Selesai</span>
-                        </label>
-                        <label class="status-pill">
-                            <input type="radio" name="statusPenanganan" value="dalam proses" <?= $statusVal === 'dalam proses' ? 'checked' : '' ?>>
-                            <span>Dalam Proses</span>
-                        </label>
-                        <label class="status-pill">
-                            <input type="radio" name="statusPenanganan" value="menunggu pengadaan/penggantian" <?= $statusVal === 'menunggu pengadaan/penggatian' ? 'checked' : '' ?>>
-                            <span>Menunggu Pengadaan</span>
-                        </label>
-                        <label class="status-pill">
-                            <input type="radio" name="statusPenanganan" value="diteruskan ke unit terkait" <?= $statusVal === 'diteruskan ke unit terkait' ? 'checked' : '' ?>>
-                            <span>Diteruskan</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
+                                <!-- Status Penanganan -->
+                                <div class="status-bar">
+                                    <div class="status-icon">&#10003;</div>
+                                    <div class="status-box">
+                                        <span class="status-label">Status Penanganan</span>
+                                        <div class="status-options">
+                                            <label class="status-pill">
+                                                <input type="radio" name="statusPenanganan" value="selesai" <?= $statusVal === 'selesai' ? 'checked' : '' ?> required>
+                                                <span>Selesai</span>
+                                            </label>
+                                            <label class="status-pill">
+                                                <input type="radio" name="statusPenanganan" value="dalam proses" <?= $statusVal === 'dalam proses' ? 'checked' : '' ?>>
+                                                <span>Dalam Proses</span>
+                                            </label>
+                                            <label class="status-pill">
+                                                <input type="radio" name="statusPenanganan" value="menunggu pengadaan/penggantian" <?= $statusVal === 'menunggu pengadaan/penggatian' ? 'checked' : '' ?>>
+                                                <span>Menunggu Pengadaan</span>
+                                            </label>
+                                            <label class="status-pill">
+                                                <input type="radio" name="statusPenanganan" value="diteruskan ke unit terkait" <?= $statusVal === 'diteruskan ke unit terkait' ? 'checked' : '' ?>>
+                                                <span>Diteruskan</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
 
-            <!-- Hasil Pemeriksaan -->
-            <div class="section-box">
-                <label for="hasilPemeriksaan" class="section-tab">&#128196; Hasil Pemeriksaan</label>
-                <textarea name="hasilPemeriksaan" id="hasilPemeriksaan" maxlength="500"
-                    placeholder="Hasil Pemeriksaan Petugas..." required><?= esc($hasilVal) ?></textarea>
-            </div>
+                                <!-- Hasil Pemeriksaan -->
+                                <div class="section-box">
+                                    <label for="hasilPemeriksaan" class="section-tab">&#128196; Hasil Pemeriksaan</label>
+                                    <textarea name="hasilPemeriksaan" id="hasilPemeriksaan" maxlength="500"
+                                        placeholder="Hasil Pemeriksaan Petugas..." required><?= esc($hasilVal) ?></textarea>
+                                </div>
 
-            <!-- Tindakan Yang Dilakukan -->
-            <div class="section-box">
-                <label for="tindakan" class="section-tab">&#9881; Tindakan Yang Dilakukan</label>
-                <textarea name="tindakan" id="tindakan" maxlength="500"
-                    placeholder="Tindakan Yang Dilakukan Oleh Petugas" required><?= esc($tindakanVal) ?></textarea>
-            </div>
+                                <!-- Tindakan Yang Dilakukan -->
+                                <div class="section-box">
+                                    <label for="tindakan" class="section-tab">&#9881; Tindakan Yang Dilakukan</label>
+                                    <textarea name="tindakan" id="tindakan" maxlength="500"
+                                        placeholder="Tindakan Yang Dilakukan Oleh Petugas" required><?= esc($tindakanVal) ?></textarea>
+                                </div>
 
-            <!-- Tanda Tangan & Tanggal Pemeriksaan -->
-            <div class="two-col-form">
-                <div class="section-box" style="margin-bottom:0;">
-                    <div class="section-tab">&#9998; Tanda Tangan Petugas</div>
-                    <div class="ttd-area">
-                        <?php if ($isEdit && ! empty($ttdLama)) : ?>
-                            <div class="ttd-preview">
-                                <div style="font-size:0.75rem; color:var(--muted); margin-bottom:4px;">Tanda tangan saat ini:</div>
-                                <img src="<?= esc(base_url('uploads/tanda_tangan/petugas/' . $ttdLama), 'attr') ?>" alt="Tanda tangan saat ini">
-                            </div>
-                        <?php endif ?>
-                        <canvas id="ttd" width="300" height="110"></canvas>
-                        <input type="hidden" name="ttdData" id="ttdData">
-                        <div>
-                            <button type="button" class="btn-clear" onclick="hapus()">Hapus</button>
+                                <!-- Tanda Tangan & Tanggal Pemeriksaan -->
+                                <div class="two-col-form">
+                                    <div class="section-box" style="margin-bottom:0;">
+                                        <div class="section-tab">&#9998; Tanda Tangan Petugas</div>
+                                        <div class="ttd-area">
+                                            <?php if ($isEdit && ! empty($ttdLama)) : ?>
+                                                <div class="ttd-preview">
+                                                    <div style="font-size:0.75rem; color:var(--muted); margin-bottom:4px;">Tanda tangan saat ini:</div>
+                                                    <img src="<?= esc(base_url('uploads/tanda_tangan/petugas/' . $ttdLama), 'attr') ?>" alt="Tanda tangan saat ini">
+                                                </div>
+                                            <?php endif ?>
+                                            <canvas id="ttd" width="300" height="110"></canvas>
+                                            <input type="hidden" name="ttdData" id="ttdData">
+                                            <div>
+                                                <button type="button" class="btn-clear" onclick="hapus()">Hapus</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="date-box">
+                                        <label for="tanggalPemeriksaan" class="section-tab">&#128197; Tanggal pemeriksaan</label>
+                                        <input type="date" name="tanggalPemeriksaan" id="tanggalPemeriksaan" value="<?= esc($tglPeriksa) ?>" required>
+                                    </div>
+                                </div>
+
+                                <br>
+
+                                <!-- Target Penyelesaian & Nama Petugas -->
+                                <div class="footer-bar">
+                                    <div class="footer-cell">
+                                        <span style="font-size:1.3rem; color:var(--primary);">&#128197;</span>
+                                        <div>
+                                            <label for="target">Target Penyelesaian</label>
+                                            <input type="date" name="target" id="target" value="<?= esc($targetVal) ?>">
+                                        </div>
+                                    </div>
+                                    <div class="footer-cell">
+                                        <span style="font-size:1.3rem; color:var(--primary);">&#128100;</span>
+                                        <div>
+                                            <label>Petugas</label>
+                                            <div class="petugas-name"><?= esc($namaPetugasTampil) ?></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="submit-wrap">
+                                    <button type="submit" class="btn-submit">
+                                        <?= $isEdit ? 'Update Balasan' : 'Submit Balasan' ?>
+                                    </button>
+                                </div>
+                            </form>
                         </div>
-                    </div>
-                </div>
-
-                <div class="date-box">
-                    <label for="tanggalPemeriksaan" class="section-tab">&#128197; Tanggal pemeriksaan</label>
-                    <input type="date" name="tanggalPemeriksaan" id="tanggalPemeriksaan" value="<?= esc($tglPeriksa) ?>" required>
-                </div>
-            </div>
-
-            <br>
-
-            <!-- Target Penyelesaian & Nama Petugas -->
-            <div class="footer-bar">
-                <div class="footer-cell">
-                    <span style="font-size:1.3rem; color:var(--primary);">&#128197;</span>
-                    <div>
-                        <label for="target">Target Penyelesaian</label>
-                        <input type="date" name="target" id="target" value="<?= esc($targetVal) ?>">
-                    </div>
-                </div>
-                <div class="footer-cell">
-                    <span style="font-size:1.3rem; color:var(--primary);">&#128100;</span>
-                    <div>
-                        <label>Petugas</label>
-                        <div class="petugas-name"><?= esc($namaPetugasTampil) ?></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="submit-wrap">
-                <button type="submit" class="btn-submit">
-                    <?= $isEdit ? 'Update Balasan' : 'Submit Balasan' ?>
-                </button>
-            </div>
-        </form>
-    </div>
                     </div>
                 </div>
 
                 <div class="vox-dialog-footer">
-                    <?php if ($adaTanggapan && $statusLaporan !== 'selesai'): ?>
+                    <?php if ($status_penanganan === 'dalam proses'|| $statusLaporan  === 'tindak lanjut'): ?>
                         <button type="button" id="btn-edit-vox" class="btn btn-edit-vox" onclick="bukaEdit()" <?= $modeEditAwal ? 'style="display:none"' : '' ?>>Edit</button>
                         <button type="button" id="btn-batal-vox" class="btn btn-secondary-vox" onclick="batalEdit()" <?= $modeEditAwal ? '' : 'style="display:none"' ?>>Batal</button>
+                    <?php else: ?>
+                    <?php endif ?>
+                        <?php if ($status_penanganan === 'selesai'):?>
+                        <form action="<?= site_url('petugas/ajukan/' . $laporan['id']) ?>" method="post" onsubmit="return confirm('Yakin ingin mengajukan pengesahan? Setelah melakukan pengesahan Tidak akan Lagi bisa Melakukan Aksi Edit');">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn btn-primary">Ajukan Pengesahan</button>
+                        </form>
                     <?php endif ?>
                     <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-tanggapan').close()">Tutup</button>
-                </div>
+                    </>
             </dialog>
         <?php endif ?>
     </main>
-<script>
-    const isEditMode = <?= $isEdit ? 'true' : 'false' ?>;
-    const bukaDialog = <?= $modeEditAwal ? 'true' : 'false' ?>;
-    const canvas = document.getElementById("ttd");
-    const formLapor = document.getElementById("formLapor");
-    const ttdDataInput = document.getElementById("ttdData");
-    const ctx = canvas ? canvas.getContext("2d") : null;
-    let lagiGambar = false;
-    let adaTtd = false;
+    <script>
+        const isEditMode = <?= $isEdit ? 'true' : 'false' ?>;
+        const bukaDialog = <?= $modeEditAwal ? 'true' : 'false' ?>;
+        const canvas = document.getElementById("ttd");
+        const formLapor = document.getElementById("formLapor");
+        const ttdDataInput = document.getElementById("ttdData");
+        const ctx = canvas ? canvas.getContext("2d") : null;
+        let lagiGambar = false;
+        let adaTtd = false;
 
-    function sesuaikanResolusiCanvas() {
-        if (!canvas) return;
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-            canvas.width = Math.round(rect.width);
-            canvas.height = Math.round(rect.height);
-            ctx.lineWidth = 2;
-            ctx.lineCap = "round";
-            ctx.strokeStyle = "#0f172a";
+        function sesuaikanResolusiCanvas() {
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                canvas.width = Math.round(rect.width);
+                canvas.height = Math.round(rect.height);
+                ctx.lineWidth = 2;
+                ctx.lineCap = "round";
+                ctx.strokeStyle = "#0f172a";
+                adaTtd = false;
+            }
+        }
+        sesuaikanResolusiCanvas();
+        window.addEventListener("resize", sesuaikanResolusiCanvas);
+
+        function posisi(e) {
+            const r = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - r.left,
+                y: e.clientY - r.top
+            };
+        }
+
+        function hapus() {
+            if (!canvas) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ttdDataInput.value = "";
             adaTtd = false;
         }
-    }
-    sesuaikanResolusiCanvas();
-    window.addEventListener("resize", sesuaikanResolusiCanvas);
 
-    function posisi(e) {
-        const r = canvas.getBoundingClientRect();
-        return {
-            x: e.clientX - r.left,
-            y: e.clientY - r.top
-        };
-    }
+        if (canvas && formLapor) {
+            canvas.addEventListener("pointerdown", function(e) {
+                lagiGambar = true;
+                const p = posisi(e);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                canvas.setPointerCapture(e.pointerId);
+            });
 
-    function hapus() {
-        if (!canvas) return;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ttdDataInput.value = "";
-        adaTtd = false;
-    }
+            canvas.addEventListener("pointermove", function(e) {
+                if (!lagiGambar) return;
+                const p = posisi(e);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+                adaTtd = true;
+            });
 
-    if (canvas && formLapor) {
-        canvas.addEventListener("pointerdown", function(e) {
-            lagiGambar = true;
-            const p = posisi(e);
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            canvas.setPointerCapture(e.pointerId);
-        });
+            canvas.addEventListener("pointerup", function() {
+                lagiGambar = false;
+            });
 
-        canvas.addEventListener("pointermove", function(e) {
-            if (!lagiGambar) return;
-            const p = posisi(e);
-            ctx.lineTo(p.x, p.y);
-            ctx.stroke();
-            adaTtd = true;
-        });
+            formLapor.addEventListener("submit", function(e) {
+                if (!isEditMode && !adaTtd) {
+                    e.preventDefault();
+                    alert("Tanda tangan wajib diisi.");
+                    return;
+                }
+                ttdDataInput.value = adaTtd ? canvas.toDataURL("image/png") : "";
+            });
+        }
 
-        canvas.addEventListener("pointerup", function() {
-            lagiGambar = false;
-        });
+        function tampil(id, show) {
+            const el = document.getElementById(id);
+            if (el) el.style.display = show ? "" : "none";
+        }
 
-        formLapor.addEventListener("submit", function(e) {
-            if (!isEditMode && !adaTtd) {
-                e.preventDefault();
-                alert("Tanda tangan wajib diisi.");
-                return;
-            }
-            ttdDataInput.value = adaTtd ? canvas.toDataURL("image/png") : "";
-        });
-    }
-
-    function tampil(id, show) {
-        const el = document.getElementById(id);
-        if (el) el.style.display = show ? "" : "none";
-    }
-
-    function bukaEdit() {
-        tampil("view-tanggapan", false);
-        tampil("form-tanggapan", true);
-        tampil("btn-edit-vox", false);
-        tampil("btn-batal-vox", true);
-        sesuaikanResolusiCanvas();
-    }
-
-    function batalEdit() {
-        tampil("form-tanggapan", false);
-        tampil("view-tanggapan", true);
-        tampil("btn-batal-vox", false);
-        tampil("btn-edit-vox", true);
-    }
-
-    if (bukaDialog) {
-        const dlg = document.getElementById("popup-tanggapan");
-        if (dlg) {
-            dlg.showModal();
+        function bukaEdit() {
+            tampil("view-tanggapan", false);
+            tampil("form-tanggapan", true);
+            tampil("btn-edit-vox", false);
+            tampil("btn-batal-vox", true);
             sesuaikanResolusiCanvas();
         }
-    }
-</script>
+
+        function batalEdit() {
+            tampil("form-tanggapan", false);
+            tampil("view-tanggapan", true);
+            tampil("btn-batal-vox", false);
+            tampil("btn-edit-vox", true);
+        }
+
+        if (bukaDialog) {
+            const dlg = document.getElementById("popup-tanggapan");
+            if (dlg) {
+                dlg.showModal();
+                sesuaikanResolusiCanvas();
+            }
+        }
+    </script>
 </body>
 
 </html>

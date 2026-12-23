@@ -25,7 +25,7 @@ class PengesahanController extends BaseController
         $pengesahanModel = new PengesahanLaporanModel();
         $laporanModel    = new LaporanModel();
 
-        $laporan = $laporanModel->getLaporanByAny(['laporan_id' => $laporan_idjj]);
+        $laporan = $laporanModel->getLaporanByAny(['laporan_id' => $laporan_id]);
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }

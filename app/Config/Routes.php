@@ -18,6 +18,7 @@ $routes->get('beranda', 'PublicController::beranda');
 $routes->get('login', '\App\Controllers\AuthController::login', ['as' => 'login']);
 $routes->post('login', '\App\Controllers\AuthController::attemptLogin');
 $routes->get('logout', '\App\Controllers\AuthController::logout', ['as' => 'logout']);
+$routes->get('ekspor/detail/(:num)', 'Export\ExportController::detail/$1', ['filter' => 'login']);
 
 // REDIRECT DASHBOARD Sesuai Role Setelah Login
 $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
@@ -57,6 +58,7 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->get('tanggap/(:num)', 'Petugas\PetugasController::tanggap/$1');
     $routes->post('tanggapan/(:num)', 'Petugas\PetugasController::tanggapan/$1');
     $routes->get('lihat/(:num)', 'petugas\PetugasController::lihat/$1');
+    $routes->post('ajukan/(:num)','Petugas\PetugasController::menunggu_pengesahan/$1');
 });
 
 // USER ROUTES
@@ -70,10 +72,10 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
 
 // EKSPOR
 $routes->group('ekspor', ['filter' => 'role:user,petugas,admin'], static function ($routes) {
-    $routes->get('ekspor', 'Export\ExportController::index');
-    $routes->get('ekspor/(:num)', 'Export\ExportController::exportSingle/$1');
-    $routes->get('ekspor/bulan/(:segment)', 'Export\ExportController::exportByMonth/$1');
-    $routes->get('ekspor/minggu/(:segment)', 'Export\ExportController::exportByWeek/$1');
+    $routes->get('/', 'Export\ExportController::index');
+    $routes->get('(:num)', 'Export\ExportController::exportSingle/$1');
+    $routes->get('bulan/(:segment)', 'Export\ExportController::exportByMonth/$1');
+    $routes->get('minggu/(:segment)', 'Export\ExportController::exportByWeek/$1');
 });
 
 // PROFIL (avatar)

@@ -18,6 +18,7 @@
         <a href="<?= base_url('beranda'); ?>">Beranda</a>
         <a href="<?= base_url('admin/users'); ?>">Pengguna</a>
         <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
+        <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
         <a href="<?= url_to('logout') ?>">Logout</a>
     </nav>
     <h3>Dashboard Admin</h3>

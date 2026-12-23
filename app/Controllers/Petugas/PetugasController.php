@@ -9,23 +9,58 @@ use App\Models\TanggapanLaporanModel;
 use App\Models\PengesahanLaporanModel;
 use RuntimeException;
 use InvalidArgumentException;
-use DomainException;
 use Throwable;
+use DomainException;
 
 class PetugasController extends BaseController
 {
+    /**
+     * Helper internal untuk mengambil nama petugas yang sedang login.
+     */
+    private function getNamaPetugas(): string
+    {
+        helper('auth');
+
+        $currentUser = function_exists('user') ? user() : null;
+
+        return $currentUser->nama_lengkap
+            ?? $currentUser->nama
+            ?? $currentUser->username
+            ?? $currentUser->email
+            ?? 'Petugas';
+    }
+
     public function dashboard()
     {
-        $allowed = ['menunggu', 'diproses', 'tindak lanjut', 'ditolak', 'selesai', 'semua'];
-        $status  = $this->request->getGet('status') ?? 'semua';
+        $allowed = [
+            'menunggu',
+            'diproses',
+            'tindak lanjut',
+            'menunggu pengesahan', // ditambahkan agar filter URL berfungsi
+            'ditolak',
+            'selesai',
+            'semua',
+        ];
+
+        $status = $this->request->getGet('status') ?? 'semua';
         if (! in_array($status, $allowed, true)) {
             $status = 'semua';
         }
 
-        // Statistik (model baru tiap hitung supaya tidak saling terpengaruh)
-        $hitung = fn(?string $s = null) => $s === null
-            ? (new LaporanModel())->countAllResults()
-            : (new LaporanModel())->where('status', $s)->countAllResults();
+        // Statistik dalam 1 query agregat (lebih ringan dari 7 query terpisah)
+        $statModel = new LaporanModel();
+        $rows = $statModel
+            ->select('status, COUNT(*) as jumlah')
+            ->groupBy('status')
+            ->findAll();
+
+        $counts = [];
+        $total  = 0;
+        foreach ($rows as $row) {
+            $jumlah = (int) $row['jumlah'];
+            $counts[$row['status']] = $jumlah;
+            $total += $jumlah;
+        }
 
         // Daftar laporan + filter (harus sebelum paginate)
         $model = new LaporanModel();
@@ -35,74 +70,66 @@ class PetugasController extends BaseController
         $laporan = $model->orderBy('created_at', 'DESC')->paginate(5);
 
         return view('petugas/dashboard', [
-            'total'               => $hitung(),
-            'baru'                => $hitung('menunggu'),
-            'diproses'            => $hitung('diproses'),
-            'tindak_lanjut'       => $hitung('tindak lanjut'),
-            'ditolak'             => $hitung('ditolak'),
-            'selesai'             => $hitung('selesai'),
-            'menunggu_pengesahan' => $hitung('menunggu pengesahan'),
+            'total'               => $total,
+            'baru'                => $counts['menunggu'] ?? 0,
+            'diproses'            => $counts['diproses'] ?? 0,
+            'tindak_lanjut'       => $counts['tindak lanjut'] ?? 0,
+            'ditolak'             => $counts['ditolak'] ?? 0,
+            'selesai'             => $counts['selesai'] ?? 0,
+            'menunggu_pengesahan' => $counts['menunggu pengesahan'] ?? 0,
             'laporan'             => $laporan,
             'pager'               => $model->pager,
             'status'              => $status,
         ]);
     }
 
-    /*  public function keluhan()
-    {
-        $status = $this->request->getGet('status') ?? 'menunggu';
-        $model  = new LaporanModel();
-
-        if ($status === 'menunggu') {
-            $model->where('status !=', 'selesai');
-        } elseif ($status !== 'semua') {
-            $model->where('status', $status);
-        }
-
-        return view('petugas/keluhan', [
-            'laporan' => $model->orderBy('created_at', 'DESC')->paginate(10),
-            'pager'   => $model->pager,
-            'status'  => $status,
-        ]);
-    }*/
-
-    public function detail(int $id)
+    public function detail($id)
     {
         $laporan = (new LaporanModel())->find($id);
-
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }
+
         $tanggapan = (new TanggapanLaporanModel())
             ->where('laporan_id', $id)
             ->first();
 
         $statusPenanganan = (string) ($tanggapan['status_penanganan'] ?? '');
-        $currentUser = function_exists('user') ? user() : null;
-        $namaPetugas = $currentUser->nama_lengkap
-            ?? $currentUser->nama
-            ?? $currentUser->username
-            ?? $currentUser->email
-            ?? 'Petugas';
 
         return view('petugas/detail', [
-            'tanggapan'   => $tanggapan ?? [],
             'laporan'           => $laporan,
+            'tanggapan'         => $tanggapan ?? [], // duplikat key dihapus
             'status_penanganan' => $statusPenanganan,
-            'namaPetugas' => $namaPetugas
+            'namaPetugas'       => $this->getNamaPetugas(),
         ]);
     }
 
-    public function proses(int $id)
+    public function proses($id)
     {
-        (new LaporanModel())->update($id, [
+        $model   = new LaporanModel();
+        $laporan = $model->find($id);
+        if (! $laporan) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $rules = [
+            'status'    => 'required|in_list[menunggu,diproses,tindak lanjut,menunggu pengesahan,ditolak,selesai]',
+            'tanggapan' => 'permit_empty|max_length[500]',
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $model->update($id, [
             'status'    => $this->request->getPost('status'),
-            'tanggapan' => $this->request->getPost('tanggapan'),
+            'tanggapan' => trim((string) $this->request->getPost('tanggapan')),
         ]);
-        return redirect()->to('/petugas/keluhan')->with('pesan', 'Laporan diperbarui.');
+
+        return redirect()->to('/petugas/dashboard')->with('pesan', 'Laporan diperbarui.');
     }
 
-    public function setujui(int $id)
+    public function setujui($id)
     {
         $model   = new LaporanModel();
         $laporan = $model->find($id);
@@ -113,40 +140,119 @@ class PetugasController extends BaseController
 
         if ($laporan['status'] === 'menunggu') {
             $model->update($id, ['status' => 'diproses']);
+            return redirect()->back()->with('pesan', 'Laporan disetujui dan sedang diproses.');
         }
 
-        return redirect()->back();
+        return redirect()->back()->with('error', 'Laporan tidak dapat disetujui karena status bukan menunggu.');
     }
 
-    // DIUBAH: alasan penolakan wajib dan disimpan ke kolom alasan_ditolak
-    public function tolak(int $id)
+    public function tolak($id)
     {
         $model   = new LaporanModel();
         $laporan = $model->find($id);
         $alasan  = trim((string) $this->request->getPost('alasan'));
-        $petugasId = user_id();
-        $now = date('Y-m-d');
 
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
         }
-        if ($laporan['status'] === 'menunggu' && $alasan !== '') {
+
+        if ($alasan === '') {
+            return redirect()->back()->with('error', 'Alasan penolakan wajib diisi.');
+        }
+
+        if ($laporan['status'] === 'menunggu') {
             $model->update($id, [
                 'status'         => 'ditolak',
                 'alasan_ditolak' => $alasan,
-                'petugas_id' => $petugasId,
-                'updated_at' => $now,
             ]);
+            return redirect()->back()->with('pesan', 'Laporan telah ditolak.');
         }
 
-        return redirect()->back();
+        return redirect()->back()->with('error', 'Laporan tidak dapat ditolak karena status bukan menunggu.');
     }
 
-    // menampilkan form balasan
-    public function tanggap(int $id)
+    public function menunggu_pengesahan($id)
     {
         helper('auth');
 
+        $laporanId = (int) $id;
+        if ($laporanId <= 0) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $petugasId = (int) user_id();
+        $petugas   = user();
+        if ($petugasId <= 0 || ! $petugas) {
+            return redirect()->to('/login')->with('error', 'Sesi petugas tidak valid.');
+        }
+
+        $laporanModel    = new LaporanModel();
+        $tanggapanModel  = new TanggapanLaporanModel();
+        $pengesahanModel = new PengesahanLaporanModel();
+
+        $laporan = $laporanModel->find($laporanId);
+        if (! $laporan) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if (($laporan['status'] ?? null) !== 'diproses') {
+            return redirect()->back()->with('error', 'Hanya laporan berstatus diproses yang dapat diajukan untuk pengesahan.');
+        }
+
+        $tanggapan = $tanggapanModel->where('laporan_id', $laporanId)->first();
+        if (! $tanggapan) {
+            return redirect()->back()->with('error', 'Isi tanggapan petugas terlebih dahulu sebelum mengajukan pengesahan.');
+        }
+
+        $namaPetugas    = trim((string) ($petugas->full_name ?? $petugas->username ?? 'Petugas'));
+        $jabatanPetugas = trim((string) ($this->request->getPost('jabatanPetugas') ?? 'Petugas Penerima Laporan'));
+        $tanggalSah     = (string) ($tanggapan['tanggal_pemeriksaan'] ?? date('Y-m-d'));
+        $ttdPetugas     = $tanggapan['tanda_tangan'] ?? null;
+
+        if (empty($ttdPetugas)) {
+            return redirect()->back()->with('error', 'Tanda tangan petugas pada tanggapan belum tersedia.');
+        }
+
+        $db = $laporanModel->db;
+        $db->transStart();
+
+        try {
+            if ($laporanModel->update($laporanId, ['status' => 'menunggu pengesahan']) === false) {
+                throw new RuntimeException('Gagal memperbarui status laporan menjadi menunggu pengesahan.');
+            }
+
+            $pengesahanModel->updatePihakPengesahan($laporanId, 'petugas', [
+                'nama'         => $namaPetugas,
+                'jabatan'      => $jabatanPetugas,
+                'tanggal'      => $tanggalSah,
+                'tanda_tangan' => $ttdPetugas,
+                'user_id'      => $petugasId,
+            ]);
+
+            $db->transComplete();
+
+            if ($db->transStatus() === false) {
+                throw new RuntimeException('Transaksi pengajuan pengesahan gagal.');
+            }
+
+            return redirect()->back()->with('pesan', 'Laporan diajukan untuk pengesahan.');
+        } catch (DomainException | InvalidArgumentException $e) {
+            $db->transRollback();
+
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Gagal mengajukan pengesahan laporan #{id}: {msg}', [
+                'id'  => $laporanId,
+                'msg' => $e->getMessage(),
+            ]);
+
+            return redirect()->back()->with('error', 'Terjadi kesalahan saat mengajukan pengesahan.');
+        }
+    }
+
+    public function tanggap($id)
+    {
         $laporan = (new LaporanModel())->find($id);
         if (! $laporan) {
             throw PageNotFoundException::forPageNotFound();
@@ -156,21 +262,14 @@ class PetugasController extends BaseController
             ->where('laporan_id', $id)
             ->first();
 
-        $currentUser = function_exists('user') ? user() : null;
-        $namaPetugas = $currentUser->nama_lengkap
-            ?? $currentUser->nama
-            ?? $currentUser->username
-            ?? $currentUser->email
-            ?? 'Petugas';
         return view('petugas/detail', [
             'laporan'     => $laporan,
             'tanggapan'   => $tanggapan ?? [],
-            'namaPetugas' => $namaPetugas,
-
+            'namaPetugas' => $this->getNamaPetugas(),
         ]);
     }
 
-    public function lihat(int $id)
+    public function lihat($id)
     {
         $laporan = (new LaporanModel())->find($id);
         if (! $laporan) {
@@ -191,7 +290,7 @@ class PetugasController extends BaseController
         ]);
     }
 
-    // menyimpan atau memperbarui isi form balasan ke tabel tanggapan_laporan
+    // Menyimpan atau memperbarui isi form balasan ke tabel tanggapan_laporan
     public function tanggapan(int $id)
     {
         helper('auth');
@@ -200,9 +299,8 @@ class PetugasController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $laporanModel    = new LaporanModel();
-        $tanggapanModel  = new TanggapanLaporanModel();
-        $pengesahanModel = new PengesahanLaporanModel();
+        $laporanModel   = new LaporanModel();
+        $tanggapanModel = new TanggapanLaporanModel();
 
         $laporan = $laporanModel->find($id);
         if (! $laporan) {
@@ -248,14 +346,10 @@ class PetugasController extends BaseController
         $namaTtdFinal = $namaTtdBaru ?? $ttdLama;
         [$enumStatus, $statusLaporan] = $this->mapStatusPenanganan((string) $this->request->getPost('statusPenanganan'));
 
-        $tanggalPemeriksaan = (string) $this->request->getPost('tanggalPemeriksaan');
-        $namaPetugas        = trim((string) ($petugas->full_name ?? $petugas->username ?? 'Petugas'));
-        $jabatanPetugas     = trim((string) ($this->request->getPost('jabatanPetugas') ?? 'Petugas Penerima Laporan'));
-
         $payloadTanggapan = [
             'laporan_id'          => $id,
             'petugas_id'          => $petugasId,
-            'tanggal_pemeriksaan' => $tanggalPemeriksaan,
+            'tanggal_pemeriksaan' => (string) $this->request->getPost('tanggalPemeriksaan'),
             'hasil_pemeriksaan'   => trim((string) $this->request->getPost('hasilPemeriksaan')),
             'tindakan_dilakukan'  => trim((string) $this->request->getPost('tindakan')),
             'status_penanganan'   => $enumStatus,
@@ -269,16 +363,6 @@ class PetugasController extends BaseController
         try {
             $tanggapanModel->simpanTanggapan($id, $payloadTanggapan);
 
-            if (! $isEdit) {
-                $pengesahanModel->updatePihakPengesahan($id, 'petugas', [
-                    'nama'         => $namaPetugas,
-                    'jabatan'      => $jabatanPetugas,
-                    'tanggal'      => $tanggalPemeriksaan,
-                    'tanda_tangan' => $namaTtdFinal,
-                    'user_id'      => $petugasId,
-                ]);
-            }
-
             if ($laporanModel->update($id, ['status' => $statusLaporan]) === false) {
                 throw new RuntimeException('Gagal memperbarui status laporan.');
             }
@@ -289,7 +373,6 @@ class PetugasController extends BaseController
                 throw new RuntimeException('Transaksi penyimpanan tanggapan gagal.');
             }
 
-            // Hapus file TTD lama hanya setelah transaksi benar-benar commit
             if ($namaTtdBaru !== null && ! empty($ttdLama)) {
                 $pathLama = FCPATH . 'uploads/tanda_tangan/petugas/' . basename((string) $ttdLama);
                 if (is_file($pathLama)) {
@@ -320,7 +403,7 @@ class PetugasController extends BaseController
     private function mapStatusPenanganan(string $input): array
     {
         $peta = [
-            'selesai'                        => ['selesai',                        'menunggu pengesahan'],
+            'selesai'                        => ['selesai',                        'diproses'],
             'dalam proses'                   => ['dalam proses',                   'diproses'],
             'menunggu pengadaan/penggantian' => ['menunggu pengadaan/penggantian', 'tindak lanjut'],
             'diteruskan ke unit terkait'     => ['diteruskan ke unit terkait',     'tindak lanjut'],
@@ -373,8 +456,7 @@ class PetugasController extends BaseController
 
     public function index()
     {
-        $model = new LaporanModel();
-
+        $model   = new LaporanModel();
         $laporan = $model->orderBy('created_at', 'DESC')->paginate(10);
 
         return view('Users/riwayat', [
