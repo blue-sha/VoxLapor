@@ -8,17 +8,17 @@
  * @var string $nama_petugas
  */
 
-$isEdit           = $isEdit ?? false;
-$tanggapan        = $tanggapan ?? [];
+$isEdit            = $isEdit ?? false;
+$tanggapan         = $tanggapan ?? [];
 $namaPetugasTampil = $namaPetugas ?? ($nama_petugas ?? 'Petugas');
-$statusVal        = old('statusPenanganan', $tanggapan['status_penanganan'] ?? '');
-$hasilVal         = old('hasilPemeriksaan', $tanggapan['hasil_pemeriksaan'] ?? '');
+$statusVal         = old('statusPenanganan', $tanggapan['status_penanganan'] ?? '');
+$hasilVal          = old('hasilPemeriksaan', $tanggapan['hasil_pemeriksaan'] ?? '');
 $tindakanVal       = old('tindakan', $tanggapan['tindakan_dilakukan'] ?? '');
-$tglPeriksa       = old('tanggalPemeriksaan', $tanggapan['tanggal_pemeriksaan'] ?? '');
-$targetVal        = old('target', $tanggapan['target_penyelesaian'] ?? '');
-$ttdLama          = $tanggapan['ttd'] ?? '';
-$validationErrors = session('errors') ?? [];
-$laporanId        = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
+$tglPeriksa        = old('tanggalPemeriksaan', $tanggapan['tanggal_pemeriksaan'] ?? '');
+$targetVal         = old('target', $tanggapan['target_penyelesaian'] ?? '');
+$ttdLama           = $tanggapan['ttd'] ?? '';
+$validationErrors  = session('errors') ?? [];
+$laporanId         = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -28,118 +28,347 @@ $laporanId        = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
     <title><?= $isEdit ? 'Edit Balasan Laporan' : 'Balas Laporan' ?> - VoxLapor</title>
     <style>
         :root {
-            --primary: #1428b8;
-            --primary-dark: #0b1978;
-            --bg-soft: #eef2ff;
-            --bg-tab: #dbe4ff;
-            --border: #c7d2fe;
-            --text: #1e293b;
-            --muted: #64748b;
-            --success-bg: #dcfce7;
-            --success-text: #15803d;
-            --danger-bg: #fef2f2;
-            --danger-text: #b91c1c;
+            --accent: #f59e0b;
+            --accent-deep: #d97706;
+            --glass: rgba(24, 29, 54, 0.62);
+            --glass-strong: rgba(16, 20, 40, 0.84);
+            --glass-input: rgba(15, 19, 36, 0.65);
+            --border: rgba(255, 255, 255, 0.20);
+            --text: #f8fafc;
+            --muted: #cbd5e1;
+            --danger-bg: rgba(185, 28, 28, 0.25);
+            --danger-text: #fecaca;
+            --bg-mountain: url('<?= esc(base_url('assets/img/bg-mountain.jpg'), 'attr') ?>');
         }
-        *, *::before, *::after { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-        body { margin: 0; background: #f1f5f9; color: var(--text); padding: 24px 16px; }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 28px 16px;
+            color: var(--text);
+            background:
+                linear-gradient(180deg, rgba(13, 17, 36, 0.74) 0%, rgba(28, 25, 48, 0.64) 55%, rgba(15, 18, 34, 0.88) 100%),
+                var(--bg-mountain) center / cover fixed no-repeat,
+                linear-gradient(135deg, #1b2244 0%, #3b2d4a 55%, #161b33 100%);
+        }
+
         .modal-card {
-            max-width: 760px; margin: 0 auto; background: #fff;
-            border: 2px solid var(--primary); border-radius: 14px; overflow: hidden;
-            box-shadow: 0 12px 30px rgba(15, 23, 82, 0.12);
+            max-width: 780px;
+            margin: 0 auto;
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 22px 50px rgba(10, 14, 30, 0.55);
         }
+
         .modal-header {
-            background: var(--primary); color: #fff; padding: 14px 20px;
-            display: flex; justify-content: space-between; align-items: center;
+            background: var(--glass-strong);
+            border-bottom: 1px solid var(--border);
+            color: #fff;
+            padding: 15px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
-        .modal-header h2 { margin: 0; font-size: 1.15rem; }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
         .close-link {
-            color: #fff; text-decoration: none; font-size: 1.4rem; line-height: 1; padding: 0 6px;
+            color: #fff;
+            text-decoration: none;
+            font-size: 1.45rem;
+            line-height: 1;
+            padding: 2px 8px;
+            border-radius: 8px;
+            border: 1px solid transparent;
         }
-        .modal-body { padding: 20px; }
+
+        .close-link:hover {
+            border-color: var(--border);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .modal-body {
+            padding: 22px;
+        }
+
         .alert-error {
-            background: var(--danger-bg); color: var(--danger-text);
-            border: 1px solid #fecaca; border-radius: 10px;
-            padding: 12px 14px; margin-bottom: 16px; font-size: 0.88rem;
+            background: var(--danger-bg);
+            color: var(--danger-text);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
         }
+
         .status-bar {
-            display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
         }
+
         .status-icon {
-            width: 44px; height: 44px; border-radius: 50% 50% 50% 4px;
-            background: var(--bg-soft); color: var(--primary);
-            display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50% 50% 50% 4px;
+            background: rgba(245, 158, 11, 0.2);
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
         }
+
         .status-box {
-            flex: 1; background: var(--bg-soft); border-radius: 10px;
-            padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+            flex: 1;
+            background: var(--glass-input);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
         }
-        .status-label { font-size: 0.85rem; color: var(--primary-dark); font-weight: 600; }
-        .status-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .status-label {
+            font-size: 0.85rem;
+            color: #fbbf24;
+            font-weight: 700;
+        }
+
+        .status-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
         .status-pill {
-            background: #fff; border: 1px solid var(--border); border-radius: 999px;
-            padding: 4px 10px; font-size: 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(24, 29, 54, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 0.82rem;
+            color: var(--text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
         }
-        .status-pill input:checked + span { font-weight: 700; color: var(--success-text); }
+
+        .status-pill input {
+            accent-color: var(--accent);
+        }
+
+        .status-pill input:checked + span {
+            font-weight: 700;
+            color: #fbbf24;
+        }
+
         .section-box {
-            background: var(--bg-soft); border-radius: 10px; padding: 10px; margin-bottom: 18px;
+            background: var(--glass-input);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 18px;
         }
+
         .section-tab {
-            display: inline-flex; align-items: center; gap: 8px;
-            background: var(--primary); color: #fff; padding: 6px 14px;
-            border-radius: 8px 8px 0 0; font-size: 0.85rem; font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent);
+            color: #111827;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
         }
+
         .section-box textarea {
-            width: 100%; min-height: 110px; border: 1px solid var(--border);
-            border-radius: 0 8px 8px 8px; padding: 10px 12px; font-size: 0.92rem;
-            background: #f8faff; color: var(--text); resize: vertical;
+            width: 100%;
+            min-height: 112px;
+            margin-top: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.92rem;
+            background: rgba(24, 29, 54, 0.72);
+            color: #fff;
+            resize: vertical;
         }
-        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+
+        .section-box textarea::placeholder {
+            color: var(--muted);
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
         .ttd-area {
-            background: #f8faff; border: 1px solid var(--border);
-            border-radius: 0 8px 8px 8px; padding: 10px; text-align: center;
+            background: rgba(24, 29, 54, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 8px;
+            text-align: center;
         }
+
         .ttd-area canvas {
-            width: 100%; max-width: 100%; height: 110px;
-            background: #fff; border: 1px dashed #94a3b8; border-radius: 6px; touch-action: none;
+            width: 100%;
+            max-width: 100%;
+            height: 110px;
+            background: #fff;
+            border: 1px dashed rgba(245, 158, 11, 0.7);
+            border-radius: 8px;
+            touch-action: none;
         }
-        .ttd-preview { margin-bottom: 8px; }
-        .ttd-preview img { max-height: 60px; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
+
+        .ttd-preview {
+            margin-bottom: 8px;
+        }
+
+        .ttd-preview img {
+            max-height: 60px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fff;
+            padding: 2px;
+        }
+
         .btn-clear {
-            margin-top: 8px; background: #fff; border: 1px solid var(--border);
-            color: var(--primary-dark); border-radius: 6px; padding: 4px 12px; font-size: 0.8rem; cursor: pointer;
+            margin-top: 8px;
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fde68a;
+            border-radius: 8px;
+            padding: 5px 14px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
         }
+
+        .btn-clear:hover {
+            background: rgba(245, 158, 11, 0.18);
+        }
+
         .date-box {
-            background: var(--bg-soft); border-radius: 10px; padding: 10px;
+            background: var(--glass-input);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 12px;
         }
+
         .date-box input[type="date"] {
-            width: 100%; margin-top: 6px; padding: 8px 10px;
-            border: 1px solid var(--border); border-radius: 8px; background: #f8faff;
-            font-weight: 600; color: var(--primary-dark);
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(24, 29, 54, 0.72);
+            font-weight: 600;
+            color: #fff;
+            color-scheme: dark;
         }
+
         .footer-bar {
-            display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-soft);
-            border-radius: 10px; overflow: hidden; margin-bottom: 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--glass-input);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 18px;
         }
+
         .footer-cell {
-            padding: 10px 14px; display: flex; align-items: center; gap: 10px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        .footer-cell > div { flex: 1; }
-        .footer-cell + .footer-cell { border-left: 1px solid var(--border); }
-        .footer-cell label { display: block; font-size: 0.75rem; color: var(--muted); }
+
+        .footer-cell > div {
+            flex: 1;
+        }
+
+        .footer-cell + .footer-cell {
+            border-left: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .footer-cell label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
         .footer-cell input[type="date"] {
-            border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
-            background: #fff; font-weight: 700; color: var(--primary-dark); margin-top: 2px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 5px 8px;
+            background: rgba(24, 29, 54, 0.72);
+            font-weight: 700;
+            color: #fff;
+            margin-top: 3px;
+            color-scheme: dark;
         }
-        .petugas-name { font-weight: 700; color: var(--primary-dark); font-size: 0.92rem; margin-top: 2px; }
-        .submit-wrap { display: flex; justify-content: flex-end; gap: 10px; }
+
+        .petugas-name {
+            font-weight: 700;
+            color: #fbbf24;
+            font-size: 0.92rem;
+            margin-top: 3px;
+        }
+
+        .submit-wrap {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
         .btn-submit {
-            background: var(--primary); color: #fff; border: none; border-radius: 8px;
-            padding: 10px 22px; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+            background: var(--accent);
+            color: #111827;
+            border: none;
+            border-radius: 10px;
+            padding: 11px 24px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
         }
-        .btn-submit:hover { background: var(--primary-dark); }
+
+        .btn-submit:hover {
+            background: var(--accent-deep);
+        }
+
         @media (max-width: 640px) {
-            .two-col, .footer-bar { grid-template-columns: 1fr; }
-            .footer-cell + .footer-cell { border-left: none; border-top: 1px solid var(--border); }
+            .two-col, .footer-bar {
+                grid-template-columns: 1fr;
+            }
+            .footer-cell + .footer-cell {
+                border-left: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.16);
+            }
         }
     </style>
 </head>
@@ -228,7 +457,7 @@ $laporanId        = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
 
                 <div class="date-box">
                     <label for="tanggalPemeriksaan" class="section-tab">&#128197; Tanggal pemeriksaan</label>
-                    <input type="date" name="tanggalPemeriksaan" id="tanggalPemeriksaan" value="<?= esc($tglPeriksa) ?>" required>
+                    <input type="date" name="tanggalPemeriksaan" id="tanggalPemeriksaan" value="<?= esc($tglPeriksa, 'attr') ?>" required>
                 </div>
             </div>
 
@@ -237,14 +466,14 @@ $laporanId        = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
             <!-- Target Penyelesaian & Nama Petugas -->
             <div class="footer-bar">
                 <div class="footer-cell">
-                    <span style="font-size:1.3rem; color:var(--primary);">&#128197;</span>
+                    <span style="font-size:1.3rem; color:var(--accent);">&#128197;</span>
                     <div>
                         <label for="target">Target Penyelesaian</label>
-                        <input type="date" name="target" id="target" value="<?= esc($targetVal) ?>">
+                        <input type="date" name="target" id="target" value="<?= esc($targetVal, 'attr') ?>">
                     </div>
                 </div>
                 <div class="footer-cell">
-                    <span style="font-size:1.3rem; color:var(--primary);">&#128100;</span>
+                    <span style="font-size:1.3rem; color:var(--accent);">&#128100;</span>
                     <div>
                         <label>Petugas</label>
                         <div class="petugas-name"><?= esc($namaPetugasTampil) ?></div>
