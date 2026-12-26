@@ -9,7 +9,7 @@
 
 <body>
     <h1>Export Laporan</h1>
-    <table border="1" cellpadding="5">
+    <table cellpadding="5" border="1">
         <tr>
             <th colspan="5">Daftar Laporan</th>
         </tr>
