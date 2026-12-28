@@ -41,7 +41,6 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
 // KEPALA UNIT ROUTES
 $routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($routes){
     $routes->get('dashboard', 'KepalaUnit\KepalaUnitController::index');
-    $routes->get('riwayat', 'KepalaUnit\KepalaUnitController::riwayat');
     $routes->get('detail/(:num)', 'KepalaUnit\KepalaUnitController::detail/$1');
     $routes->get('pengesahan', 'KepalaUnit\KepalaUnitController::pengesahan');
     $routes->post('pengesahan/(:num)', 'KepalaUnit\PengesahanController::pengesahan/$1');
@@ -55,11 +54,13 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->get('detail/(:num)', 'Petugas\PetugasController::detail/$1');
     $routes->post('setujui/(:num)', 'Petugas\PetugasController::setujui/$1');
     $routes->post('tolak/(:num)', 'Petugas\PetugasController::tolak/$1');
-    $routes->get('tanggap/(:num)', 'Petugas\PetugasController::tanggap/$1');
-    $routes->post('tanggapan/(:num)', 'Petugas\PetugasController::tanggapan/$1');
-    $routes->get('lihat/(:num)', 'petugas\PetugasController::lihat/$1');
-    $routes->post('ajukan/(:num)','Petugas\PetugasController::menunggu_pengesahan/$1');
+    $routes->post('ajukan/(:num)', 'Petugas\PetugasController::menunggu_pengesahan/$1');
+    $routes->get('tanggap/(:num)', 'Petugas\TanggapanController::tanggap/$1');
+    $routes->post('tanggapan/(:num)', 'Petugas\TanggapanController::simpan/$1');
+    $routes->get('lihat/(:num)', 'Petugas\TanggapanController::lihat/$1');
+    $routes->post('revisi/(:num)', 'Petugas\TanggapanController::revisi/$1');
 });
+
 
 // USER ROUTES
 $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
@@ -71,7 +72,7 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
 });
 
 // EKSPOR
-$routes->group('ekspor', ['filter' => 'role:user,petugas,admin'], static function ($routes) {
+$routes->group('ekspor', ['filter' => 'role:user,petugas,kepalaunit,admin'], static function ($routes) {
     $routes->get('/', 'Export\ExportController::index');
     $routes->get('(:num)', 'Export\ExportController::exportSingle/$1');
     $routes->get('bulan/(:segment)', 'Export\ExportController::exportByMonth/$1');

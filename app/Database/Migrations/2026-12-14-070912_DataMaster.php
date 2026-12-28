@@ -13,12 +13,18 @@ class DataMaster extends Migration
                 'type'         => 'INT',
                 'constraint'   => 11,
                 'unsigned'     => true,
-                'auto_increment'=> true,
+                'auto_increment' => true,
             ],
             'kategori' => [
                 'type'          => 'VARCHAR',
                 'constraint'    => 50,
                 'null'          => false,
+            ],
+            'parent_id' => [
+                'type' => 'INT',
+                'constraint' => 11,
+                'unsigned' => true,
+                'null' => true
             ],
             'label' => [
                 'type'          => 'VARCHAR',
@@ -45,6 +51,7 @@ class DataMaster extends Migration
             ],
         ]);
 
+        $this->forge->addKey('parent_id');
         $this->forge->addKey('id', true);
         $this->forge->createTable('data_master');
     }

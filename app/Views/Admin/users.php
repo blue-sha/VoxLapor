@@ -269,7 +269,7 @@
                     case 'petugas':
                         idRole = 2;
                         break;
-                    case 'kepala unit':
+                    case 'kepalaunit':
                         idRole = 3;
                         break;
                     case 'admin':

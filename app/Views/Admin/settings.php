@@ -54,6 +54,20 @@
             padding: 1rem;
         }
 
+        .jurusan-filter {
+            margin-bottom: 0.9rem;
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .jurusan-filter select {
+            padding: 0.4rem 0.65rem;
+            border: 1px solid #9ca3af;
+            border-radius: 6px;
+            min-width: 260px;
+        }
+
         .pils-container {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -192,16 +206,29 @@
         </div>
 
         <div class="option-config">
+            <div class="jurusan-filter" id="jurusanFilterBox" style="display: none;">
+                <label for="jurusanSelect"><strong>Jurusan:</strong></label>
+                <select id="jurusanSelect">
+                    <?php foreach ($jurusanList as $jurusan): ?>
+                        <option value="<?= esc($jurusan['id']); ?>">
+                            <?= esc($jurusan['label']); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
             <form id="configForm" action="<?= base_url('admin/settings/save'); ?>" method="post">
                 <?= csrf_field() ?>
                 <input type="hidden" name="kategori" id="kategoriInput" value="<?= esc($activeCategory); ?>">
+                <input type="hidden" name="parent_id" id="parentIdInput" value="<?= esc((string) ($defaultJurusanId ?? '')); ?>">
                 <input type="hidden" name="items_json" id="itemsJsonInput">
                 <input type="hidden" name="deleted_ids_json" id="deletedIdsJsonInput">
 
-                <div>
+                <div id="lainnyaToggleWrapper">
                     <input type="checkbox" name="use_lainnya" id="lainnyaToggle" value="1">
                     <label for="lainnyaToggle">Gunakan Pilihan "Lainnya" (tidak dapat dihapus/diedit langsung)</label>
                 </div>
+
 
                 <div class="pils-container" id="pilsContainer"></div>
 
@@ -218,65 +245,95 @@
     <script>
         const CATEGORIES = <?= json_encode($categories, JSON_UNESCAPED_UNICODE); ?>;
         const INITIAL_DATA = <?= json_encode($groupedOptions, JSON_UNESCAPED_UNICODE); ?>;
+        const JURUSAN_LIST = <?= json_encode($jurusanList, JSON_UNESCAPED_UNICODE); ?>;
+        const PRODI_BY_JURUSAN = <?= json_encode($prodiByJurusan, JSON_UNESCAPED_UNICODE); ?>;
+        const STRICT_CATEGORIES = ['jurusan', 'program studi'];
 
-        // Snapshot data asli per kategori untuk fitur Reset
-        const originalState = {};
-        // State aktif (belum disimpan) per kategori: { items: [], useLainnya: bool, deletedIds: [] }
-        const workingState = {};
+        const originalFlatState = {};
+        const workingFlatState = {};
+        const originalProdiState = {};
+        const workingProdiState = {};
 
-        function cloneItems(rows) {
-            return (rows || []).map((row, idx) => ({
-                id: row.id !== null && row.id !== undefined ? Number(row.id) : null,
-                label: String(row.label),
-                urutan: row.urutan !== null && row.urutan !== undefined ? Number(row.urutan) : idx + 1,
-                is_aktif: Number(row.is_aktif ?? 1),
-                isLainnya: String(row.label).trim().toLowerCase() === 'lainnya',
-                tempKey: `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${idx}`,
-            }));
+        function isStrictCategory(cat) {
+            return STRICT_CATEGORIES.includes(cat);
         }
 
-        function initCategoryState(cat) {
-            const raw = INITIAL_DATA[cat] || [];
-            const cloned = cloneItems(raw);
+        function buildStateFromRows(rows, fallbackKey, strict = false) {
+            const cloned = (rows || [])
+                .filter((row) => !strict || String(row.label ?? '').trim().toLowerCase() !== 'lainnya')
+                .map((row, idx) => ({
+                    id: row.id !== null && row.id !== undefined ? Number(row.id) : null,
+                    parent_id: row.parent_id !== null && row.parent_id !== undefined ? Number(row.parent_id) : null,
+                    label: String(row.label ?? ''),
+                    urutan: row.urutan !== null && row.urutan !== undefined ? Number(row.urutan) : idx + 1,
+                    is_aktif: Number(row.is_aktif ?? 1),
+                    isLainnya: !strict && String(row.label ?? '').trim().toLowerCase() === 'lainnya',
+                    tempKey: `item_${fallbackKey}_${idx}`,
+                }));
 
-            // Pastikan "Lainnya" selalu ada di state
-            const hasLainnya = cloned.some((i) => i.isLainnya);
-            if (!hasLainnya) {
+            if (!strict && !cloned.some((i) => i.isLainnya)) {
                 cloned.push({
                     id: null,
+                    parent_id: null,
                     label: 'Lainnya',
                     urutan: cloned.length + 1,
                     is_aktif: 1,
                     isLainnya: true,
-                    tempKey: `lainnya_${cat}`,
+                    tempKey: `lainnya_${fallbackKey}`,
                 });
             }
 
-            const lainnyaItem = cloned.find((i) => i.isLainnya);
-            const useLainnya = lainnyaItem ? Number(lainnyaItem.is_aktif) === 1 : true;
+            const lainnyaItem = strict ? null : cloned.find((i) => i.isLainnya);
+            const useLainnya = strict ? false : (lainnyaItem ? Number(lainnyaItem.is_aktif) === 1 : true);
 
-            originalState[cat] = {
-                items: JSON.parse(JSON.stringify(cloned)),
-                useLainnya,
-            };
-            workingState[cat] = {
-                items: JSON.parse(JSON.stringify(cloned)),
-                useLainnya,
-                deletedIds: [],
+            return {
+                original: {
+                    items: JSON.parse(JSON.stringify(cloned)),
+                    useLainnya,
+                },
+                working: {
+                    items: JSON.parse(JSON.stringify(cloned)),
+                    useLainnya,
+                    deletedIds: [],
+                },
             };
         }
 
-        Object.keys(CATEGORIES).forEach(initCategoryState);
+        function initFlatCategory(cat) {
+            const built = buildStateFromRows(INITIAL_DATA[cat] || [], cat, isStrictCategory(cat));
+            originalFlatState[cat] = built.original;
+            workingFlatState[cat] = built.working;
+        }
 
-        let currentCategory = <?= json_encode($activeCategory); ?>;
+        function initProdiJurusan(jurusanId) {
+            const key = String(jurusanId);
+            const built = buildStateFromRows(PRODI_BY_JURUSAN[key] || [], `prodi_${key}`, true);
+            originalProdiState[key] = built.original;
+            workingProdiState[key] = built.working;
+        }
+
+        Object.keys(CATEGORIES).forEach((cat) => {
+            if (cat !== 'program studi') {
+                initFlatCategory(cat);
+            }
+        });
+
+        JURUSAN_LIST.forEach((j) => initProdiJurusan(j.id));
+
+        let currentCategory = <?= json_encode($activeCategory ?? 'program studi', JSON_UNESCAPED_UNICODE); ?>;
+        let currentJurusanId = JURUSAN_LIST.length > 0 ? String(JURUSAN_LIST[0].id) : '';
         let isAddingNew = false;
         let editingIndex = null;
         let draggedIndex = null;
 
         const tabsContainer = document.getElementById('categoryTabs');
+        const jurusanFilterBox = document.getElementById('jurusanFilterBox');
+        const jurusanSelect = document.getElementById('jurusanSelect');
         const kategoriInput = document.getElementById('kategoriInput');
+        const parentIdInput = document.getElementById('parentIdInput');
         const itemsJsonInput = document.getElementById('itemsJsonInput');
         const deletedIdsJsonInput = document.getElementById('deletedIdsJsonInput');
+        const lainnyaToggleWrapper = document.getElementById('lainnyaToggleWrapper');
         const lainnyaToggle = document.getElementById('lainnyaToggle');
         const pilsContainer = document.getElementById('pilsContainer');
         const resetBtn = document.getElementById('resetBtn');
@@ -285,15 +342,40 @@
         const exampleLabel = document.getElementById('exampleLabel');
         const exampleFieldWrapper = document.getElementById('exampleFieldWrapper');
 
-        function renderExampleInput() {
-            const state = workingState[currentCategory];
-            exampleLabel.textContent = CATEGORIES[currentCategory] || currentCategory;
-
-            const activeItems = state.items.filter((item) => {
-                if (item.isLainnya) {
-                    return state.useLainnya;
+        function getActiveState() {
+            if (currentCategory === 'program studi') {
+                if (!workingProdiState[currentJurusanId]) {
+                    initProdiJurusan(currentJurusanId);
                 }
-                return Number(item.is_aktif) === 1;
+                return workingProdiState[currentJurusanId];
+            }
+            if (!workingFlatState[currentCategory]) {
+                initFlatCategory(currentCategory);
+            }
+            return workingFlatState[currentCategory];
+        }
+
+        function getOriginalState() {
+            if (currentCategory === 'program studi') {
+                return originalProdiState[currentJurusanId];
+            }
+            return originalFlatState[currentCategory];
+        }
+
+        function renderExampleInput() {
+            const strict = isStrictCategory(currentCategory);
+            const state = getActiveState();
+            const jurusanLabel = JURUSAN_LIST.find((j) => String(j.id) === String(currentJurusanId))?.label || '';
+
+            exampleLabel.textContent = currentCategory === 'program studi' ?
+                `${CATEGORIES[currentCategory] || currentCategory} (${jurusanLabel})` :
+                (CATEGORIES[currentCategory] || currentCategory);
+
+            const activeItems = (state?.items || []).filter((item) => {
+                if (strict) {
+                    return !item.isLainnya && Number(item.is_aktif) === 1;
+                }
+                return item.isLainnya ? state.useLainnya : Number(item.is_aktif) === 1;
             });
 
             exampleFieldWrapper.innerHTML = '';
@@ -304,70 +386,88 @@
 
             const placeholderOpt = document.createElement('option');
             placeholderOpt.value = '';
-            placeholderOpt.textContent = `-- Pilih ${CATEGORIES[currentCategory]} --`;
+            placeholderOpt.textContent = `-- Pilih ${CATEGORIES[currentCategory] || currentCategory} --`;
             select.appendChild(placeholderOpt);
 
             activeItems.forEach((item) => {
                 const opt = document.createElement('option');
                 opt.value = item.label;
                 opt.textContent = item.label;
-                opt.dataset.isLainnya = item.isLainnya ? '1' : '0';
+                opt.dataset.isLainnya = (!strict && item.isLainnya) ? '1' : '0';
                 select.appendChild(opt);
             });
 
-            select.addEventListener('change', () => {
-                const selectedOpt = select.options[select.selectedIndex];
-                const isLainnyaSelected = selectedOpt && selectedOpt.dataset.isLainnya === '1';
+            if (!strict) {
+                select.addEventListener('change', () => {
+                    const selectedOpt = select.options[select.selectedIndex];
+                    if (selectedOpt && selectedOpt.dataset.isLainnya === '1') {
+                        exampleFieldWrapper.innerHTML = '';
 
-                if (isLainnyaSelected) {
-                    exampleFieldWrapper.innerHTML = '';
+                        const textInput = document.createElement('input');
+                        textInput.type = 'text';
+                        textInput.placeholder = `Masukkan ${CATEGORIES[currentCategory] || currentCategory} lainnya...`;
+                        textInput.style.marginRight = '0.5rem';
 
-                    const textInput = document.createElement('input');
-                    textInput.type = 'text';
-                    textInput.id = 'exampleTextInput';
-                    textInput.name = 'example_custom';
-                    textInput.placeholder = `Masukkan ${CATEGORIES[currentCategory]} lainnya...`;
-                    textInput.style.marginRight = '0.5rem';
+                        const backBtn = document.createElement('button');
+                        backBtn.type = 'button';
+                        backBtn.textContent = 'Kembali ke pilihan';
+                        backBtn.addEventListener('click', () => renderExampleInput());
 
-                    const backBtn = document.createElement('button');
-                    backBtn.type = 'button';
-                    backBtn.textContent = 'Kembali ke pilihan';
-                    backBtn.addEventListener('click', () => renderExampleInput());
-
-                    exampleFieldWrapper.appendChild(textInput);
-                    exampleFieldWrapper.appendChild(backBtn);
-                    textInput.focus();
-                }
-            });
+                        exampleFieldWrapper.appendChild(textInput);
+                        exampleFieldWrapper.appendChild(backBtn);
+                        textInput.focus();
+                    }
+                });
+            }
 
             exampleFieldWrapper.appendChild(select);
         }
 
         function renderPils() {
-            const state = workingState[currentCategory];
+            const isProdi = currentCategory === 'program studi';
+            const strict = isStrictCategory(currentCategory);
+
+            if (jurusanFilterBox) {
+                jurusanFilterBox.style.display = isProdi ? 'flex' : 'none';
+            }
+            if (isProdi && jurusanSelect && currentJurusanId) {
+                jurusanSelect.value = currentJurusanId;
+            }
+
+            if (lainnyaToggleWrapper) {
+                lainnyaToggleWrapper.style.display = strict ? 'none' : 'block';
+            }
+            if (lainnyaToggle) {
+                lainnyaToggle.disabled = strict;
+            }
+
             kategoriInput.value = currentCategory;
-            lainnyaToggle.checked = state.useLainnya;
+            if (parentIdInput) {
+                parentIdInput.value = isProdi ? currentJurusanId : '';
+            }
+
+            const state = getActiveState();
+            if (lainnyaToggle) {
+                lainnyaToggle.checked = strict ? false : Boolean(state.useLainnya);
+            }
 
             pilsContainer.innerHTML = '';
 
             state.items.forEach((item, index) => {
-                const isEditingThis = !item.isLainnya && editingIndex === index;
+                const isLockedLainnya = !strict && item.isLainnya;
+                const isEditingThis = !isLockedLainnya && editingIndex === index;
 
                 const pil = document.createElement('span');
                 pil.className = 'pil';
                 pil.draggable = !isEditingThis;
-                pil.dataset.index = String(index);
 
-                if (item.isLainnya) {
+                if (isLockedLainnya) {
                     pil.classList.add('lainnya-pil');
-                    if (!state.useLainnya) {
-                        pil.classList.add('disabled-pil');
-                    }
+                    if (!state.useLainnya) pil.classList.add('disabled-pil');
                 }
 
                 if (isEditingThis) {
                     pil.classList.add('editing');
-
                     const editInput = document.createElement('input');
                     editInput.type = 'text';
                     editInput.className = 'edit-input';
@@ -377,18 +477,10 @@
                     const commitEdit = () => {
                         if (committed) return;
                         committed = true;
-
                         const trimmed = editInput.value.trim();
-                        if (trimmed !== '' && trimmed.toLowerCase() !== 'lainnya') {
+                        if (trimmed !== '' && (strict || trimmed.toLowerCase() !== 'lainnya')) {
                             item.label = trimmed;
                         }
-                        editingIndex = null;
-                        renderAll();
-                    };
-
-                    const cancelEdit = () => {
-                        if (committed) return;
-                        committed = true;
                         editingIndex = null;
                         renderAll();
                     };
@@ -399,10 +491,10 @@
                             commitEdit();
                         } else if (e.key === 'Escape') {
                             e.preventDefault();
-                            cancelEdit();
+                            editingIndex = null;
+                            renderAll();
                         }
                     });
-
                     editInput.addEventListener('blur', commitEdit);
 
                     pil.appendChild(editInput);
@@ -413,16 +505,12 @@
                 }
 
                 const textSpan = document.createElement('span');
-                textSpan.textContent = item.isLainnya && !state.useLainnya ?
+                textSpan.textContent = isLockedLainnya && !state.useLainnya ?
                     `${item.label} (Nonaktif)` :
                     item.label;
-                if (!item.isLainnya) {
-                    textSpan.title = 'Klik 2x untuk mengedit';
-                }
                 pil.appendChild(textSpan);
 
-                // Double-click untuk mengedit pil biasa
-                if (!item.isLainnya) {
+                if (!isLockedLainnya) {
                     pil.addEventListener('dblclick', (e) => {
                         e.stopPropagation();
                         isAddingNew = false;
@@ -434,7 +522,6 @@
                     removeBtn.type = 'button';
                     removeBtn.className = 'remove-btn';
                     removeBtn.textContent = 'X';
-                    removeBtn.title = 'Hapus opsi';
                     removeBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         if (item.id !== null && item.id > 0) {
@@ -447,32 +534,24 @@
                     pil.appendChild(removeBtn);
                 }
 
-                // Drag and drop events
                 pil.addEventListener('dragstart', () => {
                     draggedIndex = index;
                     pil.classList.add('dragging');
                 });
-
                 pil.addEventListener('dragend', () => {
                     draggedIndex = null;
                     pil.classList.remove('dragging');
                     pilsContainer.querySelectorAll('.pil').forEach((el) => el.classList.remove('drag-over'));
                 });
-
                 pil.addEventListener('dragover', (e) => {
                     e.preventDefault();
                     pil.classList.add('drag-over');
                 });
-
-                pil.addEventListener('dragleave', () => {
-                    pil.classList.remove('drag-over');
-                });
-
+                pil.addEventListener('dragleave', () => pil.classList.remove('drag-over'));
                 pil.addEventListener('drop', (e) => {
                     e.preventDefault();
                     pil.classList.remove('drag-over');
                     if (draggedIndex === null || draggedIndex === index) return;
-
                     const [movedItem] = state.items.splice(draggedIndex, 1);
                     state.items.splice(index, 0, movedItem);
                     state.items.forEach((it, idx) => {
@@ -485,7 +564,6 @@
                 pilsContainer.appendChild(pil);
             });
 
-            // Tombol / form inline "+ Tambah"
             if (isAddingNew) {
                 const addBox = document.createElement('div');
                 addBox.className = 'add-inline-form';
@@ -507,6 +585,7 @@
                     if (val !== '') {
                         state.items.push({
                             id: null,
+                            parent_id: isProdi ? Number(currentJurusanId) : null,
                             label: val,
                             urutan: state.items.length + 1,
                             is_aktif: 1,
@@ -558,69 +637,78 @@
             renderExampleInput();
         }
 
-        // Ganti tab kategori
         tabsContainer.addEventListener('click', (e) => {
             const btn = e.target.closest('.tab-btn');
             if (!btn) return;
-
             currentCategory = btn.dataset.type;
             isAddingNew = false;
+            editingIndex = null;
             statusMsg.textContent = '';
+            tabsContainer.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            renderAll();
+        });
 
-            tabsContainer.querySelectorAll('.tab-btn').forEach((b) => {
-                b.classList.toggle('active', b === btn);
+        if (jurusanSelect) {
+            jurusanSelect.addEventListener('change', () => {
+                currentJurusanId = jurusanSelect.value;
+                isAddingNew = false;
+                editingIndex = null;
+                statusMsg.textContent = '';
+                renderAll();
             });
+        }
 
-            renderAll();
-        });
+        if (lainnyaToggle) {
+            lainnyaToggle.addEventListener('change', () => {
+                if (isStrictCategory(currentCategory)) return;
+                const state = getActiveState();
+                state.useLainnya = lainnyaToggle.checked;
+                const lainnyaItem = state.items.find((i) => i.isLainnya);
+                if (lainnyaItem) lainnyaItem.is_aktif = state.useLainnya ? 1 : 0;
+                renderAll();
+            });
+        }
 
-        // Toggle checkbox "Lainnya"
-        lainnyaToggle.addEventListener('change', () => {
-            const state = workingState[currentCategory];
-            state.useLainnya = lainnyaToggle.checked;
-            const lainnyaItem = state.items.find((i) => i.isLainnya);
-            if (lainnyaItem) {
-                lainnyaItem.is_aktif = state.useLainnya ? 1 : 0;
-            }
-            renderAll();
-        });
-
-        // Tombol Reset perubahan belum tersimpan
         resetBtn.addEventListener('click', () => {
-            const base = originalState[currentCategory];
-            workingState[currentCategory] = {
+            const base = getOriginalState();
+            if (!base) return;
+            const resetCopy = {
                 items: JSON.parse(JSON.stringify(base.items)),
-                useLainnya: base.useLainnya,
+                useLainnya: isStrictCategory(currentCategory) ? false : base.useLainnya,
                 deletedIds: [],
             };
+            if (currentCategory === 'program studi') {
+                workingProdiState[currentJurusanId] = resetCopy;
+            } else {
+                workingFlatState[currentCategory] = resetCopy;
+            }
             isAddingNew = false;
-            statusMsg.textContent = 'Perubahan pada kategori ini dikembalikan ke kondisi tersimpan.';
+            editingIndex = null;
+            statusMsg.textContent = 'Perubahan dikembalikan ke kondisi tersimpan.';
             renderAll();
         });
 
-        // Simpan perubahan via fetch POST ke Controller
         configForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const state = workingState[currentCategory];
-
+            const state = getActiveState();
             state.items.forEach((it, idx) => {
                 it.urutan = idx + 1;
             });
 
             itemsJsonInput.value = JSON.stringify(state.items);
             deletedIdsJsonInput.value = JSON.stringify(state.deletedIds);
-
-            const formData = new FormData(configForm);
+            if (parentIdInput) {
+                parentIdInput.value = currentCategory === 'program studi' ? currentJurusanId : '';
+            }
 
             try {
                 const response = await fetch(configForm.action, {
                     method: 'POST',
-                    body: formData,
+                    body: new FormData(configForm),
                     headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Requested-With': 'XMLHttpRequest'
                     },
                 });
-
                 const result = await response.json();
 
                 if (!response.ok || result.status !== 'success') {
@@ -628,10 +716,16 @@
                     return;
                 }
 
-                // Perbarui INITIAL_DATA, originalState, dan workingState dari data terbaru DB
-                INITIAL_DATA[currentCategory] = result.data || [];
-                initCategoryState(currentCategory);
+                if (currentCategory === 'program studi') {
+                    PRODI_BY_JURUSAN[currentJurusanId] = result.data || [];
+                    initProdiJurusan(currentJurusanId);
+                } else {
+                    INITIAL_DATA[currentCategory] = result.data || [];
+                    initFlatCategory(currentCategory);
+                }
+
                 isAddingNew = false;
+                editingIndex = null;
                 statusMsg.textContent = result.message || 'Berhasil disimpan.';
                 renderAll();
             } catch (err) {
@@ -641,6 +735,7 @@
 
         renderAll();
     </script>
+
 </body>
 
 </html>

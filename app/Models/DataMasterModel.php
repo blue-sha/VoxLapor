@@ -13,7 +13,7 @@ class DataMasterModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['kategori', 'label', 'urutan', 'is_aktif', 'created_at', 'updated_at'];
+    protected $allowedFields    = ['kategori', 'parent_id', 'label', 'urutan', 'is_aktif', 'created_at', 'updated_at'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;
@@ -25,6 +25,7 @@ class DataMasterModel extends Model
 
     public const CATEGORIES = [
         'program studi' => 'Unit Program Studi',
+        'jurusan'       => 'Jurusan',
         'jabatan'       => 'Jabatan',
         'gedung'        => 'Gedung',
         'lantai'        => 'Lantai',
@@ -33,14 +34,28 @@ class DataMasterModel extends Model
         'dampak'        => 'Dampak',
     ];
 
-    public function getInputOptions(string $kategori, bool $onlyActive = false): array
+    public const STRICT_CATEGORIES = [
+        'jurusan',
+        'program studi',
+    ];
+
+    public function isStrictCategory(string $kategori): bool
+    {
+        return in_array($kategori, self::STRICT_CATEGORIES, true);
+    }
+
+    public function getInputOptions(string $kategori, bool $onlyActive = false, ?int $parentId = null): array
     {
         if (! array_key_exists($kategori, self::CATEGORIES)) {
             throw new InvalidArgumentException("Kategori '{$kategori}' tidak valid.");
         }
 
-        $builder = $this->select(['id', 'kategori', 'label', 'urutan', 'is_aktif'])
+        $builder = $this->select(['id', 'kategori', 'parent_id', 'label', 'urutan', 'is_aktif'])
             ->where('kategori', $kategori);
+
+        if ($parentId !== null) {
+            $builder->where('parent_id', $parentId);
+        }
 
         if ($onlyActive) {
             $builder->where('is_aktif', 1);
@@ -52,54 +67,83 @@ class DataMasterModel extends Model
             ->findAll();
     }
 
-    public function ensureLainnyaExists(string $kategori): array
+    public function ensureLainnyaExists(string $kategori, ?int $parentId = null): array
     {
-        $existing = $this->where('kategori', $kategori)
-            ->where('label', 'Lainnya')
-            ->first();
+        if ($this->isStrictCategory($kategori)) {
+            throw new InvalidArgumentException("Kategori '{$kategori}' tidak boleh memiliki opsi Lainnya.");
+        }
+        $builder = $this->where('kategori', $kategori)
+            ->where('label', 'Lainnya');
 
+        if ($parentId !== null) {
+            $builder->where('parent_id', $parentId);
+        }
+
+        $existing = $builder->first();
         if ($existing) {
             return $existing;
         }
 
-        $maxUrutan = (int) ($this->selectMax('urutan')->where('kategori', $kategori)->first()['urutan'] ?? 0);
+        $maxBuilder = $this->selectMax('urutan')->where('kategori', $kategori);
+        if ($parentId !== null) {
+            $maxBuilder->where('parent_id', $parentId);
+        }
+        $maxUrutan = (int) ($maxBuilder->first()['urutan'] ?? 0);
 
         $id = $this->insert([
-            'kategori' => $kategori,
-            'label'    => 'Lainnya',
-            'urutan'   => $maxUrutan + 1,
-            'is_aktif' => 1,
+            'kategori'  => $kategori,
+            'parent_id' => $parentId,
+            'label'     => 'Lainnya',
+            'urutan'    => $maxUrutan + 1,
+            'is_aktif'  => 1,
         ], true);
 
         return $this->find($id);
     }
 
-    public function saveCategoryConfig(string $kategori, bool $useLainnya, array $items, array $deletedIds = []): void
-    {
+    public function saveCategoryConfig(
+        string $kategori,
+        bool $useLainnya,
+        array $items,
+        array $deletedIds = [],
+        ?int $parentId = null
+    ): void {
         if (! array_key_exists($kategori, self::CATEGORIES)) {
             throw new InvalidArgumentException("Kategori '{$kategori}' tidak valid.");
+        }
+
+        $effectiveParentId = ($kategori === 'program studi') ? $parentId : null;
+        if ($kategori === 'program studi' && ($effectiveParentId === null || $effectiveParentId <= 0)) {
+            throw new InvalidArgumentException('Jurusan (parent_id) wajib dipilih untuk kategori program studi.');
         }
 
         $db = $this->db;
         $db->transStart();
 
-        // Pastikan record "Lainnya" ada di kategori ini
-        $lainnyaRow = $this->ensureLainnyaExists($kategori);
-        $lainnyaId  = (int) $lainnyaRow['id'];
+        $isStrict         = $this->isStrictCategory($kategori);
+        $effectiveLainnya = $isStrict ? false : $useLainnya;
 
-        // Hapus item yang dihapus (kecuali "Lainnya")
+        $lainnyaId = null;
+        if (! $isStrict) {
+            $lainnyaRow = $this->ensureLainnyaExists($kategori, $effectiveParentId);
+            $lainnyaId  = (int) $lainnyaRow['id'];
+        }
+
         $cleanDeletedIds = array_values(array_unique(array_filter(
             array_map('intval', $deletedIds),
-            static fn (int $id): bool => $id > 0 && $id !== $lainnyaId
+            static fn(int $id): bool => $id > 0 && ($lainnyaId === null || $id !== $lainnyaId)
         )));
 
         if ($cleanDeletedIds !== []) {
-            $this->where('kategori', $kategori)
-                ->whereIn('id', $cleanDeletedIds)
-                ->delete();
+            $delBuilder = $this->where('kategori', $kategori)
+                ->whereIn('id', $cleanDeletedIds);
+            if ($effectiveParentId !== null) {
+                $delBuilder->where('parent_id', $effectiveParentId);
+            }
+            $delBuilder->delete();
         }
 
-        $urutanCounter = 1;
+        $urutanCounter    = 1;
         $lainnyaProcessed = false;
 
         foreach ($items as $item) {
@@ -110,42 +154,47 @@ class DataMasterModel extends Model
                 continue;
             }
 
-            // Jika ini item "Lainnya"
-            if ($id === $lainnyaId || strcasecmp($label, 'Lainnya') === 0) {
+            if (! $isStrict && ($id === $lainnyaId || strcasecmp($label, 'Lainnya') === 0)) {
                 $this->update($lainnyaId, [
-                    'label'    => 'Lainnya',
-                    'urutan'   => $urutanCounter++,
-                    'is_aktif' => $useLainnya ? 1 : 0,
+                    'parent_id' => $effectiveParentId,
+                    'label'     => 'Lainnya',
+                    'urutan'    => $urutanCounter++,
+                    'is_aktif'  => $effectiveLainnya ? 1 : 0,
                 ]);
                 $lainnyaProcessed = true;
                 continue;
             }
 
             if ($id !== null && $id > 0) {
-                $existing = $this->where('kategori', $kategori)->where('id', $id)->first();
-                if ($existing) {
+                $findBuilder = $this->where('kategori', $kategori)->where('id', $id);
+                if ($effectiveParentId !== null) {
+                    $findBuilder->where('parent_id', $effectiveParentId);
+                }
+                if ($findBuilder->first()) {
                     $this->update($id, [
-                        'label'    => $label,
-                        'urutan'   => $urutanCounter++,
-                        'is_aktif' => 1,
+                        'parent_id' => $effectiveParentId,
+                        'label'     => $label,
+                        'urutan'    => $urutanCounter++,
+                        'is_aktif'  => 1,
                     ]);
                 }
             } else {
                 $this->insert([
-                    'kategori' => $kategori,
-                    'label'    => $label,
-                    'urutan'   => $urutanCounter++,
-                    'is_aktif' => 1,
+                    'kategori'  => $kategori,
+                    'parent_id' => $effectiveParentId,
+                    'label'     => $label,
+                    'urutan'    => $urutanCounter++,
+                    'is_aktif'  => 1,
                 ]);
             }
         }
 
-        // Jika "Lainnya" tidak ada di array $items (misal terhapus di payload), pastikan tetap ada & terupdate
-        if (! $lainnyaProcessed) {
+        if (! $isStrict && ! $lainnyaProcessed && $lainnyaId !== null) {
             $this->update($lainnyaId, [
-                'label'    => 'Lainnya',
-                'urutan'   => $urutanCounter++,
-                'is_aktif' => $useLainnya ? 1 : 0,
+                'parent_id' => $effectiveParentId,
+                'label'     => 'Lainnya',
+                'urutan'    => $urutanCounter++,
+                'is_aktif'  => $effectiveLainnya ? 1 : 0,
             ]);
         }
 

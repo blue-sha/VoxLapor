@@ -10,21 +10,117 @@ class InputConfig extends Seeder
     {
         $now = date('Y-m-d H:i:s');
 
-        $categories = [
-            'program studi' => [
-                'Teknik Sipil',
-                'Teknik Mesin',
-                'Teknik Refrigerasi dan Tata Udara',
-                'Teknik Konversi Energi',
-                'Teknik Elektro',
-                'Teknik Kimia',
-                'Teknik Komputer dan Informatika',
-                'Akuntansi',
-                'Administrasi Niaga',
-                'Bahasa Inggris',
-                'Kebersihan Ruangan',
-                'Lainnya',
+        $polban = [
+            'Teknik Sipil' => [
+                'D-3' => [
+                    'Konstruksi Gedung',
+                    'Konstruksi Sipil',
+                ],
+                'D-4' => [
+                    'Teknik Perancangan Jalan dan Jembatan',
+                    'Teknik Perawatan dan Perbaikan Gedung',
+                ],
+                'S-2' => [
+                    'Rekayasa Infrastruktur',
+                ],
             ],
+            'Teknik Mesin' => [
+                'D-3' => [
+                    'Teknik Mesin',
+                    'Aeronautika',
+                ],
+                'D-4' => [
+                    'Proses Manufaktur',
+                    'Teknik Perancangan dan Konstruksi Mesin',
+                ],
+            ],
+            'Teknik Refrigerasi dan Tata Udara' => [
+                'D-3' => [
+                    'Teknik Pendingin dan Tata Udara',
+                ],
+                'D-4' => [
+                    'Teknik Pendingin dan Tata Udara',
+                ],
+            ],
+            'Teknik Konversi Energi' => [
+                'D-3' => [
+                    'Teknik Konversi Energi',
+                ],
+                'D-4' => [
+                    'Teknik Konservasi Energi',
+                    'Teknologi Pembangkit Tenaga Listrik',
+                ],
+            ],
+            'Teknik Elektro' => [
+                'D-3' => [
+                    'Teknik Elektronika',
+                    'Teknik Listrik',
+                    'Teknik Telekomunikasi',
+                ],
+                'D-4' => [
+                    'Teknik Elektronika',
+                    'Teknik Otomasi Industri',
+                    'Teknik Telekomunikasi',
+                ],
+            ],
+            'Teknik Kimia' => [
+                'D-3' => [
+                    'Teknik Kimia',
+                    'Analis Kimia',
+                ],
+                'D-4' => [
+                    'Teknik Kimia Produksi Bersih',
+                ],
+            ],
+            'Teknik Komputer dan Informatika' => [
+                'D-3' => [
+                    'Teknik Informatika',
+                ],
+                'D-4' => [
+                    'Teknik Informatika',
+                ],
+            ],
+            'Akuntansi' => [
+                'D-3' => [
+                    'Akuntansi',
+                    'Keuangan dan Perbankan',
+                ],
+                'D-4' => [
+                    'Akuntansi',
+                    'Akuntansi Manajemen Pemerintahan',
+                    'Keuangan Syariah',
+                ],
+                'S-2' => [
+                    'Keuangan & Perbankan Syariah',
+                ],
+            ],
+            'Administrasi Niaga' => [
+                'D-3' => [
+                    'Administrasi Bisnis',
+                    'Manajemen Pemasaran',
+                    'Usaha Perjalanan Wisata',
+                ],
+                'D-4' => [
+                    'Administrasi Bisnis',
+                    'Manajemen Pemasaran',
+                    'Manajemen Aset',
+                    'Destinasi Pariwisata',
+                ],
+                'S-2' => [
+                    'Pemasaran, Inovasi, dan Teknologi',
+                ],
+            ],
+            'Bahasa Inggris' => [
+                'D-3' => [
+                    'Bahasa Inggris',
+                ],
+                'D-4' => [
+                    'Bahasa Inggris untuk Komunikasi Bisnis dan Profesional',
+                ],
+            ],
+        ];
+
+        $categories = [
             'jabatan' => [
                 'Dosen',
                 'Tenaga Kependidikan',
@@ -56,12 +152,21 @@ class InputConfig extends Seeder
             ],
         ];
 
-        $data = [];
+        $builder = $this->db->table('data_master');
 
+        $categoriesToReset = array_merge(
+            array_keys($categories),
+            ['jurusan', 'program studi']
+        );
+        $builder->whereIn('kategori', $categoriesToReset)->delete();
+
+        // 1. Insert kategori flat (jabatan, jenis, dampak)
+        $flatRows = [];
         foreach ($categories as $kategori => $labels) {
             foreach ($labels as $index => $label) {
-                $data[] = [
+                $flatRows[] = [
                     'kategori'   => $kategori,
+                    'parent_id'  => null,
                     'label'      => trim($label),
                     'urutan'     => $index + 1,
                     'is_aktif'   => 1,
@@ -70,12 +175,71 @@ class InputConfig extends Seeder
                 ];
             }
         }
+        if ($flatRows !== []) {
+            $builder->insertBatch($flatRows);
+        }
 
-        // Opsional: hapus data lama untuk kategori ini sebelum insert ulang
-        $this->db->table('data_master')
-            ->whereIn('kategori', array_keys($categories))
-            ->delete();
+        // 2. Insert jurusan (parent_id = null)
+        $jurusanIds    = [];
+        $urutanJurusan = 1;
+        foreach (array_keys($polban) as $namaJurusan) {
+            $labelJurusan = trim($namaJurusan);
+            $builder->insert([
+                'kategori'   => 'jurusan',
+                'parent_id'  => null,
+                'label'      => $labelJurusan,
+                'urutan'     => $urutanJurusan++,
+                'is_aktif'   => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $jurusanIds[$labelJurusan] = (int) $this->db->insertID();
+        }
 
-        $this->db->table('data_master')->insertBatch($data);
+        // 3. Insert program studi dengan prefix jenjang (D-3 / D-4 / S-2)
+        $prodiRows = [];
+        foreach ($polban as $namaJurusan => $jenjangList) {
+            $parentId = $jurusanIds[trim($namaJurusan)] ?? null;
+            if ($parentId === null) {
+                continue;
+            }
+
+            $uniqueLabels = [];
+            $urutanProdi  = 1;
+
+            foreach ($jenjangList as $jenjang => $prodiArr) {
+                if (! is_array($prodiArr)) {
+                    continue;
+                }
+
+                $prefix = trim((string) $jenjang);
+                foreach ($prodiArr as $prodi) {
+                    $cleanProdi = trim((string) $prodi);
+                    if ($cleanProdi === '') {
+                        continue;
+                    }
+
+                    $label = $prefix !== '' ? "{$prefix} {$cleanProdi}" : $cleanProdi;
+                    if (isset($uniqueLabels[$label])) {
+                        continue;
+                    }
+                    $uniqueLabels[$label] = true;
+
+                    $prodiRows[] = [
+                        'kategori'   => 'program studi',
+                        'parent_id'  => $parentId,
+                        'label'      => $label,
+                        'urutan'     => $urutanProdi++,
+                        'is_aktif'   => 1,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+            }
+        }
+
+        if ($prodiRows !== []) {
+            $builder->insertBatch($prodiRows);
+        }
     }
 }

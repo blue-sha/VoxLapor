@@ -189,16 +189,14 @@
             <h2 id="dokumentasi-title" class="h6 fw-bold mb-0">Dokumentasi</h2>
         </div>
         <div class="p-3">
-            <?php if (! empty($laporan['foto'])): ?>
-                <div class="d-flex justify-content-center">
+            <div class="d-flex justify-content-center">
+                <?php foreach ($laporanFoto as $foto): ?>
                     <img
-                        src="<?= esc(base_url('uploads/laporan/' . $laporan['foto']), 'attr') ?>"
+                        src="<?= esc(base_url($foto['file_path']), 'attr') ?>"
                         class="img-fluid rounded detail-documentation-image"
-                        alt="Foto dokumentasi laporan">
-                </div>
-            <?php else: ?>
-                <p class="text-secondary mb-0">Tidak ada dokumentasi yang tersedia.</p>
-            <?php endif; ?>
+                        alt="Foto dokumentasi laporan" style="max-width: 5rem;">
+                <?php endforeach; ?>
+            </div>
         </div>
     </section>
     <section class="container mb-4">
@@ -208,38 +206,41 @@
             <dialog id="popup-alasan">
                 <h3>Alasan Penolakan</h3>
                 <p style="color:red"><?= nl2br(esc($laporan['alasan_ditolak'] ?? '-')) ?></p>
-                <button type="button" onclick="document.getElementById('popup-alasan').close()">Tutup</button> 
+                <button type="button" onclick="document.getElementById('popup-alasan').close()">Tutup</button>
             </dialog>
-            <?php else: ?>
+        <?php else: ?>
             <button type="button" class="btn btn-followup"
                 onclick="document.getElementById('popup-tanggapan').showModal()">Lihat Tindak Lanjut Petugas</button>
-        <?php endif?>
+        <?php endif ?>
     </section>
 </div>
-    <dialog id="popup-tanggapan">
-        <h3>Tindak Lanjut Petugas</h3>
+<dialog id="popup-tanggapan">
+    <h3>Tindak Lanjut Petugas</h3>
 
-        <?php if ($tanggapan): ?>
-            <p><b>Tanggal pemeriksaan:</b> <?= esc($tanggapan['tanggal_pemeriksaan']) ?></p>
-            <p><b>Hasil pemeriksaan:</b><br><?= nl2br(esc($tanggapan['hasil_pemeriksaan'])) ?></p>
-            <p><b>Tindakan yang dilakukan:</b><br><?= nl2br(esc($tanggapan['tindakan_dilakukan'])) ?></p>
-            <p><b>Status penanganan:</b> <?= esc(ucwords(str_replace('_', ' ', $tanggapan['status_penanganan']))) ?></p>
+    <?php if ($tanggapan): ?>
+        <p><b>Tanggal pemeriksaan:</b> <?= esc($tanggapan['tanggal_pemeriksaan']) ?></p>
+        <p><b>Hasil pemeriksaan:</b><br><?= nl2br(esc($tanggapan['hasil_pemeriksaan'])) ?></p>
+        <p><b>Tindakan yang dilakukan:</b><br><?= nl2br(esc($tanggapan['tindakan_dilakukan'])) ?></p>
+        <p><b>Status penanganan:</b> <?= esc(ucwords(str_replace('_', ' ', $tanggapan['status_penanganan']))) ?></p>
 
-            <?php if (! empty($tanggapan['target_penyelesaian'])): ?>
-                <p><b>Target penyelesaian:</b> <?= esc($tanggapan['target_penyelesaian']) ?></p>
-            <?php endif ?>
-
-            <?php if (! empty($tanggapan['ttd'])): ?>
-                <p><b>Tanda tangan petugas:</b></p>
-                <img src="<?= base_url('uploads/tandatangan/petugas/' . esc($tanggapan['ttd'], 'attr')) ?>" height="80" alt="Tanda tangan petugas">
-            <?php endif ?>
-            <?php else:?>
-                <p>Blm ada balasan dari Petugas</p>
+        <?php if (! empty($tanggapan['target_penyelesaian'])): ?>
+            <p><b>Target penyelesaian:</b> <?= esc($tanggapan['target_penyelesaian']) ?></p>
         <?php endif ?>
 
+        <?php if (! empty($tanggapan['ttd'])): ?>
+            <p><b>Tanda tangan petugas:</b></p>
+            <img src="<?= base_url('uploads/tandatangan/petugas/' . esc($tanggapan['ttd'], 'attr')) ?>" height="80" alt="Tanda tangan petugas">
+        <?php endif ?>
+        <?php foreach ($tanggapanFoto as $foto): ?>
+            <img src="<?= esc(base_url($foto['file_path'])); ?>" alt="Dokumentasi Petugas" style="max-width: 5rem;">
+        <?php endforeach; ?>
+    <?php else: ?>
+        <p>Blm ada balasan dari Petugas</p>
+    <?php endif ?>
 
-        <br>
-        <button type="button" onclick="document.getElementById('popup-tanggapan').close()">Tutup</button>
-    </dialog>
+
+    <br>
+    <button type="button" onclick="document.getElementById('popup-tanggapan').close()">Tutup</button>
+</dialog>
 
 <?= $this->endSection() ?>

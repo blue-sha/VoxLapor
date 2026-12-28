@@ -1,10 +1,10 @@
 <?php
 
 namespace App\Controllers\User;
-use App\Controllers\BaseController;
-use App\Models\LaporanModel;
 
-use function PHPUnit\Framework\returnValueMap;
+use App\Controllers\BaseController;
+use App\Models\DataMasterModel;
+use App\Models\LaporanModel;
 
 class UserController extends BaseController
 {
@@ -14,37 +14,63 @@ class UserController extends BaseController
 
         $data = [
             'username' => user()->full_name ?: user()->username,
-            'laporan' => (new LaporanModel())->getLaporanByAny(['user_id' => user_id()]),
-            ];
-    
+            'laporan'  => (new LaporanModel())->getLaporanByAny(['user_id' => user_id()]),
+        ];
+
         return view('User/Dashboard', $data);
     }
 
- public function riwayat()
+    public function riwayat()
     {
-        $userId = user()->id; 
-        
+        $userId = user()->id;
         $laporanModel = new LaporanModel();
 
         $data = [
             'laporan' => $laporanModel->where('user_id', $userId)
-                                     ->orderBy('id', 'DESC')
-                                     ->paginate(10, 'laporan'),
+                ->orderBy('id', 'DESC')
+                ->paginate(10, 'laporan'),
             'pager'   => $laporanModel->pager,
         ];
 
         return view('User/riwayat', $data);
     }
+
     public function profil()
     {
         return view('User/profil');
     }
+
     public function tanggapan()
     {
         return view('user/tanggapan');
     }
+
     public function lapor()
     {
-        return view('User/Lapor');
+        $masterModel = new DataMasterModel();
+
+        $jurusanRows = $masterModel->getInputOptions('jurusan', true);
+        $prodiRows   = $masterModel->getInputOptions('program studi', true);
+
+        $prodiByParent = [];
+        foreach ($prodiRows as $row) {
+            $parentId = (int) ($row['parent_id'] ?? 0);
+            if ($parentId > 0) {
+                $prodiByParent[$parentId][] = $row['label'];
+            }
+        }
+
+        $unitProgramTree = [];
+        foreach ($jurusanRows as $jurusan) {
+            $jurusanId = (int) $jurusan['id'];
+            $unitProgramTree[$jurusan['label']] = $prodiByParent[$jurusanId] ?? [];
+        }
+
+        return view('User/Lapor', [
+            'unitProgramTree' => $unitProgramTree,
+            'jabatanOptions'  => $masterModel->getInputOptions('jabatan', true),
+            'jenisOptions'    => $masterModel->getInputOptions('jenis', true),
+            'dampakOptions'   => $masterModel->getInputOptions('dampak', true),
+        ]);
     }
 }
