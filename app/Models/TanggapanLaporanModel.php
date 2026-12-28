@@ -26,6 +26,9 @@ class TanggapanLaporanModel extends Model
         'target_penyelesaian',
         'tanda_tangan',
         'catatan_revisi',
+        'jawaban_revisi',
+        'tanggal_jawaban_revisi',
+        'status_revisi',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -133,6 +136,60 @@ class TanggapanLaporanModel extends Model
             $laporanModel->update($laporan_id, ['petugas_id' => $petugasId]);
         } catch (DatabaseException $e) {
             throw new RuntimeException('Kesalahan database saat menyimpan tanggapan laporan.', 0, $e);
+        }
+    }
+
+    public const PETA_STATUS_PENANGANAN = [
+        'selesai'                        => ['selesai',                        'diproses'],
+        'dalam proses'                   => ['dalam proses',                   'diproses'],
+        'menunggu pengadaan/penggantian' => ['menunggu pengadaan/penggantian', 'tindak lanjut'],
+        'diteruskan ke unit terkait'     => ['diteruskan ke unit terkait',     'tindak lanjut'],
+    ];
+
+    public static function mapStatusPenanganan(string $input): array
+    {
+        if (! isset(self::PETA_STATUS_PENANGANAN[$input])) {
+            throw new InvalidArgumentException('Status penanganan tidak valid.');
+        }
+
+        return self::PETA_STATUS_PENANGANAN[$input];
+    }
+
+    public function simpanTtdBase64(string $dataUrl): string
+    {
+        if (! str_starts_with($dataUrl, 'data:image/png;base64,')) {
+            throw new InvalidArgumentException('Format tanda tangan harus PNG base64.');
+        }
+
+        $commaPos = strpos($dataUrl, ',');
+        $biner    = base64_decode($commaPos !== false ? substr($dataUrl, $commaPos + 1) : '', true);
+
+        if ($biner === false || strlen($biner) > 1048576 || @getimagesizefromstring($biner) === false) {
+            throw new InvalidArgumentException('File tanda tangan tidak valid atau melebihi 1 MB.');
+        }
+
+        $dir = FCPATH . 'uploads/tanda_tangan/petugas';
+        if (! is_dir($dir) && ! mkdir($dir, 0775, true) && ! is_dir($dir)) {
+            throw new RuntimeException('Gagal menyiapkan folder tanda tangan petugas.');
+        }
+
+        $namaFile = bin2hex(random_bytes(8)) . '.png';
+        if (file_put_contents($dir . '/' . $namaFile, $biner) === false) {
+            throw new RuntimeException('Gagal menyimpan file tanda tangan petugas.');
+        }
+
+        return $namaFile;
+    }
+
+    public function hapusFileTtd(?string $namaFile): void
+    {
+        if ($namaFile === null || $namaFile === '') {
+            return;
+        }
+
+        $path = FCPATH . 'uploads/tanda_tangan/petugas/' . basename($namaFile);
+        if (is_file($path)) {
+            @unlink($path);
         }
     }
 }

@@ -565,9 +565,102 @@ $totalKepalaUnit = (int) ($totalKepalaUnit ?? 0);
         const mode = trigger.dataset.type || "form";
         const template = document.getElementById(`tpl-${key}`);
 
-        if (!template) {
-            console.warn(`Template "tpl-${key}" tidak ditemukan`);
-            return;
+        function openModalFromTrigger(trigger) {
+            const key = trigger.dataset.openModal;
+            const mode = trigger.dataset.type || "form";
+            console.log(mode);
+            console.log(trigger);
+            const template = document.getElementById(`tpl-${key}`);
+
+            if (!template) {
+                console.warn(`Template "tpl-${key}" tidak ditemukan`);
+                return;
+            }
+
+            modalTitle.textContent = template.dataset.title || "Informasi";
+            const fragment = template.content.cloneNode(true);
+
+            fragment.querySelectorAll("[data-bind-form]").forEach((el) => {
+                const prop = el.dataset.bindForm;
+                if (trigger.dataset[prop] !== undefined) {
+                    el.value = trigger.dataset[prop];
+                    console.log(el.value);
+                }
+            });
+
+
+            if (mode === "info") {
+                modalForm.hidden = true;
+                modalInfoContainer.hidden = false;
+                modalHapusContainer.hidden = true;
+                modalInfoBody.replaceChildren(fragment);
+            } else if (mode === "edit") {
+                modalInfoContainer.hidden = true;
+                modalForm.hidden = false;
+                modalHapusContainer.hidden = true;
+                modalForm.action = trigger.dataset.action || template.dataset.action || "";
+                modalForm.method = (trigger.dataset.method || template.dataset.method || "POST").toUpperCase();
+                submitBtn.textContent = template.dataset.submitText || "Kirim";
+                modalBody.replaceChildren(fragment);
+
+                const inputNamaLengkap = document.getElementById("namaLengkapEdit");
+                const inputUsername = document.getElementById("usernameEdit");
+                const inputEmail = document.getElementById("emailEdit");
+                const inputRole = document.getElementById("roleEdit");
+                inputNamaLengkap.value = trigger.dataset.namalengkap ?? '';
+                inputUsername.value = trigger.dataset.username ?? '';
+                inputEmail.value = trigger.dataset.email ?? '';
+                const role = trigger.dataset.role;
+                let idRole = 0;
+                switch (role) {
+                    case 'user':
+                        idRole = 1;
+                        break;
+                    case 'petugas':
+                        idRole = 2;
+                        break;
+                    case 'kepalaunit':
+                        idRole = 3;
+                        break;
+                    case 'admin':
+                        idRole = 4;
+                        break;
+                }
+                inputRole.value = idRole;
+                console.log(trigger.dataset.role);
+                console.log(trigger.dataset.currentid);
+                console.log(trigger.dataset.userid);
+                if (trigger.dataset.currentid == trigger.dataset.userid) {
+                    const target = modalBody.children[4];
+                    const replacement = document.createElement("i");
+                    replacement.textContent = "Anda tidak dapat mengubah role akun yang sedang digunakan";
+                    modalBody.removeChild(target);
+                    modalBody.appendChild(replacement);
+                }
+            } else if (mode === "hapus") {
+                modalInfoContainer.hidden = true;
+                modalForm.hidden = true;
+                modalHapusContainer.hidden = false;
+                modalHapusContainer.action = trigger.dataset.action || template.dataset.action || "";
+                modalHapusContainer.method = (trigger.dataset.method || template.dataset.method || "POST").toUpperCase();
+                console.log(modalForm.method);
+                submitBtn.textContent = template.dataset.submitText || "Kirim";
+                modalHapusBody.replaceChildren(fragment);
+            } else {
+                modalInfoContainer.hidden = true;
+                modalForm.hidden = false;
+                modalHapusContainer.hidden = true;
+                modalForm.reset();
+                modalForm.action = trigger.dataset.action || template.dataset.action || "";
+                modalForm.method = (trigger.dataset.method || template.dataset.method || "POST").toUpperCase();
+                submitBtn.textContent = template.dataset.submitText || "Kirim";
+
+                modalBody.replaceChildren(fragment);
+            }
+
+            if (!modal.open) {
+                modal.showModal();
+            }
         }
 
         modalTitle.textContent = template.dataset.title || "Informasi";

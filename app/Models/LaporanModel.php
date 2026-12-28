@@ -30,7 +30,6 @@ class LaporanModel extends Model
         'tanggal_ditemukan',
         'dampak',
         'prioritas',
-        'foto',
         'status',
         'tanda_tangan',
         'alasan_ditolak',
@@ -44,35 +43,24 @@ class LaporanModel extends Model
     protected array $casts = [];
     protected array $castHandlers = [];
 
-    // Dates
     protected $useTimestamps = true;
     protected $dateFormat    = 'datetime';
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
     protected $deletedField  = 'deleted_at';
 
-    // Validation
     protected $validationRules      = [];
     protected $validationMessages   = [];
     protected $skipValidation       = false;
     protected $cleanValidationRules = true;
 
-    // Callbacks
     protected $allowCallbacks = false;
-    protected $beforeInsert   = [];
-    protected $afterInsert    = [];
-    protected $beforeUpdate   = [];
-    protected $afterUpdate    = [];
-    protected $beforeFind     = [];
-    protected $afterFind      = [];
-    protected $beforeDelete   = [];
-    protected $afterDelete    = [];
 
     public function generateNomorLaporan(): string
     {
-        $prefix = "LAP";
-        $tahunBulan = date('Ym');
-        $kepalaNomor = $prefix . "-" . $tahunBulan;
+        $prefix       = 'LAP';
+        $tahunBulan   = date('Ym');
+        $kepalaNomor  = $prefix . '-' . $tahunBulan;
 
         $terakhir = $this->select('nomor_laporan')
             ->like('nomor_laporan', $kepalaNomor, 'after')
@@ -82,17 +70,17 @@ class LaporanModel extends Model
         $nomorBerikutnya = 1;
 
         if ($terakhir) {
-            $digitTerakhir = (int) substr($terakhir['nomor_laporan'], -4);
+            $digitTerakhir   = (int) substr($terakhir['nomor_laporan'], -4);
             $nomorBerikutnya = $digitTerakhir + 1;
         }
 
         if ($nomorBerikutnya > 9999) {
-            throw new \RuntimeException(('Kuota nomor laporan bulan ini sudah mencapai batas maksimal (9999)'));
+            throw new \RuntimeException('Kuota nomor laporan bulan ini sudah mencapai batas maksimal (9999)');
         }
 
-        $urutan = str_pad((string) $nomorBerikutnya, 4, 0, STR_PAD_LEFT);
+        $urutan = str_pad((string) $nomorBerikutnya, 4, '0', STR_PAD_LEFT);
 
-        return $kepalaNomor . "-" . $urutan;
+        return $kepalaNomor . '-' . $urutan;
     }
 
     public function getLaporanByAny(array $filters = [], ?int $limit = null): array
@@ -114,9 +102,11 @@ class LaporanModel extends Model
             'laporan.tanggal_ditemukan',
             'laporan.dampak',
             'laporan.prioritas',
-            'laporan.foto',
             'laporan.status',
             'laporan.tanda_tangan',
+            'laporan.alasan_ditolak',
+            'laporan.petugas_id',
+            'laporan.user_id',
             'laporan.created_at',
             'pelapor.username AS pelapor_username',
             'pelapor.email AS pelapor_email',
@@ -128,13 +118,18 @@ class LaporanModel extends Model
             ->join('users AS petugas', 'petugas.id = laporan.petugas_id', 'left');
 
         if (! empty($filters['laporan_id'])) {
-            $laporan_id = (int) $filters['laporan_id'];
-            if ($laporan_id <= 0) {
+            $laporanId = (int) $filters['laporan_id'];
+            if ($laporanId <= 0) {
                 throw new InvalidArgumentException('ID laporan harus berupa bilangan bulat positif.');
             }
 
-            $single = $builder->where('laporan.id', $laporan_id)->first();
-            return is_array($single) ? $single : [];
+            $single = $builder->where('laporan.id', $laporanId)->first();
+            if (! is_array($single) || $single === []) {
+                return [];
+            }
+
+            $single['foto_dokumentasi'] = $this->getFotoDokumentasi($laporanId);
+            return $single;
         }
 
         if (! empty($filters['user_id'])) {
@@ -146,16 +141,13 @@ class LaporanModel extends Model
         }
 
         if (! empty($filters['date'])) {
-            $dateColumn = $filters['date_column'] ?? 'laporan.created_at';
-
-            // Batasi kolom yang diizinkan agar aman dari SQL injection
+            $dateColumn     = $filters['date_column'] ?? 'laporan.created_at';
             $allowedColumns = [
                 'created_at'              => 'laporan.created_at',
                 'laporan.created_at'      => 'laporan.created_at',
                 'tanggal_laporan'         => 'laporan.tanggal_laporan',
                 'laporan.tanggal_laporan' => 'laporan.tanggal_laporan',
             ];
-
             $column = $allowedColumns[$dateColumn] ?? 'laporan.created_at';
 
             $timestamp = $filters['date'] instanceof DateTimeInterface
@@ -166,83 +158,70 @@ class LaporanModel extends Model
                 throw new InvalidArgumentException('Format filter date tidak valid.');
             }
 
-            $startOfDay = date('Y-m-d 00:00:00', $timestamp);
-            $endOfDay   = date('Y-m-d 23:59:59', $timestamp);
-
-            $builder->where("{$column} >=", $startOfDay)
-                ->where("{$column} <=", $endOfDay);
+            $builder->where("{$column} >=", date('Y-m-d 00:00:00', $timestamp))
+                ->where("{$column} <=", date('Y-m-d 23:59:59', $timestamp));
         }
 
         $builder->orderBy('laporan.created_at', 'DESC');
 
-        return $builder->findAll($limit);
+        $rows = $builder->findAll($limit);
+        return $this->attachFotoDokumentasi($rows);
     }
 
+    public function getFotoDokumentasi(int $laporanId, ?string $kategori = null): array
+    {
+        $fotoModel = new FotoDokumentasi();
+        $builder   = $fotoModel->where('laporan_id', $laporanId);
 
-    // public function getLaporanWithUsers(?int $lap_id = null): array{
-    //     $laporan = $this->select('laporan.*, 
-    //     pel.username AS pelapor_username,
-    //     pel.email AS pelapor_email,
-    //     pet.username AS petugas_username,
-    //     pet.email AS petugas_email,
-    //     pet.full_name AS petugas_full_name');
+        if ($kategori !== null) {
+            $builder->where('kategori', $kategori);
+        }
 
-    //     $laporan->join('users as pel', 'pel.id = laporan.user_id', 'left');
+        return $builder->orderBy('id', 'ASC')->findAll();
+    }
 
-    //     $laporan->join('users as pet', 'pet.id = laporan.petugas_id', 'left');
+    public function attachFotoDokumentasi(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
+        }
 
-    //     if ($lap_id === false){
-    //         return $this->findAll();
-    //     }
+        $ids = array_values(array_unique(array_filter(array_map(
+            static fn($r) => isset($r['id']) ? (int) $r['id'] : 0,
+            $rows
+        ))));
 
-    //     return $this->where("laporan.id", $lap_id)->first();
-    // }
+        if ($ids === []) {
+            return $rows;
+        }
 
-    // public function getLaporanByUser(int $user_id, ?string $status): array
-    // {
-    //     if ($user_id <= 0){
-    //         throw new InvalidArgumentException('ID pengguna harus berupa bilangan asli dan bulat.');
-    //     }
+        $fotoRows = (new FotoDokumentasi())
+            ->whereIn('laporan_id', $ids)
+            ->orderBy('id', 'ASC')
+            ->findAll();
 
-    //     $builder = $this->select([
-    //         'laporan.nomor_laporan',
-    //         'laporan.nama_pelapor',
-    //         'laporan.no_identitas',
-    //         'laporan.jabatan',
-    //         'laporan.unit_program',
-    //         'laporan.kontak',
-    //         'laporan.gedung',
-    //         'laporan.lantai',
-    //         'laporan.ruangan',
-    //         'laporan.objek',
-    //         'laporan.keluhan',
-    //         'laporan.tanggal_ditemukan',
-    //         'laporan.dampak',
-    //         'laporan.prioritas',
-    //         'laporan.foto',
-    //         'laporan.status',
-    //         'laporan_created_at',
-    //     ])
-    //     ->
+        $grouped = [];
+        foreach ($fotoRows as $foto) {
+            $grouped[(int) $foto['laporan_id']][] = $foto;
+        }
 
+        foreach ($rows as &$row) {
+            $row['foto_dokumentasi'] = $grouped[(int) $row['id']] ?? [];
+        }
+        unset($row);
 
-
-    //     // $laporan = $this->select('laporan.*')
-    //     //     ->where('laporan.user_id', $user_id)
-    //     //     ->findAll();
-
-    //     // return $laporan;
-    // }
+        return $rows;
+    }
 
     public function updateStatusLaporan(int $lap_id, string $statusBaru, ?int $pet_id = null): bool
     {
         $allowedTransition = [
-            'menunggu' => ['diproses', 'ditolak'],
-            'diproses' => ['tindak lanjut', 'menunggu pengesahan'],
-            'menunggu pengesahan' => ['selesai'],
-            'tindak lanjut' => ['menunggu pengesahan', 'ditolak'],
-            'selesai' => [],
-            'ditolak' => [],
+            'menunggu'             => ['diproses', 'ditolak'],
+            'diproses'             => ['tindak lanjut', 'menunggu pengesahan'],
+            'menunggu pengesahan'  => ['selesai', 'tindak lanjut'],
+            'tindak lanjut'        => ['menunggu pengesahan', 'ditolak', 'diproses'],
+            'selesai'              => [],
+            'ditolak'              => [],
         ];
 
         $laporan = $this->find($lap_id);
@@ -251,13 +230,11 @@ class LaporanModel extends Model
         }
 
         $statusSekarang = $laporan['status'];
-
         if ($statusSekarang === $statusBaru) {
             return true;
         }
 
         $tujuanDiizinkan = $allowedTransition[$statusSekarang] ?? [];
-
         if (! in_array($statusBaru, $tujuanDiizinkan, true)) {
             return false;
         }
@@ -268,19 +245,5 @@ class LaporanModel extends Model
         }
 
         return (bool) $this->update($lap_id, $dataUpdate);
-
-        // $statusValid = ['menunggu', 'diproses', 'selesai', 'tindak lanjut', 'ditolak'];
-
-        // if(!in_array($statusBaru, $statusValid, true)){
-        //     return "Status baru tidak valid, mohon beri status yang valid dan terdaftar";
-        // }
-        // $this->update($lap_id, [
-        //     'status'    => $statusBaru,
-        //     'petugas_id' => $pet_id,
-        // ]);
     }
-
-    // public function getStatistikBulanan($status = false){
-
-    // }
 }

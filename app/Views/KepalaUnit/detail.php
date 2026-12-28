@@ -1,3 +1,10 @@
+<?php
+$hasRevisi = ! empty($tanggapan['catatan_revisi']);
+$isProsesRevisi = ! empty($tanggapan['jawaban_revisi'] && $tanggapan['status_revisi'] && $tanggapan['tanggal_jawaban_revisi']);
+$pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_revisi'] && $tanggapan['tanggal_jawaban_revisi'] && $tanggapan['status_revisi']) && $tanggapan['status_revisi'] === 'selesai';
+
+?>
+
 <!DOCTYPE html>
 <html lang="id">
 
@@ -55,11 +62,9 @@
 
     <div>
         <h2>Dokumentasi</h2>
-        <?php if (! empty($laporan['foto'])): ?>
-            <img src="<?= esc(base_url('uploads/laporan/' . $laporan['foto'])); ?>" alt="Foto dokumentasi">
-        <?php else: ?>
-            <p>Tidak ada foto dokumentasi</p>
-        <?php endif; ?>
+        <?php foreach ($laporanFoto as $foto): ?>
+            <img src="<?= esc(base_url($foto['file_path'])); ?>" alt="Foto Dokumentasi" style="max-width: 5rem;">
+        <?php endforeach; ?>
     </div>
 
     <div>
@@ -80,23 +85,41 @@
                 data-open-modal="sahkan"
                 data-action="<?= esc(base_url('kepalaunit/pengesahan/' . ($laporan['id'] ?? ''))); ?>"
                 data-method="POST">Sahkan</button>
-            <?php $hasRevisi = ! empty($tanggapan['catatan_revisi']); ?>
-            <button
-                type="button"
-                data-open-modal="revisi"
-                data-type="form"
-                data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
-                data-method="POST"
-                <?php if ($hasRevisi): ?>
-                data-hide-reset="1"
-                data-hide-submit="1"
-                <?php endif; ?>>Revisi</button>
+            <?php if ($isProsesRevisi || $hasRevisi): ?>
+                <button type="button"
+                    data-type="info"
+                    data-open-modal="catatan-revisi"
+                >Revisi</button>
+            <?php else: ?>
+                <button
+                    type="button"
+                    data-open-modal="revisi"
+                    data-type="form"
+                    data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
+                    data-method="POST"
+                    <?php if ($hasRevisi): ?>
+                    data-hide-reset="1"
+                    data-hide-submit="1"
+                    <?php endif; ?>>Revisi</button>
+            <?php endif; ?>
 
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php elseif (($laporan['status'] ?? '') === 'tindak lanjut' || $statusTanggapan === 'dalam proses'): ?>
+            <?php if ($isProsesRevisi || $hasRevisi ||$pernahDirevisi): ?>
+                <button type="button"
+                    data-type="info"
+                    data-open-modal="catatan-revisi"
+                >Revisi</button>
+            <?php endif; ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php elseif (($laporan['status'] ?? '') === 'selesai'): ?>
             <button type="button" data-open-modal="pengesahan" data-type="info">Lihat Pengesahan</button>
+            <?php if($pernahDirevisi): ?>
+                <button type="button"
+                    data-type="info"
+                    data-open-modal="catatan-revisi"
+                >Riwayat Revisi</button>
+            <?php endif; ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php else: ?>
             <button type="button" disabled>Belum ada tanggapan</button>
@@ -126,14 +149,6 @@
                     <button type="button" id="closeInfoBtn">Kembali</button>
                 </div>
             </div>
-
-            <form id="modalHapusContainer" hidden>
-                <?= csrf_field() ?>
-                <div id="modalHapusBody"></div>
-                <div class="modal-actions">
-                    <button type="submit" id="submitHapusBtn">Hapus</button>
-                </div>
-            </form>
         </div>
     </dialog>
 
@@ -149,13 +164,28 @@
             <?php endif; ?>
             <p>Tanggal Pemeriksaan: <?= esc($tanggapan['tanggal_pemeriksaan'] ?? '-'); ?></p>
             <p>Petugas: <?= esc($laporan['petugas_nama_lengkap'] ?? '-'); ?></p>
+            <?php foreach ($tanggapanFoto as $tFoto): ?>
+                <img src="<?= esc(base_url($tFoto['file_path'])); ?>" alt="Foto Dokumentasi Petugas" style="max-width: 5rem;">
+            <?php endforeach; ?>
         <?php else: ?>
             <p><b><?= esc($laporan['status'] ?? ''); ?></b></p>
             <p><b>Hasil Analisis Petugas: </b><?= esc($laporan['alasan_ditolak'] ?? '-'); ?></p>
             <p>Tanggal Pemeriksaan: <?= esc($laporan['updated_at'] ?? '-'); ?></p>
             <p>Petugas: <?= esc($laporan['petugas_nama_lengkap'] ?? '-'); ?></p>
         <?php endif; ?>
-        <button type="button" data-open-modal="revisi" data-type="form" data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id']))); ?>" data-method="POST">Revisi</button>
+        <br>
+        <?php if (! $isProsesRevisi): ?>
+            <button
+            type="button"
+            data-open-modal="revisi"
+            data-type="form"
+            data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
+            data-method="POST"
+            <?php if ($hasRevisi): ?>
+            data-hide-reset="1"
+            data-hide-submit="1"
+            <?php endif; ?>>Revisi</button>
+        <?php endif; ?>
     </template>
 
     <template id="tpl-sahkan" data-title="Pengesahan Laporan" data-submit-text="Sahkan">
@@ -171,7 +201,7 @@
                         <input type="text" name="<?= esc('nama_' . $pihakRole); ?>" id="<?= esc('nama_' . $pihakRole); ?>" value="<?= esc($role['nama'] ?? ''); ?>" disabled>
                     <?php else: ?>
                         <label for="nama_kepala_unit">Nama:</label>
-                        <input type="text" name="nama" id="nama_kepala_unit" value="<?= esc($role['nama'] ?? ''); ?>">
+                        <input type="text" name="nama" id="nama_kepala_unit" value="<?= esc(user()->full_name ?? ''); ?>">
                     <?php endif; ?>
                 </div>
                 <?php if (! empty($role['jabatan'])): ?>
@@ -187,7 +217,7 @@
                 <?php if ($pihakRole === 'kepala_unit'): ?>
                     <div class="field">
                         <label for="jabatan">Jabatan</label>
-                        <input type="text" name="jabatan" id="jabatan">
+                        <input type="text" name="jabatan" id="jabatan" value="<?= esc(user()->jabatan ?? ''); ?>">
                     </div>
                 <?php endif; ?>
                 <?php if (! empty($role['tanda_tangan'])): ?>
@@ -247,6 +277,12 @@
                 <span>Tanda tangan diisi manual</span>
             <?php endif; ?>
         <?php endforeach; ?>
+    </template>
+
+    <template id="tpl-catatan-revisi" data-title="Detail Revisi">
+        <p><b>Catatan Revisi: </b> <?= $tanggapan['catatan_revisi'] ?? 'Belum ada catatan'; ?></p>
+        <p><b>Jawaban Petugas: </b><?= $tanggapan['jawaban_revisi'] ?? 'Belum ada jawaban dari petugas'; ?></p>
+        <p><b>Tanggal Dijawab: </b><?= $tanggapan['tanggal_jawaban_revisi'] ?? '-'; ?></p>
     </template>
 
     <script>
@@ -358,13 +394,11 @@
 
             if (mode === "info") {
                 modalForm.hidden = true;
-                modalHapusContainer.hidden = true;
                 modalInfoContainer.hidden = false;
                 modalInfoBody.replaceChildren(fragment);
             } else {
                 console.log("true");
                 modalInfoContainer.hidden = true;
-                modalHapusContainer.hidden = true;
                 modalForm.hidden = false;
                 modalForm.reset();
                 modalForm.action = trigger.dataset.action || template.dataset.action || "";

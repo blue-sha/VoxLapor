@@ -70,14 +70,13 @@ $ttdPetugas   = $buildTtdSrc($petugas, 'petugas');
 $ttdKepala    = $buildTtdSrc($kepalaUnit, 'kepala_unit');
 
 $opsiJabatan = [
-    'dosen'              => 'Dosen',
-    'tenagaKependidikan' => 'Tenaga Kependidikan',
-    'mahasiswa'          => 'Mahasiswa',
+    'Dosen',
+    'Tenaga Kependidikan',
+    'Mahasiswa',
 ];
 
 $jabatan          = trim((string) ($laporan['jabatan'] ?? ''));
-$jabatanOpsi      = ['dosen', 'tenagaKependidikan', 'mahasiswa'];
-$jabatanIsLainnya = ($jabatan !== '' && ! in_array($jabatan, $jabatanOpsi, true));
+$jabatanIsLainnya = ($jabatan !== '' && ! in_array($jabatan, $opsiJabatan, true));
 
 $objek = $laporan['objek'] ?? '';
 $objekOpsi = [
@@ -201,13 +200,6 @@ $jumlahFoto = $fotoExists ? 1 : 0;
             padding-bottom: 4px;
         }
 
-        table,
-        th,
-        td {
-            border: 1px solid black;
-            border-collapse: collapse;
-        }
-
         .page-content>table:has(th) {
             margin-top: 14px;
         }
@@ -323,13 +315,13 @@ $jumlahFoto = $fotoExists ? 1 : 0;
                     <tr class="data">
                         <td id="jabatan">Jabatan</td>
                         <td>:
-                            <input type="checkbox" name="dosen" id="dosen" <?= $jabatan === 'dosen' ? 'checked' : 'disabled'; ?>>
+                            <input type="checkbox" name="dosen" id="dosen" <?= $jabatan === 'Dosen' ? 'checked' : 'disabled'; ?>>
                             <label for="dosen">Dosen</label><br>
 
-                            &nbsp;&nbsp;<input type="checkbox" name="tenagaKependidikan" id="tenagaKependidikan" <?= $jabatan === 'tenagaKependidikan' ? 'checked' : 'disabled'; ?>>
+                            &nbsp;&nbsp;<input type="checkbox" name="tenagaKependidikan" id="tenagaKependidikan" <?= $jabatan === 'Tenaga Kependidikan' ? 'checked' : 'disabled'; ?>>
                             <label for="tenagaKependidikan">Tenaga Kependidikan</label><br>
 
-                            &nbsp;&nbsp;<input type="checkbox" name="mahasiswa" id="mahasiswa" <?= $jabatan === 'mahasiswa' ? 'checked' : 'disabled'; ?>>
+                            &nbsp;&nbsp;<input type="checkbox" name="mahasiswa" id="mahasiswa" <?= $jabatan === 'Mahasiswa' ? 'checked' : 'disabled'; ?>>
                             <label for="mahasiswa">Mahasiswa</label><br>
 
                             &nbsp;&nbsp;<input type="checkbox" name="lainnya" id="lainnya" <?= $jabatanIsLainnya ? 'checked' : 'disabled'; ?>>

@@ -89,11 +89,6 @@ class CreateLaporan extends Migration
                 'default'    => 'sedang',
                 'null'       => false,
             ],
-            'foto' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 255,
-                'null'       => true,
-            ],
             'status' => [
                 'type'       => 'ENUM',
                 'constraint' => ['menunggu', 'diproses', 'menunggu pengesahan', 'selesai', 'tindak lanjut', 'ditolak'],
