@@ -201,6 +201,32 @@
         background: linear-gradient(90deg, #FBBF49 0%, #FC8A00 100%);
         border-color: rgba(255, 255, 255, 0.5);
     }
+
+    /* ===== Penyesuaian mode terang ===== */
+    :root[data-theme="light"] .um-stat-icon { background: var(--gt-field) !important; border-color: var(--gt-border); }
+    :root[data-theme="light"] .um-stat-icon i { filter: brightness(.55) saturate(1.6); }
+    :root[data-theme="light"] .um-role-admin { color: #3730a3; }
+    :root[data-theme="light"] .um-role-petugas { color: #065f46; }
+    :root[data-theme="light"] .um-role-user { color: #7c4700; }
+    :root[data-theme="light"] .um-role-kepala { color: #6b21a8; }
+    :root[data-theme="light"] .um-status-badge { color: #14532d; }
+    :root[data-theme="light"] .um-status-badge.inactive { color: #334155; }
+    :root[data-theme="light"] #umUsersTable {
+        --bs-table-color: var(--gt-ink); --bs-table-border-color: var(--gt-border);
+        --bs-table-hover-color: var(--gt-ink); --bs-table-hover-bg: rgba(252, 148, 6, .14);
+    }
+    :root[data-theme="light"] .um-action-btn { background: var(--gt-field); border-color: var(--gt-border); color: var(--gt-ink); }
+    :root[data-theme="light"] .um-action-btn[style] i { filter: brightness(.55) saturate(1.6); }
+    :root[data-theme="light"] dialog#appModal { color: var(--gt-ink); }
+    :root[data-theme="light"] .modal-box { background: var(--gt-pop); }
+    :root[data-theme="light"] .modal-header h2 { color: var(--gt-accent-text); }
+    :root[data-theme="light"] .modal-header, :root[data-theme="light"] .modal-actions { border-color: var(--gt-border); }
+    :root[data-theme="light"] .modal-box label { color: var(--gt-muted); }
+    :root[data-theme="light"] .modal-box :is(input, select), :root[data-theme="light"] .modal-header button, :root[data-theme="light"] .modal-actions button:not([type="submit"]) {
+        background: var(--gt-field); border-color: var(--gt-border); color: var(--gt-ink);
+    }
+    :root[data-theme="light"] .modal-box select option { background: #fff; color: var(--gt-ink); }
+    .modal-actions button[type="submit"] { color: #2a1600; }
 </style>
 <?= $this->endsection() ?>
 

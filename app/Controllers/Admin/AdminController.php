@@ -45,7 +45,7 @@ class AdminController extends BaseController
             'totalMenunggu' => $rekapStatus['menunggu'] ?? 0,
             'totalSelesai' => $rekapStatus['selesai'] ?? 0,
             'totalTindakLanjut' => $rekapStatus['tindak lanjut'] ?? 0,
-            'totalMenungguPengesahan' => $rekapStatus['menunggu pengesahan'],
+            'totalMenungguPengesahan' => $rekapStatus['menunggu pengesahan'] ?? 0,
             'totalDitolak' => $rekapStatus['ditolak'] ?? 0
         ]);
     }

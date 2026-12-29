@@ -110,15 +110,6 @@
         transform: translateX(4px)
     }
 
-    @media (prefers-reduced-motion:reduce) {
-
-        .admin-tile,
-        .admin-tile::after,
-        .admin-tile-arrow {
-            transition: none
-        }
-    }
-
     @media print {
         .admin-menu {
             display: none

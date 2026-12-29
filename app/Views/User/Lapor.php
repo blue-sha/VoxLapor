@@ -1,824 +1,540 @@
-<?php
-$renderMasterSelect = static function (string $name, string $id, string $placeholder, array $rows, string $otherInputName, string $otherPlaceholder): void {
-    $hasLainnya = false;
-    foreach ($rows as $r) {
-        if (strcasecmp(trim((string) ($r['label'] ?? '')), 'Lainnya') === 0) {
-            $hasLainnya = true;
-            break;
-        }
-    }
-?>
-    <select name="<?= esc($name) ?>" id="<?= esc($id) ?>" class="selectDenganLainnya form-select">
-        <option value="" selected disabled><?= esc($placeholder) ?></option>
-        <?php foreach ($rows as $row): ?>
-            <?php
-            $label = trim((string) ($row['label'] ?? ''));
-            if ($label === '') {
-                continue;
-            }
-            $isLainnya = strcasecmp($label, 'Lainnya') === 0;
-            $val = $isLainnya ? 'lainnya' : $label;
-            ?>
-            <option value="<?= esc($val) ?>"><?= esc($label) ?></option>
-        <?php endforeach; ?>
-        <?php if (! $hasLainnya): ?>
-            <option value="lainnya">Lainnya</option>
-        <?php endif; ?>
-    </select>
-    <div class="lainnyaContainer" hidden>
-        <input type="text" class="lainnya form-control" name="<?= esc($otherInputName) ?>" aria-label="<?= esc($otherPlaceholder) ?>" placeholder="<?= esc($otherPlaceholder) ?>">
-        <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
-    </div>
-<?php
-};
-?>
-
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('styles') ?>
 <style>
-    .lapor-page {
-        max-width: 1080px;
-    }
-
-    .lapor-section {
-        border: 0;
-        border-radius: 1rem;
-        overflow: visible;
-    }
-
-    .lapor-section-heading {
-        background: #1304e3;
-        border-top-left-radius: 1rem;
-        border-top-right-radius: 1rem;
-    }
-
-    .border-dashed {
-        border-style: dashed !important;
-    }
-
-    .lapor-page .form-control:focus,
-    .lapor-page .form-select:focus {
-        border-color: #1304e3;
-        box-shadow: 0 0 0 .2rem rgba(19, 4, 227, .15);
-    }
-
-    .lapor-page .btn-primary {
-        --bs-btn-bg: #1304e3;
-        --bs-btn-border-color: #1304e3;
-        --bs-btn-hover-bg: #1003bd;
-        --bs-btn-hover-border-color: #1003bd;
-        --bs-btn-active-bg: #0e03a8;
-        --bs-btn-active-border-color: #0e03a8;
-    }
-
-    .signature-canvas {
-        display: block;
-        width: 100%;
-        height: 220px;
-        background-color: #fff;
-        touch-action: none;
-    }
-
-    /* ===== Kamera ===== */
-    .kamera-dialog {
-        border: 0;
-        border-radius: 1rem;
-        padding: 1rem;
-        width: min(92vw, 560px);
-    }
-
-    .kamera-dialog::backdrop {
-        background: rgba(0, 0, 0, .6);
-    }
-
-    .kamera-dialog video {
-        display: block;
-        width: 100%;
-        max-height: 60vh;
-        background: #000;
-        border-radius: .75rem;
-        object-fit: contain;
-    }
-
-    .foto-thumb {
-        width: 110px;
-        height: 90px;
-        object-fit: cover;
-    }
-
-    /* ===== Dropdown Bertingkat Unit Program Studi ===== */
-    .prodi-select {
-        position: relative;
-        width: 100%;
-        color: #2b3270;
-    }
-
-    .prodi-trigger {
-        width: 100%;
-        text-align: left;
-        padding: .375rem .75rem;
-        background: #fff;
-        color: #212529;
-        border: 1px solid #dee2e6;
-        border-radius: .375rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-    }
-
-    .prodi-trigger:focus-visible,
-    .prodi-select.open .prodi-trigger {
-        border-color: #1304e3;
-        box-shadow: 0 0 0 .2rem rgba(19, 4, 227, .15);
-        outline: none;
-    }
-
-    .prodi-menu,
-    .prodi-sub {
-        list-style: none;
-        margin: 0;
-        padding: 6px 0;
-        background: #f4f4f4;
-        border: 1px solid #ddd;
-        border-radius: .375rem;
-    }
-
-    .prodi-menu,
-    .prodi-sub {
-        display: none;
-        position: absolute;
-        z-index: 1050;
-    }
-
-    .prodi-menu {
-        top: calc(100% + 4px);
-        left: 0;
-        width: 100%;
-        max-height: 300px;
-        overflow-y: auto;
-    }
-
-    .prodi-sub {
-        left: 100%;
-        top: -1px;
-        width: 320px;
-        max-width: 90vw;
-    }
-
-    .prodi-select.open>.prodi-menu,
-    .prodi-item.active>.prodi-sub {
-        display: block;
-    }
-
-    .prodi-item {
-        position: relative;
-    }
-
-    .prodi-item>button,
-    .prodi-sub button {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: 0;
-        width: 100%;
-        text-align: left;
-        padding: 8px 14px;
-        cursor: pointer;
-    }
-
-    .prodi-item.active>button,
-    .prodi-sub button:hover {
-        background: #fafafa;
-        color: #12163d;
-    }
-
-    .prodi-item>button::after {
-        content: "›";
-        float: right;
-    }
-
-    .prodi-sub button::after {
-        content: none;
-    }
-
-    @media (max-width: 700px) {
-        .prodi-sub {
-            position: static;
-            width: auto;
-            border: 0;
-            padding-left: 14px;
-        }
-    }
+    .header { padding-top: 3rem !important; }
 </style>
+
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<div class="sambutan-hero d-flex align-items-center" id="content-1">
-    <div class="container text-light">
-        <div class="row flex-column align-items-center justify-content-center text-center">
-            <header class="text-center mb-2 fs-5">
-                <div class="col mt-2 mb-5">
-                    <img src="<?= base_url('/assets/Polban.png') ?>" id="Polban" alt="Logo Politeknik Negeri Bandung">
-                </div>
-                <h1 class="h2 fw-bold mb-2">Pengaduan/Keluhan Sarana Prasarana</h1>
-                <p class="text-light mb-0">Lengkapi formulir berikut untuk menyampaikan laporan Anda.</p>
-            </header>
+<?php if (session()->getFlashdata('pesan')): ?>
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <?= esc(session()->getFlashdata('pesan')) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
+<?php endif ?>
+
+<header class="container header pb-2">
+    <div class="d-flex align-items-center gap-3 gap-md-4 text-white">
+        <!-- Kotak Ikon Megafon Kaca -->
+        <div class="glass-icon-box">
+            <i class="bi bi-megaphone" aria-hidden="true"></i>
+        </div>
+
+        <!-- Judul & Deskripsi Rata Kiri -->
+        <div>
+            <h1 class="fw-bold mb-1 display-5">Laporan <span style="color: #FC9406;">Aduan</span></h1>
+            <p class="fw-semibold mb-0 opacity-90" style="max-width: 650px;">
+                Sampaikan kritik, saran, dan keluhan Anda untuk membantu kami meningkatkan kualitas layanan kampus.
+            </p>
         </div>
     </div>
-</div>
-<div class="container lapor-page py-4 py-md-5">
-    <?php if (session()->getFlashdata('pesan')): ?>
-        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-            <?= esc(session()->getFlashdata('pesan')) ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
-        </div>
-    <?php endif ?>
+</header>
 
-    <form id="formLapor" action="<?= base_url('user/lapor/simpan') ?>" method="post" enctype="multipart/form-data">
-        <?= csrf_field() ?>
+<form id="formLapor" action="<?= base_url('user/lapor/simpan') ?>" method="post" enctype="multipart/form-data">
+    <?= csrf_field() ?>
 
-        <section class="card lapor-section shadow-sm mb-4" aria-labelledby="identitas-title">
-            <div class="lapor-section-heading text-white px-3 py-3">
-                <h2 id="identitas-title" class="h6 fw-bold mb-0">
-                    <i class="bi bi-person-vcard me-2" aria-hidden="true"></i>Identitas Pelapor
-                </h2>
+    <!-- head / title tiap card -->
+    <section class="container py-5">
+        <div class="glass-form-card">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <span class="step-badge">1</span>
+                <h2 class="step-title mb-0">Identitas Pelapor</h2>
             </div>
-            <div class="card-body p-3 p-md-4">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label for="namaPelapor" class="form-label">Nama Pelapor</label>
+
+
+            <!-- identitas pelapor -->
+            <div class="row g-3 g-md-4">
+                <!-- nama pelapor -->
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold text-white">Nama Pelapor</label>
+                    <div class="glass-input-group">
+                        <i class="bi bi-person fill"></i>
                         <input type="text" class="form-control" name="namaPelapor" id="namaPelapor" required placeholder="Masukkan nama Anda">
                     </div>
-                    <div class="col-md-6">
-                        <label for="unitProgramTrigger" class="form-label">Unit Program Studi</label>
-                        <div class="prodi-select" id="unitProgramSelect">
-                            <button type="button" id="unitProgramTrigger" class="prodi-trigger" aria-expanded="false">
-                                <span id="unitProgramLabel">Pilih program studi</span>
-                                <span aria-hidden="true">▾</span>
-                            </button>
-                            <ul class="prodi-menu" id="unitProgramMenu"></ul>
-                            <input type="hidden" name="unitProgram" id="unitProgram" required>
-                            <input type="hidden" name="jurusanUnit" id="jurusanUnit">
+                </div>
+
+                <div class="col-6">
+                    <label for="unitProgram" class="form-label fw-semibold text-white">Unit Program Studi</label>
+                    <div class="glass-input-group">
+                        <i class="bi bi-mortarboard"></i>
+                        <select name="unitProgram" id="unitProgram" class="selectDenganLainnya form-select">
+                            <option value="Teknik Sipil">Teknik Sipil</option>
+                            <option value="Teknik Mesin">Teknik Mesin</option>
+                            <option value="Teknik Refrigerasi dan Tata Udara">Teknik Refrigerasi dan Tata Udara</option>
+                            <option value="Teknik Konversi Energi">Teknik Konversi Energi</option>
+                            <option value="Teknik Elektro">Teknik elektro</option>
+                            <option value="Teknik Kimia">Teknik Kimia</option>
+                            <option value="Lampu Penerangan">Teknik Komputer dan Informatika</option>
+                            <option value="akuntansi">Akuntansi</option>
+                            <option value="Administrasi Niaga">Administrasi Niaga</option>
+                            <option value="Bahasa Inggris">Bahasa Inggrisx </option>
+                            <option value="Kebersihan Ruangan">Kebersihan Ruangan</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                        <div class="lainnyaContainer" hidden>
+                            <input type="text" name="UnitProgramLainnya" id="UnitProgramLainnya" class="lainnya form-control" aria-label="Jenis keluhan lainnya" placeholder="Masukkan jenis keluhan lainnya">
+                            <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <label for="noIdentitas" class="form-label">NIP/NIDN</label>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="noIdentitas" class="form-label fw-semibold text-white">NIP/NIDN</label>
+                    <div class="glass-input-group">
+                        <i class="bi bi-person-vcard"></i>
                         <input type="number" class="form-control" name="noIdentitas" id="noIdentitas" required placeholder="Masukkan NIP/NIDN">
                     </div>
-                    <fieldset class="col-md-6">
-                        <label for="jabatan" class="form-label">Jabatan Pelapor</label>
-                        <?php $renderMasterSelect('jabatan', 'jabatan', 'Jabatan', $jabatanOptions ?? [], 'jabatanLainnya', 'Masukkan jabatan lainnya'); ?>
-                    </fieldset>
-                    <div class="col-md-6">
-                        <label for="telEmail" class="form-label">No. HP/Email</label>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="jabatan" class="form-label fw-semibold text-white">Jabatan Pelapor</label>
+                    <div class="glass-input-group">
+                        <i class="bi bi-briefcase"></i>
+                        <select name="jabatan" id="jabatan" class="selectDenganLainnya form-select">
+                            <option value="" selected disabled>Jabatan</option>
+                            <option value="dosen">Dosen</option>
+                            <option value="tenagaKependidikan">Tenaga Kependidikan</option>
+                            <option value="mahasiswa">Mahasiswa</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="lainnyaContainer" hidden>
+                        <input type="text" class="lainnya form-control" name="jabatanLainnya" aria-label="Jabatan pelapor lainnya" placeholder="Masukkan jabatan lainnya">
+                        <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label for="telEmail" class="form-label fw-semibold text-white">No. HP/Email</label>
+                    <div class="glass-input-group">
+                        <i class="bi bi-envelope-fill"></i>
                         <input type="text" class="form-control" name="telEmail" id="telEmail" required placeholder="Masukkan nomor HP atau email">
                     </div>
                 </div>
             </div>
-        </section>
+    </section>
 
-        <section class="card lapor-section shadow-sm mb-4" aria-labelledby="keluhan-title">
-            <div class="lapor-section-heading text-white px-3 py-3">
-                <h2 id="keluhan-title" class="h6 fw-bold mb-0">
-                    <i class="bi bi-geo-alt-fill me-2" aria-hidden="true"></i>Informasi Lokasi, Jenis Keluhan dan Uraian Keluhan
-                </h2>
+    <!-- informasi -->
+    <section class="container py-5">
+        <div class="glass-form-card">
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <span class="step-badge">2</span>
+                <h2 class="step-title mb-0">Informasi Lokasi</h2>
             </div>
-            <div class="card-body p-3 p-md-4">
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <div class="row g-3">
-                            <div class="col-sm-6">
-                                <label for="gedung" class="form-label">Gedung</label>
+
+            <div class="row g-4">
+                <!-- Kolom Kiri -->
+                <div class="col-md-6">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label for="gedung" class="form-label fw-semibold text-white">Gedung</label>
+                            <div class="glass-input-group">
+                                <i class="bi bi-building"></i>
                                 <input type="text" name="gedung" id="gedung" required class="form-control" placeholder="Masukkan nama gedung">
                             </div>
-                            <div class="col-sm-6">
-                                <label for="lantai" class="form-label">Lantai</label>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label for="lantai" class="form-label fw-semibold text-white">Lantai</label>
+                            <div class="glass-input-group">
+                                <i class="bi bi-layers"></i>
                                 <input type="text" name="lantai" id="lantai" required class="form-control" placeholder="Masukkan lantai">
                             </div>
-                            <div class="col-12">
-                                <label for="ruanganLab" class="form-label">Ruangan/Laboratorium</label>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="ruanganLab" class="form-label fw-semibold text-white">Ruangan/Laboratorium</label>
+                            <div class="glass-input-group">
+                                <i class="bi bi-door-open"></i>
                                 <input type="text" name="ruanganLab" id="ruanganLab" required class="form-control" placeholder="Masukkan nama ruangan">
                             </div>
-                            <div class="col-12">
-                                <label for="objekFasil" class="form-label">Jenis Keluhan</label>
-                                <?php $renderMasterSelect('objekFasil', 'objekFasil', 'Pilih jenis keluhan', $jenisOptions ?? [], 'objekFasilLainnya', 'Masukkan jenis keluhan lainnya'); ?>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="objekFasil" class="form-label fw-semibold text-white">Jenis Keluhan</label>
+                            <div class="glass-input-group">
+                                <i class="bi bi-tools"></i>
+                                <select name="objekFasil" id="objekFasil" class="selectDenganLainnya form-select">
+                                    <option value="Ac">AC</option>
+                                    <option value="Komputer">Komputer</option>
+                                    <option value="Proyektor">Proyektor</option>
+                                    <option value="Jaringan Internet">Jaringan Internet</option>
+                                    <option value="Meja / Kursi">Meja/Kursi</option>
+                                    <option value="Listrik">Listrik</option>
+                                    <option value="Lampu Penerangan">Lampu Penerangan</option>
+                                    <option value="Pintu/Jendela">Pintu/Jendela</option>
+                                    <option value="Lantai/Keramik">Lantai/Keramik</option>
+                                    <option value="Toilet">Toilet</option>
+                                    <option value="Kebersihan Ruangan">Kebersihan Ruangan</option>
+                                    <option value="lainnya">Lainnya</option>
+                                </select>
+                            </div>
+
+                            <!-- Input Lainnya (Tetap mempertahankan ID & atribut JS bawaan) -->
+                            <div class="lainnyaContainer mt-2" hidden>
+                                <div class="glass-input-group">
+                                    <i class="bi bi-pencil-square"></i>
+                                    <input type="text" name="objekFasilLainnya" id="objekFasilLainnya" class="lainnya form-control" aria-label="Jenis keluhan lainnya" placeholder="Masukkan jenis keluhan lainnya">
+                                </div>
+                                <button type="button" class="btn btn-link btn-sm px-2 text-warning text-decoration-none mt-1" data-choose-from-list>
+                                    <i class="bi bi-arrow-left-short"></i>Pilih dari daftar
+                                </button>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <label for="keluhan" class="form-label">Uraian Keluhan</label>
-                        <textarea class="form-control mb-3" id="keluhan" name="keluhan" rows="6" maxlength="500" placeholder="Jelaskan kondisi atau permasalahan yang ditemukan..." required></textarea>
-                        <label for="tanggaldi" class="form-label">Tanggal Ditemukan</label>
-                        <input type="date" name="tanggaldi" id="tanggaldi" class="form-control">
-                    </div>
                 </div>
-            </div>
-        </section>
 
-        <section class="card lapor-section shadow-sm mb-4" aria-labelledby="dampak-title">
-            <div class="lapor-section-heading text-white px-3 py-3">
-                <h2 id="dampak-title" class="h6 fw-bold mb-0">
-                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>Dampak yang Ditimbulkan &amp; Dokumentasi
-                </h2>
-            </div>
-            <div class="card-body p-3 p-md-4">
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <label for="dampak" class="form-label">Dampak dari Keluhan</label>
-                        <?php $renderMasterSelect('dampak', 'dampak', 'Pilih dampak keluhan', $dampakOptions ?? [], 'DampaknyaLainnya', 'Masukkan dampak lainnya'); ?>
-
-                        <fieldset class="mt-4">
-                            <legend class="fs-6 fw-semibold">Tingkat Prioritas</legend>
-                            <div class="d-flex flex-wrap gap-3">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasRendah" name="prioritas" value="rendah" required>
-                                    <label class="form-check-label" for="prioritasRendah">Rendah</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasSedang" name="prioritas" value="sedang">
-                                    <label class="form-check-label" for="prioritasSedang">Sedang</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasTinggi" name="prioritas" value="tinggi">
-                                    <label class="form-check-label" for="prioritasTinggi">Tinggi</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasSangatMendesak" name="prioritas" value="sangat mendesak">
-                                    <label class="form-check-label" for="prioritasSangatMendesak">Sangat Mendesak</label>
-                                </div>
-                            </div>
-                        </fieldset>
+                <!-- Kolom Kanan -->
+                <div class="col-md-6 d-flex flex-column justify-content-between">
+                    <div class="mb-3">
+                        <label for="keluhan" class="form-label fw-semibold text-white">Uraian Keluhan</label>
+                        <div class="glass-textarea-group">
+                            <i class="bi bi-chat-left-text"></i>
+                            <textarea class="form-control" id="keluhan" name="keluhan" rows="4" maxlength="2000" placeholder="Jelaskan kondisi atau permasalahan yang ditemukan..." required></textarea>
+                        </div>
                     </div>
 
-                    <!-- ===== Lampiran foto: kamera atau file (maks 5) ===== -->
-                    <div class="col-md-6">
-                        <label class="form-label">Lampiran Foto (Opsional, maksimal 5)</label>
-                        <div class="border border-2 border-dashed rounded-4 p-4 text-center bg-light">
-                            <i class="bi bi-camera fs-1 text-primary" aria-hidden="true"></i>
-                            <p class="small text-secondary mt-2 mb-3">Ambil foto langsung dengan kamera atau pilih dari file</p>
-
-                            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
-                                <button type="button" id="btnKamera" class="btn btn-primary btn-sm">
-                                    <i class="bi bi-camera-fill me-1" aria-hidden="true"></i>Ambil dengan Kamera
-                                </button>
-                                <button type="button" id="btnPilihFile" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-image me-1" aria-hidden="true"></i>Pilih dari File
-                                </button>
-                            </div>
-
-                            <!-- yang dikirim ke server -->
-                            <input type="file" name="foto[]" id="foto" multiple class="d-none">
-                            <!-- hanya untuk memilih -->
-                            <input type="file" id="fotoPilih" accept="image/*" multiple class="d-none">
-                            <input type="file" id="fotoKamera" accept="image/*" capture="environment" class="d-none">
-
-                            <div id="fotoDaftar" class="d-flex flex-wrap justify-content-center gap-2 mt-3"></div>
-                            <div id="fotoError" class="text-danger small mt-2" role="alert" hidden></div>
+                    <div>
+                        <label for="tanggaldi" class="form-label fw-semibold text-white">Tanggal Ditemukan</label>
+                        <div class="glass-input-group">
+                            <i class="bi bi-calendar-event"></i>
+                            <input type="date" name="tanggaldi" id="tanggaldi" class="form-control">
                         </div>
                     </div>
                 </div>
             </div>
-        </section>
 
+        </div>
+    </section>
+
+    <!-- dampak -->
+    <section class="container py-5" aria-labelledby="dampak-title">
+        <div class="glass-form-card">
+
+            <!-- Header dengan Lencana Nomor 3 -->
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <span class="step-badge">3</span>
+                <h2 id="dampak-title" class="step-title mb-0">Dampak yang Ditimbulkan &amp; Dokumentasi</h2>
+            </div>
+
+            <div class="row g-4">
+                <!-- Kolom Kiri: Dampak & Prioritas -->
+                <div class="col-md-6">
+                    <label for="dampak" class="form-label fw-semibold text-white">Dampak Yang Ditimbulkan</label>
+                    <div class="glass-input-group">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <select name="dampak" id="dampak" class="selectDenganLainnya form-select">
+                            <option value="Mengganggu Kegiatan Perkuliahan">Mengganggu Kegiatan Perkuliahan</option>
+                            <option value="Mengganggu Kegiatan Praktikum">Mengganggu Kegiatan Praktikum</option>
+                            <option value="Mengganggu Pelayanan Administrasi">Mengganggu Pelayanan Administrasi</option>
+                            <option value="Mengganggu Kenyamanan Pengguna Ruangan">Mengganggu Kenyamanan Pengguna Ruangan</option>
+                            <option value="Berpotensi Menimbulkan Kecelakaan/Cedera">Berpotensi Menimbulkan Kecelakaan/Cedera</option>
+                            <option value="Berpotensi Merusak Peralatan Lainnya">Berpotensi Merusak Peralatan Lainnya</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+
+                    <!-- Input Dampak Lainnya -->
+                    <div class="lainnyaContainer mt-2" hidden>
+                        <div class="glass-input-group">
+                            <i class="bi bi-pencil-square"></i>
+                            <input type="text" class="lainnya form-control" name="DampaknyaLainnya" aria-label="Dampak lainnya" placeholder="Masukkan dampak lainnya">
+                        </div>
+                        <button type="button" class="btn btn-link btn-sm px-2 text-warning text-decoration-none mt-1" data-choose-from-list>
+                            <i class="bi bi-arrow-left-short"></i>Pilih dari daftar
+                        </button>
+                    </div>
+
+                    <!-- Tingkat Prioritas -->
+                    <fieldset class="mt-4">
+                        <legend class="fs-6 fw-semibold text-white mb-3">Tingkat Prioritas</legend>
+                        <div class="d-flex flex-wrap gap-3 glass-radio">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" id="prioritasRendah" name="prioritas" value="rendah" required>
+                                <label class="form-check-label" for="prioritasRendah">Rendah</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" id="prioritasSedang" name="prioritas" value="sedang">
+                                <label class="form-check-label" for="prioritasSedang">Sedang</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" id="prioritasTinggi" name="prioritas" value="tinggi">
+                                <label class="form-check-label" for="prioritasTinggi">Tinggi</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" id="prioritasSangatMendesak" name="prioritas" value="sangat mendesak">
+                                <label class="form-check-label" for="prioritasSangatMendesak">Sangat Mendesak</label>
+                            </div>
+                        </div>
+                    </fieldset>
+                </div>
+
+                <!-- Kolom Kanan: Lampiran Foto -->
+                <div class="col-md-6">
+                    <label for="foto" class="form-label fw-semibold text-white">Lampiran Foto (Opsional)</label>
+                    <div class="glass-upload-box p-4 p-md-5 text-center">
+                        <i class="bi bi-cloud-arrow-up fs-1 text-warning" aria-hidden="true"></i>
+                        <p class="small text-white-50 mt-2 mb-3">Pilih foto pendukung laporan (jika ada)</p>
+                        <input type="file" name="foto" id="foto" accept="image/*" class="form-control glass-file-input">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- tanda tangan -->
+    <section class="container py-4">
         <div class="row mb-4">
-            <div class="col-12 col-md-6">
-                <section class="card lapor-section shadow-sm" aria-labelledby="signature-title">
-                    <div class="lapor-section-heading text-white px-3 py-3">
-                        <h2 id="signature-title" class="h6 fw-bold mb-0">
-                            <i class="bi bi-pen-fill me-2" aria-hidden="true"></i>Tanda Tangan Pelapor
-                        </h2>
+            <div class="col-12  ">
+                <div class="glass-form-card" aria-labelledby="signature-title">
+
+                    <!-- Header dengan Lencana Nomor 4 -->
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <span class="step-badge">4</span>
+                        <h2 id="signature-title" class="step-title mb-0">Tanda Tangan Pelapor</h2>
                     </div>
-                    <div class="card-body p-3 p-md-4">
-                        <canvas id="ttd" class="signature-canvas border rounded" width="600" height="220" aria-label="Area tanda tangan"></canvas>
-                        <input type="hidden" name="ttdData" id="ttdData">
-                        <button type="button" id="clearSignature" class="btn btn-outline-secondary btn-sm mt-2">
+
+                    <!-- Area Kanvas Tanda Tangan -->
+                    <div class="glass-signature-wrapper mb-3">
+                        <canvas id="ttd" class="signature-canvas" width="600" height="220" aria-label="Area tanda tangan"></canvas>
+                    </div>
+
+                    <input type="hidden" name="ttdData" id="ttdData">
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small text-white-50">
+                            <i class="bi bi-info-circle me-1"></i>Goreskan tanda tangan di kotak putih
+                        </span>
+                        <button type="button" id="clearSignature" class="btn btn-sm btn-glass-clear">
                             <i class="bi bi-eraser me-1" aria-hidden="true"></i>Hapus tanda tangan
                         </button>
                     </div>
-                </section>
+                </div>
             </div>
         </div>
+    </section>
 
-        <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 pb-4">
-            <a href="<?= base_url('/') ?>" class="btn btn-outline-secondary px-4">
-                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Kembali
+    <div class="container pb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <!-- Tombol Kembali (Kiri) -->
+            <a href="<?= site_url('/') ?>" class="btn btn-glass-secondary">
+                <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Kembali
             </a>
-            <button type="submit" class="btn btn-primary px-4">
-                Kirim Laporan<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
-            </button>
+
+            <!-- Grup Tombol Reset & Kirim (Kanan) -->
+            <div class="d-flex flex-wrap gap-2 gap-md-3 ms-auto">
+                <button type="reset" class="btn btn-glass-danger">
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset Form
+                </button>
+                <button type="submit" class="btn btn-glass-primary">
+                    <i class="bi bi-send-fill me-2" aria-hidden="true"></i>Kirim Laporan
+                </button>
+            </div>
         </div>
-    </form>
-</div>
-
-<!-- ===== Jendela kamera (live) ===== -->
-<dialog id="dialogKamera" class="kamera-dialog">
-    <video id="kameraVideo" autoplay playsinline muted></video>
-    <canvas id="kameraCanvas" hidden></canvas>
-    <div class="d-flex justify-content-between gap-2 mt-3">
-        <button type="button" id="btnBatalKamera" class="btn btn-outline-secondary">Batal</button>
-        <button type="button" id="btnGantiKamera" class="btn btn-outline-primary" hidden>
-            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Ganti Kamera
-        </button>
-        <button type="button" id="btnJepret" class="btn btn-primary">
-            <i class="bi bi-camera-fill me-1" aria-hidden="true"></i>Ambil Foto
-        </button>
     </div>
-</dialog>
+    </section>
+    <script>
+        document.querySelectorAll('.selectDenganLainnya').forEach(function(select) {
+            const container = select.parentElement.querySelector('.lainnyaContainer');
+            const input = container ? container.querySelector('.lainnya') : null;
 
-<script>
-    document.querySelectorAll('.selectDenganLainnya').forEach(function(select) {
-        const container = select.parentElement.querySelector('.lainnyaContainer');
-        const input = container ? container.querySelector('.lainnya') : null;
+            if (!container || !input) return;
 
-        if (!container || !input) return;
+            function toggleInputLainnya() {
+                const isLainnya = select.value === 'lainnya';
+                select.hidden = isLainnya;
+                container.hidden = !isLainnya;
+                input.required = isLainnya;
 
-        function toggleInputLainnya() {
-            const isLainnya = select.value === 'lainnya';
-            select.hidden = isLainnya;
-            container.hidden = !isLainnya;
-            input.required = isLainnya;
-
-            if (!isLainnya) {
-                input.value = '';
+                if (!isLainnya) {
+                    input.value = '';
+                }
             }
-        }
 
-        toggleInputLainnya();
-        select.addEventListener('change', toggleInputLainnya);
-
-        const chooseFromListButton = container.querySelector('[data-choose-from-list]');
-        chooseFromListButton.addEventListener('click', function() {
-            input.value = '';
-            select.value = '';
             toggleInputLainnya();
-            select.focus();
-        });
-    });
+            select.addEventListener('change', toggleInputLainnya);
 
-    const canvas = document.getElementById("ttd");
-    const ctx = canvas.getContext("2d");
-    const formLapor = document.getElementById("formLapor");
-    const ttdDataInput = document.getElementById("ttdData");
-    const clearSignatureButton = document.getElementById("clearSignature");
-    let lagiGambar = false;
-    let adaTtd = false;
-
-    ctx.strokeStyle = "black";
-    ctx.lineWidth = 3;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    function posisiCanvas(event) {
-        const bounds = canvas.getBoundingClientRect();
-        return {
-            x: (event.clientX - bounds.left) * (canvas.width / bounds.width),
-            y: (event.clientY - bounds.top) * (canvas.height / bounds.height)
-        };
-    }
-
-    canvas.addEventListener("pointerdown", function(event) {
-        lagiGambar = true;
-        canvas.setPointerCapture(event.pointerId);
-        const posisi = posisiCanvas(event);
-        ctx.beginPath();
-        ctx.moveTo(posisi.x, posisi.y);
-    });
-
-    canvas.addEventListener("pointermove", function(event) {
-        if (!lagiGambar) return;
-        const posisi = posisiCanvas(event);
-        ctx.lineTo(posisi.x, posisi.y);
-        ctx.stroke();
-        adaTtd = true;
-    });
-
-    canvas.addEventListener("pointerup", function() {
-        lagiGambar = false;
-    });
-
-    canvas.addEventListener("pointercancel", function() {
-        lagiGambar = false;
-    });
-
-    clearSignatureButton.addEventListener("click", function() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ttdDataInput.value = "";
-        adaTtd = false;
-    });
-
-    formLapor.addEventListener("submit", function(event) {
-        if (!adaTtd) {
-            event.preventDefault();
-            alert("Tanda tangan wajib diisi.");
-            return;
-        }
-        ttdDataInput.value = canvas.toDataURL("image/png");
-    });
-</script>
-
-<script>
-    /* ===== Lampiran foto: kamera + file, bisa lebih dari satu ===== */
-    (function() {
-        const inputFoto = document.getElementById('foto');
-        const inputPilih = document.getElementById('fotoPilih');
-        const inputKamera = document.getElementById('fotoKamera');
-        const btnKamera = document.getElementById('btnKamera');
-        const btnPilihFile = document.getElementById('btnPilihFile');
-        const daftarEl = document.getElementById('fotoDaftar');
-        const errorBox = document.getElementById('fotoError');
-
-        const dialog = document.getElementById('dialogKamera');
-        const video = document.getElementById('kameraVideo');
-        const canvasFoto = document.getElementById('kameraCanvas');
-        const btnJepret = document.getElementById('btnJepret');
-        const btnBatal = document.getElementById('btnBatalKamera');
-        const btnGanti = document.getElementById('btnGantiKamera');
-
-        const MAKS_FOTO = 5;
-        const MAKS_MB = 2;
-        const MAKS_SISI = 1600;
-        const KOMPRES_ATAS = 1.5 * 1024 * 1024;
-
-        const bisaKamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
-
-        let daftar = [];
-        let stream = null;
-        let facing = 'environment';
-
-        function tampilError(pesan) {
-            errorBox.textContent = pesan || '';
-            errorBox.hidden = !pesan;
-        }
-
-        // Samakan isi input foto[] dengan daftar, lalu gambar ulang pratinjau
-        function perbarui() {
-            const dt = new DataTransfer();
-            daftar.forEach(function(item) {
-                dt.items.add(item.file);
-            });
-            inputFoto.files = dt.files;
-
-            daftarEl.innerHTML = '';
-            daftar.forEach(function(item, i) {
-                const kotak = document.createElement('div');
-                const img = document.createElement('img');
-                img.src = item.url;
-                img.alt = 'Foto ' + (i + 1);
-                img.className = 'foto-thumb rounded border d-block';
-
-                const hapus = document.createElement('button');
-                hapus.type = 'button';
-                hapus.className = 'btn btn-outline-danger btn-sm mt-1';
-                hapus.textContent = 'Hapus';
-                hapus.addEventListener('click', function() {
-                    URL.revokeObjectURL(item.url);
-                    daftar.splice(i, 1);
-                    tampilError('');
-                    perbarui();
-                });
-
-                kotak.append(img, hapus);
-                daftarEl.appendChild(kotak);
-            });
-        }
-
-        function kompres(file) {
-            return new Promise(function(resolve) {
-                const url = URL.createObjectURL(file);
-                const img = new Image();
-                img.onload = function() {
-                    const skala = Math.min(1, MAKS_SISI / Math.max(img.naturalWidth, img.naturalHeight));
-                    canvasFoto.width = Math.round(img.naturalWidth * skala);
-                    canvasFoto.height = Math.round(img.naturalHeight * skala);
-                    canvasFoto.getContext('2d').drawImage(img, 0, 0, canvasFoto.width, canvasFoto.height);
-                    URL.revokeObjectURL(url);
-                    canvasFoto.toBlob(function(blob) {
-                        resolve(blob ? new File([blob], 'foto-' + Date.now() + '.jpg', {
-                            type: 'image/jpeg'
-                        }) : file);
-                    }, 'image/jpeg', 0.85);
-                };
-                img.onerror = function() {
-                    URL.revokeObjectURL(url);
-                    resolve(file);
-                };
-                img.src = url;
-            });
-        }
-
-        // Diproses satu per satu karena memakai canvas yang sama
-        async function tambahFoto(files) {
-            tampilError('');
-            for (let file of files) {
-                if (daftar.length >= MAKS_FOTO) {
-                    tampilError('Maksimal ' + MAKS_FOTO + ' foto.');
-                    break;
-                }
-                const jpgAtauPng = file.type === 'image/jpeg' || file.type === 'image/png';
-                if (!jpgAtauPng || file.size > KOMPRES_ATAS) {
-                    file = await kompres(file);
-                }
-                if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > MAKS_MB * 1024 * 1024) {
-                    tampilError('Ada file yang bukan gambar atau terlalu besar.');
-                    continue;
-                }
-                daftar.push({
-                    file: file,
-                    url: URL.createObjectURL(file)
-                });
-            }
-            perbarui();
-        }
-
-        /* ----- kamera live ----- */
-        function hentikanStream() {
-            if (stream) {
-                stream.getTracks().forEach(function(t) {
-                    t.stop();
-                });
-                stream = null;
-            }
-            video.srcObject = null;
-        }
-
-        async function mulaiStream() {
-            hentikanStream();
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: {
-                        ideal: facing
-                    },
-                    width: {
-                        ideal: 1920
-                    },
-                    height: {
-                        ideal: 1080
-                    }
-                },
-                audio: false
-            });
-            video.srcObject = stream;
-
-            const perangkat = await navigator.mediaDevices.enumerateDevices();
-            btnGanti.hidden = perangkat.filter(function(d) {
-                return d.kind === 'videoinput';
-            }).length < 2;
-        }
-
-        async function bukaKamera() {
-            tampilError('');
-            if (daftar.length >= MAKS_FOTO) {
-                tampilError('Maksimal ' + MAKS_FOTO + ' foto.');
-                return;
-            }
-            if (!bisaKamera) {
-                inputKamera.click();
-                return;
-            }
-            try {
-                await mulaiStream();
-                dialog.showModal();
-            } catch (e) {
-                hentikanStream();
-                tampilError('Kamera tidak bisa diakses. Izinkan akses kamera di browser, atau pakai "Pilih dari File".');
-            }
-        }
-
-        btnKamera.addEventListener('click', bukaKamera);
-        btnBatal.addEventListener('click', function() {
-            dialog.close();
-        });
-        dialog.addEventListener('close', hentikanStream);
-
-        btnGanti.addEventListener('click', async function() {
-            facing = facing === 'environment' ? 'user' : 'environment';
-            try {
-                await mulaiStream();
-            } catch (e) {
-                tampilError('Tidak bisa berpindah kamera.');
-            }
-        });
-
-        btnJepret.addEventListener('click', function() {
-            if (!video.videoWidth) return;
-
-            const skala = Math.min(1, MAKS_SISI / Math.max(video.videoWidth, video.videoHeight));
-            canvasFoto.width = Math.round(video.videoWidth * skala);
-            canvasFoto.height = Math.round(video.videoHeight * skala);
-            canvasFoto.getContext('2d').drawImage(video, 0, 0, canvasFoto.width, canvasFoto.height);
-
-            canvasFoto.toBlob(function(blob) {
-                if (!blob) {
-                    tampilError('Gagal mengambil foto, coba lagi.');
-                    return;
-                }
-                dialog.close();
-                tambahFoto([new File([blob], 'kamera-' + Date.now() + '.jpg', {
-                    type: 'image/jpeg'
-                })]);
-            }, 'image/jpeg', 0.85);
-        });
-
-        /* ----- pilih file / kamera bawaan HP ----- */
-        btnPilihFile.addEventListener('click', function() {
-            inputPilih.click();
-        });
-        [inputPilih, inputKamera].forEach(function(input) {
-            input.addEventListener('change', async function() {
-                const files = Array.from(input.files);
+            const chooseFromListButton = container.querySelector('[data-choose-from-list]');
+            chooseFromListButton.addEventListener('click', function() {
                 input.value = '';
-                await tambahFoto(files);
+                select.value = '';
+                toggleInputLainnya();
+                select.focus();
             });
         });
-    })();
-</script>
-<script>
-    (function() {
-        const prodiData = <?= json_encode($unitProgramTree ?? [], JSON_UNESCAPED_UNICODE); ?>;
-        const wrapper = document.getElementById('unitProgramSelect');
-        const menu = document.getElementById('unitProgramMenu');
-        const trigger = document.getElementById('unitProgramTrigger');
-        const labelEl = document.getElementById('unitProgramLabel');
-        const valueEl = document.getElementById('unitProgram');
-        const jurusanEl = document.getElementById('jurusanUnit');
+        const canvas = document.getElementById("ttd");
+        const ctx = canvas.getContext("2d");
+        const formLapor = document.getElementById("formLapor");
+        const ttdDataInput = document.getElementById("ttdData");
+        const clearSignatureButton = document.getElementById("clearSignature");
+        let lagiGambar = false;
 
-        if (!wrapper || !menu || !trigger || !labelEl || !valueEl) return;
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
 
-        function setOpen(open) {
-            wrapper.classList.toggle('open', open);
-            trigger.setAttribute('aria-expanded', String(open));
-            if (!open) {
-                menu.querySelectorAll('.prodi-item').forEach((li) => li.classList.remove('active'));
-            }
+        function posisiCanvas(event) {
+            const bounds = canvas.getBoundingClientRect();
+            return {
+                x: (event.clientX - bounds.left) * (canvas.width / bounds.width),
+                y: (event.clientY - bounds.top) * (canvas.height / bounds.height)
+            };
         }
 
-        function activateItem(targetLi) {
-            menu.querySelectorAll('.prodi-item').forEach((li) => li.classList.toggle('active', li === targetLi));
-        }
+        canvas.addEventListener("pointerdown", function(event) {
+            lagiGambar = true;
+            canvas.setPointerCapture(event.pointerId);
+            const posisi = posisiCanvas(event);
+            ctx.beginPath();
+            ctx.moveTo(posisi.x, posisi.y);
+        });
 
-        const entries = Object.entries(prodiData || {});
-        if (entries.length === 0) {
-            const li = document.createElement('li');
-            li.className = 'px-3 py-2 text-muted small';
-            li.textContent = 'Data jurusan / program studi belum tersedia.';
-            menu.appendChild(li);
-        } else {
-            entries.forEach(([jurusan, prodiList]) => {
-                const li = document.createElement('li');
-                li.className = 'prodi-item';
+        canvas.addEventListener("pointermove", function(event) {
+            if (!lagiGambar) return;
+            const posisi = posisiCanvas(event);
+            ctx.lineTo(posisi.x, posisi.y);
+            ctx.stroke();
+        });
 
-                const parentBtn = document.createElement('button');
-                parentBtn.type = 'button';
-                parentBtn.textContent = jurusan;
+        canvas.addEventListener("pointerup", function() {
+            lagiGambar = false;
+        });
 
-                const subUl = document.createElement('ul');
-                subUl.className = 'prodi-sub';
+        canvas.addEventListener("pointercancel", function() {
+            lagiGambar = false;
+        });
 
-                (prodiList || []).forEach((prodi) => {
-                    const subLi = document.createElement('li');
-                    const subBtn = document.createElement('button');
-                    subBtn.type = 'button';
-                    subBtn.dataset.prodi = prodi;
-                    subBtn.textContent = prodi;
-                    subLi.appendChild(subBtn);
-                    subUl.appendChild(subLi);
+        clearSignatureButton.addEventListener("click", function() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ttdDataInput.value = "";
+        });
+
+        formLapor.addEventListener("submit", function() {
+            ttdDataInput.value = canvas.toDataURL("image/png");
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.glass-input-group .form-select').forEach(function(selectEl) {
+                if (selectEl.dataset.glassInit) return;
+                selectEl.dataset.glassInit = 'true';
+
+                // Sembunyikan select asli
+                selectEl.classList.add('d-none');
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'position-relative w-100';
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'btn w-100 text-start text-white border-0 p-0 d-flex justify-content-between align-items-center shadow-none';
+                toggleBtn.style.cursor = 'pointer';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'text-truncate';
+
+                const arrowIcon = document.createElement('i');
+                arrowIcon.className = 'bi bi-chevron-down ms-2 me-0 small text-white-50';
+                arrowIcon.style.transition = 'transform 0.2s ease';
+
+                toggleBtn.append(labelSpan, arrowIcon);
+
+                const menu = document.createElement('ul');
+                menu.className = 'list-unstyled glass-dropdown-menu position-absolute start-0 mt-2 d-none';
+                menu.style.top = '100%';
+
+                function renderOptions() {
+                    menu.innerHTML = '';
+                    const selectedOpt = selectEl.options[selectEl.selectedIndex];
+                    labelSpan.textContent = selectedOpt ? selectedOpt.text : 'Pilih opsi';
+                    labelSpan.classList.toggle('text-white-50', Boolean(selectedOpt && selectedOpt.disabled));
+
+                    Array.from(selectEl.options).forEach(function(opt) {
+                        if (opt.disabled) return;
+                        const li = document.createElement('li');
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'dropdown-item w-100 text-start border-0 bg-transparent' + (opt.selected ? ' active' : '');
+                        item.textContent = opt.text;
+
+                        item.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            selectEl.value = opt.value;
+                            labelSpan.textContent = opt.text;
+                            labelSpan.classList.remove('text-white-50');
+
+                            menu.querySelectorAll('.dropdown-item').forEach(el => el.classList.remove('active'));
+                            item.classList.add('active');
+
+                            // Tutup menu setelah dipilih
+                            menu.classList.add('d-none');
+                            arrowIcon.style.transform = 'rotate(0deg)';
+
+                            // Picu event 'change' untuk fitur "Lainnya" & dropdown berantai
+                            selectEl.dispatchEvent(new Event('change', {
+                                bubbles: true
+                            }));
+                        });
+
+                        li.appendChild(item);
+                        menu.appendChild(li);
+                    });
+                }
+
+                renderOptions();
+
+                // Buka / tutup menu langsung saat tombol dipencet
+                toggleBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const isHidden = menu.classList.contains('d-none');
+
+                    // Tutup dropdown lain yang sedang terbuka
+                    document.querySelectorAll('.glass-dropdown-menu').forEach(m => m.classList.add('d-none'));
+
+                    if (isHidden) {
+                        menu.classList.remove('d-none');
+                        arrowIcon.style.transform = 'rotate(180deg)';
+                    } else {
+                        arrowIcon.style.transform = 'rotate(0deg)';
+                    }
                 });
 
-                li.append(parentBtn, subUl);
-                li.addEventListener('mouseenter', () => activateItem(li));
-                parentBtn.addEventListener('focus', () => activateItem(li));
-                parentBtn.addEventListener('click', () => activateItem(li));
-                menu.appendChild(li);
+                // Tutup menu kalau klik di luar area dropdown
+                document.addEventListener('click', function(e) {
+                    if (!wrapper.contains(e.target)) {
+                        menu.classList.add('d-none');
+                        arrowIcon.style.transform = 'rotate(0deg)';
+                    }
+                });
+
+                // Pantau otomatis kalau isi <option> berubah dinamis
+                const observer = new MutationObserver(renderOptions);
+                observer.observe(selectEl, {
+                    childList: true,
+                    subtree: true
+                });
+
+                // Sinkronkan kalau tombol "Pilih dari daftar" diklik
+                selectEl.addEventListener('change', function() {
+                    const currentOpt = selectEl.options[selectEl.selectedIndex];
+                    if (currentOpt) {
+                        labelSpan.textContent = currentOpt.text;
+                        labelSpan.classList.toggle('text-white-50', currentOpt.disabled);
+                        menu.querySelectorAll('.dropdown-item').forEach(el => {
+                            el.classList.toggle('active', el.textContent === currentOpt.text);
+                        });
+                    }
+                });
+
+                wrapper.append(toggleBtn, menu);
+                selectEl.parentNode.appendChild(wrapper);
             });
-        }
-
-        trigger.addEventListener('click', () => setOpen(!wrapper.classList.contains('open')));
-
-        menu.addEventListener('click', (e) => {
-            const btn = e.target.closest('button[data-prodi]');
-            if (!btn) return;
-            const prodi = btn.dataset.prodi;
-            const parentItem = btn.closest('.prodi-item');
-            const jurusan = parentItem?.querySelector(':scope > button')?.textContent?.trim() || '';
-
-            labelEl.textContent = prodi;
-            valueEl.value = prodi;
-            if (jurusanEl) jurusanEl.value = jurusan;
-            setOpen(false);
-            trigger.focus();
         });
-
-        document.addEventListener('click', (e) => {
-            if (!wrapper.contains(e.target)) setOpen(false);
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') setOpen(false);
-        });
-    })();
-</script>
-
-<?= $this->endSection() ?>
+    </script>
+    <?= $this->endSection() ?>

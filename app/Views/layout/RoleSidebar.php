@@ -25,21 +25,22 @@ if ($currentUser) {
 $items = match ($roleSidebar) {
     'admin' => [
         ['label' => 'Dashboard', 'url' => 'admin/dashboard', 'icon' => 'bi-speedometer2'],
-        ['label' => 'Pengesahan', 'url' => 'admin/pengesahan', 'icon' => 'bi-patch-check'],
         ['label' => 'Pengguna', 'url' => 'admin/users', 'icon' => 'bi-people'],
         ['label' => 'Pengaturan', 'url' => 'admin/settings', 'icon' => 'bi-gear'],
+        ['label' => 'Ekspor', 'url' => 'ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
+        ['label' => 'Profil', 'url' => 'avatar/profil', 'icon' => 'bi-person'],
     ],
     'petugas' => [
         ['label' => 'Beranda', 'url' => 'beranda', 'icon' => 'bi-house-door'],
         ['label' => 'Dashboard', 'url' => 'petugas/dashboard', 'icon' => 'bi-speedometer2'],
         ['label' => 'Daftar Keluhan', 'url' => 'petugas/keluhan', 'icon' => 'bi-chat-square-text'],
-        ['label' => 'Ekspor', 'url' => 'ekspor/ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
+        ['label' => 'Ekspor', 'url' => 'ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
     ],
     'user' => [
         ['label' => 'Beranda', 'url' => 'beranda', 'icon' => 'bi-house-door'],
         ['label' => 'Dashboard', 'url' => 'user/dashboard', 'icon' => 'bi-speedometer2'],
         ['label' => 'Lapor', 'url' => 'user/lapor', 'icon' => 'bi-megaphone'],
-        ['label' => 'Ekspor', 'url' => 'ekspor/ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
+        ['label' => 'Ekspor', 'url' => 'ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
         ['label' => 'Profil', 'url' => 'avatar/profil', 'icon' => 'bi-person'],
     ],
     default => [
@@ -280,7 +281,6 @@ body.role-sidebar-page{min-height:100vh;margin:0}
 /* 7. pita panah berdenyut */
 @keyframes rs-pulse{50%{box-shadow:0 0 22px 4px rgba(252,148,6,.6),inset 0 1px 0 rgba(255,255,255,.3)}}
 .sidebar-peek-handle.is-visible{animation:rs-pulse 2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.role-sidebar,.role-sidebar *,.sidebar-peek-handle.is-visible{animation:none!important}}
 
 /* ===== Kaca bening (tanpa dark glass) ===== */
 .role-sidebar{
@@ -649,6 +649,7 @@ body.role-sidebar-page{min-height:100vh;margin:0}
     }).observe(glassPill, { attributes: true, attributeFilter: ['style'] });
 
     let pageMain;
+    let currentPage = window.location.pathname + window.location.search;
     let activePageController = new AbortController();
     let navigationController;
 
@@ -762,7 +763,7 @@ body.role-sidebar-page{min-height:100vh;margin:0}
         }
     }
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduceMotion = { get matches() { return document.documentElement.dataset.reducedMotion === 'true'; } };
 
 function animateMenuSwitch(link) {
     const previous = roleSidebarNav.querySelector('a[aria-current="page"]');
@@ -772,6 +773,10 @@ function animateMenuSwitch(link) {
     if (reduceMotion.matches || !previous || previous === link) {
         return;
     }
+    glassPill.animate(
+        [{ transform: `translateY(${previous.offsetTop}px)` }, { transform: `translateY(${link.offsetTop}px)` }],
+        { duration: 550, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+    );
     link.querySelector('i').animate(
         [{ scale: 1 }, { scale: 1.4 }, { scale: 0.9 }, { scale: 1 }],
         { duration: 500, easing: 'ease-out' }
@@ -819,6 +824,7 @@ function animateMenuSwitch(link) {
     );
 }
         document.title = nextDocument.title;
+        currentPage = window.location.pathname + window.location.search;
         await activatePageScripts(pageMain);
         updateActiveMenu();
         updateRoleSidebarActiveFragment();
@@ -850,6 +856,9 @@ function animateMenuSwitch(link) {
     });
 
     window.addEventListener('popstate', (event) => {
+        if (window.location.pathname + window.location.search === currentPage) {
+            return;
+        }
         if (event.state?.voxLaporPartial) {
             loadPartialPage(window.location.href, { push: false, scrollY: event.state.scrollY || 0 })
                 .catch((error) => {
