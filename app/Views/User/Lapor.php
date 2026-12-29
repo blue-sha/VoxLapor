@@ -1,5 +1,22 @@
 <?php
-$renderMasterSelect = static function (string $name, string $id, string $placeholder, array $rows, string $otherInputName, string $otherPlaceholder): void {
+$laporan  = $laporan ?? null;
+$isEdit   = $laporan !== null;
+$sisaFoto = max(0, 5 - count($laporanFoto ?? []));
+
+// input lama (setelah validasi gagal) diutamakan, lalu data database
+$isi = static fn(string $field, ?string $kolom = null): string => (string) old($field, $laporan[$kolom ?? $field] ?? '', false);
+
+$unit = explode('|', (string) ($laporan['unit_program'] ?? ''), 2);
+$prodiLama   = (string) old('unitProgram', trim($unit[1] ?? $unit[0]), false);
+$jurusanLama = (string) old('jurusanUnit', isset($unit[1]) ? trim($unit[0]) : '', false);
+
+$renderMasterSelect = static function (string $name, string $id, string $placeholder, array $rows, string $otherInputName, string $otherPlaceholder, string $selected = '', string $otherValue = ''): void {
+    $labels = array_map(static fn($r) => trim((string) ($r['label'] ?? '')), $rows);
+    // nilai yang tidak ada di daftar dianggap isian "Lainnya"
+    if ($selected !== '' && $selected !== 'lainnya' && ! in_array($selected, $labels, true)) {
+        $otherValue = $selected;
+        $selected   = 'lainnya';
+    }
     $hasLainnya = false;
     foreach ($rows as $r) {
         if (strcasecmp(trim((string) ($r['label'] ?? '')), 'Lainnya') === 0) {
@@ -9,7 +26,7 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
     }
 ?>
     <select name="<?= esc($name) ?>" id="<?= esc($id) ?>" class="selectDenganLainnya form-select">
-        <option value="" selected disabled><?= esc($placeholder) ?></option>
+        <option value="" <?= $selected === '' ? 'selected' : '' ?> disabled><?= esc($placeholder) ?></option>
         <?php foreach ($rows as $row): ?>
             <?php
             $label = trim((string) ($row['label'] ?? ''));
@@ -19,14 +36,14 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
             $isLainnya = strcasecmp($label, 'Lainnya') === 0;
             $val = $isLainnya ? 'lainnya' : $label;
             ?>
-            <option value="<?= esc($val) ?>"><?= esc($label) ?></option>
+            <option value="<?= esc($val) ?>" <?= $selected === $val ? 'selected' : '' ?>><?= esc($label) ?></option>
         <?php endforeach; ?>
         <?php if (! $hasLainnya): ?>
-            <option value="lainnya">Lainnya</option>
+            <option value="lainnya" <?= $selected === 'lainnya' ? 'selected' : '' ?>>Lainnya</option>
         <?php endif; ?>
     </select>
     <div class="lainnyaContainer" hidden>
-        <input type="text" class="lainnya form-control" name="<?= esc($otherInputName) ?>" aria-label="<?= esc($otherPlaceholder) ?>" placeholder="<?= esc($otherPlaceholder) ?>">
+        <input type="text" class="lainnya form-control" name="<?= esc($otherInputName) ?>" value="<?= esc($otherValue) ?>" aria-label="<?= esc($otherPlaceholder) ?>" placeholder="<?= esc($otherPlaceholder) ?>">
         <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
     </div>
 <?php
@@ -236,8 +253,16 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
     <?php endif ?>
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="alert alert-danger shadow-sm" role="alert">
+            <?= esc(session()->getFlashdata('error')) ?>
+            <?php foreach (session()->getFlashdata('errors') ?? [] as $galat): ?>
+                <div class="small"><?= esc($galat) ?></div>
+            <?php endforeach ?>
+        </div>
+    <?php endif ?>
 
-    <form id="formLapor" action="<?= base_url('user/lapor/simpan') ?>" method="post" enctype="multipart/form-data">
+    <form id="formLapor" action="<?= base_url($isEdit ? 'user/lapor/update/' . $laporan['id'] : 'user/lapor/simpan') ?>" method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
 
         <section class="card lapor-section shadow-sm mb-4" aria-labelledby="identitas-title">
@@ -250,31 +275,31 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label for="namaPelapor" class="form-label">Nama Pelapor</label>
-                        <input type="text" class="form-control" name="namaPelapor" id="namaPelapor" required placeholder="Masukkan nama Anda">
+                        <input type="text" class="form-control" name="namaPelapor" id="namaPelapor" value="<?= esc($isi('namaPelapor', 'nama_pelapor')) ?>" required placeholder="Masukkan nama Anda">
                     </div>
                     <div class="col-md-6">
                         <label for="unitProgramTrigger" class="form-label">Unit Program Studi</label>
                         <div class="prodi-select" id="unitProgramSelect">
                             <button type="button" id="unitProgramTrigger" class="prodi-trigger" aria-expanded="false">
-                                <span id="unitProgramLabel">Pilih program studi</span>
+                                <span id="unitProgramLabel"><?= esc($prodiLama ?: 'Pilih program studi') ?></span>
                                 <span aria-hidden="true">▾</span>
                             </button>
                             <ul class="prodi-menu" id="unitProgramMenu"></ul>
-                            <input type="hidden" name="unitProgram" id="unitProgram" required>
-                            <input type="hidden" name="jurusanUnit" id="jurusanUnit">
+                            <input type="hidden" name="unitProgram" id="unitProgram" value="<?= esc($prodiLama) ?>" required>
+                            <input type="hidden" name="jurusanUnit" id="jurusanUnit" value="<?= esc($jurusanLama) ?>">
                         </div>
                     </div>
                     <div class="col-md-6">
                         <label for="noIdentitas" class="form-label">NIP/NIDN</label>
-                        <input type="number" class="form-control" name="noIdentitas" id="noIdentitas" required placeholder="Masukkan NIP/NIDN">
+                        <input type="number" class="form-control" name="noIdentitas" id="noIdentitas" value="<?= esc($isi('noIdentitas', 'no_identitas')) ?>" required placeholder="Masukkan NIP/NIDN">
                     </div>
                     <fieldset class="col-md-6">
                         <label for="jabatan" class="form-label">Jabatan Pelapor</label>
-                        <?php $renderMasterSelect('jabatan', 'jabatan', 'Jabatan', $jabatanOptions ?? [], 'jabatanLainnya', 'Masukkan jabatan lainnya'); ?>
+                        <?php $renderMasterSelect('jabatan', 'jabatan', 'Jabatan', $jabatanOptions ?? [], 'jabatanLainnya', 'Masukkan jabatan lainnya', $isi('jabatan', 'jabatan'), (string) old('jabatanLainnya', '', false)); ?>
                     </fieldset>
                     <div class="col-md-6">
                         <label for="telEmail" class="form-label">No. HP/Email</label>
-                        <input type="text" class="form-control" name="telEmail" id="telEmail" required placeholder="Masukkan nomor HP atau email">
+                        <input type="text" class="form-control" name="telEmail" id="telEmail" value="<?= esc($isi('telEmail', 'kontak')) ?>" required placeholder="Masukkan nomor HP atau email">
                     </div>
                 </div>
             </div>
@@ -292,27 +317,27 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
                         <div class="row g-3">
                             <div class="col-sm-6">
                                 <label for="gedung" class="form-label">Gedung</label>
-                                <input type="text" name="gedung" id="gedung" required class="form-control" placeholder="Masukkan nama gedung">
+                                <input type="text" name="gedung" id="gedung" value="<?= esc($isi('gedung', 'gedung')) ?>" required class="form-control" placeholder="Masukkan nama gedung">
                             </div>
                             <div class="col-sm-6">
                                 <label for="lantai" class="form-label">Lantai</label>
-                                <input type="text" name="lantai" id="lantai" required class="form-control" placeholder="Masukkan lantai">
+                                <input type="text" name="lantai" id="lantai" value="<?= esc($isi('lantai', 'lantai')) ?>" required class="form-control" placeholder="Masukkan lantai">
                             </div>
                             <div class="col-12">
                                 <label for="ruanganLab" class="form-label">Ruangan/Laboratorium</label>
-                                <input type="text" name="ruanganLab" id="ruanganLab" required class="form-control" placeholder="Masukkan nama ruangan">
+                                <input type="text" name="ruanganLab" id="ruanganLab" value="<?= esc($isi('ruanganLab', 'ruangan')) ?>" required class="form-control" placeholder="Masukkan nama ruangan">
                             </div>
                             <div class="col-12">
                                 <label for="objekFasil" class="form-label">Jenis Keluhan</label>
-                                <?php $renderMasterSelect('objekFasil', 'objekFasil', 'Pilih jenis keluhan', $jenisOptions ?? [], 'objekFasilLainnya', 'Masukkan jenis keluhan lainnya'); ?>
+                                <?php $renderMasterSelect('objekFasil', 'objekFasil', 'Pilih jenis keluhan', $jenisOptions ?? [], 'objekFasilLainnya', 'Masukkan jenis keluhan lainnya', $isi('objekFasil', 'objek'), (string) old('objekFasilLainnya', '', false)); ?>
                             </div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <label for="keluhan" class="form-label">Uraian Keluhan</label>
-                        <textarea class="form-control mb-3" id="keluhan" name="keluhan" rows="6" maxlength="500" placeholder="Jelaskan kondisi atau permasalahan yang ditemukan..." required></textarea>
+                        <textarea class="form-control mb-3" id="keluhan" name="keluhan" rows="6" maxlength="500" placeholder="Jelaskan kondisi atau permasalahan yang ditemukan..." required><?= esc($isi('keluhan')) ?></textarea>
                         <label for="tanggaldi" class="form-label">Tanggal Ditemukan</label>
-                        <input type="date" name="tanggaldi" id="tanggaldi" class="form-control">
+                        <input type="date" name="tanggaldi" id="tanggaldi" value="<?= esc($isi('tanggaldi', 'tanggal_ditemukan')) ?>" class="form-control">
                     </div>
                 </div>
             </div>
@@ -328,25 +353,25 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
                 <div class="row g-4">
                     <div class="col-md-6">
                         <label for="dampak" class="form-label">Dampak dari Keluhan</label>
-                        <?php $renderMasterSelect('dampak', 'dampak', 'Pilih dampak keluhan', $dampakOptions ?? [], 'DampaknyaLainnya', 'Masukkan dampak lainnya'); ?>
+                        <?php $renderMasterSelect('dampak', 'dampak', 'Pilih dampak keluhan', $dampakOptions ?? [], 'DampaknyaLainnya', 'Masukkan dampak lainnya', $isi('dampak', 'dampak'), (string) old('DampaknyaLainnya', '', false)); ?>
 
                         <fieldset class="mt-4">
                             <legend class="fs-6 fw-semibold">Tingkat Prioritas</legend>
                             <div class="d-flex flex-wrap gap-3">
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasRendah" name="prioritas" value="rendah" required>
+                                    <input class="form-check-input" type="radio" id="prioritasRendah" name="prioritas" value="rendah" <?= $isi('prioritas') === 'rendah' ? 'checked' : '' ?> required>
                                     <label class="form-check-label" for="prioritasRendah">Rendah</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasSedang" name="prioritas" value="sedang">
+                                    <input class="form-check-input" type="radio" id="prioritasSedang" name="prioritas" value="sedang" <?= $isi('prioritas') === 'sedang' ? 'checked' : '' ?>>
                                     <label class="form-check-label" for="prioritasSedang">Sedang</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasTinggi" name="prioritas" value="tinggi">
+                                    <input class="form-check-input" type="radio" id="prioritasTinggi" name="prioritas" value="tinggi" <?= $isi('prioritas') === 'tinggi' ? 'checked' : '' ?>>
                                     <label class="form-check-label" for="prioritasTinggi">Tinggi</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" id="prioritasSangatMendesak" name="prioritas" value="sangat mendesak">
+                                    <input class="form-check-input" type="radio" id="prioritasSangatMendesak" name="prioritas" value="sangat mendesak" <?= $isi('prioritas') === 'sangat mendesak' ? 'checked' : '' ?>>
                                     <label class="form-check-label" for="prioritasSangatMendesak">Sangat Mendesak</label>
                                 </div>
                             </div>
@@ -356,6 +381,17 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
                     <!-- ===== Lampiran foto: kamera atau file (maks 5) ===== -->
                     <div class="col-md-6">
                         <label class="form-label">Lampiran Foto (Opsional, maksimal 5)</label>
+                        <?php if ($isEdit && ! empty($laporanFoto)): ?>
+                            <p class="small text-secondary mb-2">Centang foto yang mau dihapus, lalu tekan Simpan Perubahan.</p>
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                <?php foreach ($laporanFoto as $foto): ?>
+                                    <label class="text-center">
+                                        <img src="<?= base_url($foto['file_path']) ?>" class="foto-thumb rounded border d-block" alt="Foto lama">
+                                        <input type="checkbox" class="hapus-foto" name="hapusFoto[]" value="<?= esc($foto['id']) ?>"> Hapus
+                                    </label>
+                                <?php endforeach ?>
+                            </div>
+                        <?php endif ?>
                         <div class="border border-2 border-dashed rounded-4 p-4 text-center bg-light">
                             <i class="bi bi-camera fs-1 text-primary" aria-hidden="true"></i>
                             <p class="small text-secondary mt-2 mb-3">Ambil foto langsung dengan kamera atau pilih dari file</p>
@@ -383,12 +419,19 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
             </div>
         </section>
 
+        <?php if ($isEdit && ! empty($laporan['tanda_tangan'])): ?>
+            <div class="mb-4">
+                <p class="form-label fw-semibold">Tanda Tangan Saat Ini</p>
+                <img src="<?= base_url('uploads/tanda_tangan/pelapor/' . $laporan['tanda_tangan']) ?>" class="border rounded bg-white img-fluid" style="max-width: 320px" alt="Tanda tangan pelapor">
+            </div>
+        <?php endif ?>
+
         <div class="row mb-4">
             <div class="col-12 col-md-6">
                 <section class="card lapor-section shadow-sm" aria-labelledby="signature-title">
                     <div class="lapor-section-heading text-white px-3 py-3">
                         <h2 id="signature-title" class="h6 fw-bold mb-0">
-                            <i class="bi bi-pen-fill me-2" aria-hidden="true"></i>Tanda Tangan Pelapor
+                            <i class="bi bi-pen-fill me-2" aria-hidden="true"></i><?= $isEdit ? 'Tanda Tangan Baru (kosongkan jika tidak diganti)' : 'Tanda Tangan Pelapor' ?>
                         </h2>
                     </div>
                     <div class="card-body p-3 p-md-4">
@@ -407,7 +450,7 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Kembali
             </a>
             <button type="submit" class="btn btn-primary px-4">
-                Kirim Laporan<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
+                <?= $isEdit ? 'Simpan Perubahan' : 'Kirim Laporan' ?><i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
             </button>
         </div>
     </form>
@@ -510,12 +553,12 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
     });
 
     formLapor.addEventListener("submit", function(event) {
-        if (!adaTtd) {
+        if (<?= $isEdit ? 'false' : 'true' ?> && !adaTtd) {
             event.preventDefault();
             alert("Tanda tangan wajib diisi.");
             return;
         }
-        ttdDataInput.value = canvas.toDataURL("image/png");
+        ttdDataInput.value = adaTtd ? canvas.toDataURL("image/png") : "";
     });
 </script>
 
@@ -537,7 +580,13 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
         const btnBatal = document.getElementById('btnBatalKamera');
         const btnGanti = document.getElementById('btnGantiKamera');
 
-        const MAKS_FOTO = 5;
+        let MAKS_FOTO = <?= (int) $sisaFoto ?>;
+        // tiap foto lama yang dicentang menambah satu slot
+        document.querySelectorAll('.hapus-foto').forEach(function(cek) {
+            cek.addEventListener('change', function() {
+                MAKS_FOTO += cek.checked ? 1 : -1;
+            });
+        });
         const MAKS_MB = 2;
         const MAKS_SISI = 1600;
         const KOMPRES_ATAS = 1.5 * 1024 * 1024;

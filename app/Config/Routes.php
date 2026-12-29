@@ -39,7 +39,7 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
 });
 
 // KEPALA UNIT ROUTES
-$routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($routes){
+$routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($routes) {
     $routes->get('dashboard', 'KepalaUnit\KepalaUnitController::index');
     $routes->get('detail/(:num)', 'KepalaUnit\KepalaUnitController::detail/$1');
     $routes->get('pengesahan', 'KepalaUnit\KepalaUnitController::pengesahan');
@@ -69,6 +69,9 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
     $routes->post('lapor/simpan', 'User\LaporanController::simpan');
     $routes->post('hide', 'User\LaporanController::hide');
     $routes->get('detail', 'User\LaporanController::detail');
+    $routes->get('lapor/edit/(:num)', 'User\LaporanController::edit/$1');
+    $routes->post('lapor/update/(:num)', 'User\LaporanController::update/$1');
+    $routes->post('lapor/hapus', 'User\LaporanController::hapus');
 });
 
 // EKSPOR

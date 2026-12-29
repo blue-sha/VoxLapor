@@ -208,10 +208,26 @@
                 <p style="color:red"><?= nl2br(esc($laporan['alasan_ditolak'] ?? '-')) ?></p>
                 <button type="button" onclick="document.getElementById('popup-alasan').close()">Tutup</button>
             </dialog>
+        <?php elseif ($status === "menunggu"): ?>
+            <span class="badge bg-secondary"><?= esc(ucfirst($status)) ?></span>
+            <?php if ($bisaEdit): ?>
+                <a href="<?= base_url('user/lapor/edit/' . $laporan['id']) ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+                <?php if (session()->getFlashdata('error')): ?>
+                    <div class="alert alert-danger"><?= esc(session()->getFlashdata('error')) ?></div>
+                <?php endif ?>
+            <?php endif ?>
         <?php else: ?>
             <button type="button" class="btn btn-followup"
                 onclick="document.getElementById('popup-tanggapan').showModal()">Lihat Tindak Lanjut Petugas</button>
         <?php endif ?>
+             <?php if ($status === "menunggu" || $status === "ditolak"): ?>
+                    <form action="<?= base_url('user/lapor/hapus') ?>" method="post" class="d-inline"
+                        onsubmit="return confirm('Yakin hapus laporan ini? Tidak bisa dibatalkan.')">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= esc($laporan['id']) ?>">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Hapus Laporan</button>
+                    </form>
+                    <?php endif?>
     </section>
 </div>
 <dialog id="popup-tanggapan">

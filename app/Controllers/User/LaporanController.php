@@ -3,6 +3,7 @@
 namespace App\Controllers\User;
 
 use App\Controllers\BaseController;
+use App\Models\DataMasterModel;
 use App\Models\FotoDokumentasi;
 use App\Models\LaporanModel;
 use App\Models\PengesahanLaporanModel;
@@ -34,22 +35,7 @@ class LaporanController extends BaseController
             return redirect()->to('login')->with('error', 'Sesi pengguna tidak valid.');
         }
 
-        $rules = [
-            'namaPelapor' => 'required|max_length[100]',
-            'noIdentitas' => 'permit_empty|max_length[30]',
-            'unitProgram' => 'required|max_length[100]',
-            'jabatan'     => 'required|max_length[100]',
-            'telEmail'    => 'required|max_length[100]',
-            'gedung'      => 'required|max_length[100]',
-            'lantai'      => 'required|max_length[20]',
-            'ruanganLab'  => 'required|max_length[100]',
-            'objekFasil'  => 'required|max_length[100]',
-            'keluhan'     => 'required|max_length[500]',
-            'tanggaldi'   => 'permit_empty|valid_date[Y-m-d]',
-            'dampak'      => 'required|max_length[150]',
-            'prioritas'   => 'required|in_list[rendah,sedang,tinggi,sangat mendesak]',
-            'ttdData'     => 'required',
-        ];
+        $rules = $this->aturanLaporan() + ['ttdData' => 'required'];
 
         if (! $this->validate($rules)) {
             return redirect()->to('user/lapor')
@@ -162,6 +148,221 @@ class LaporanController extends BaseController
         }
     }
 
+    public function edit($id)
+    {
+        $laporan = $this->laporan->find((int) $id);
+        if (! $laporan || (int) $laporan['user_id'] !== (int) user_id()) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        if ($laporan['status'] !== 'menunggu') {
+            return redirect()->to('user/detail')
+                ->with('error', 'Laporan yang sudah diproses tidak bisa diedit.');
+        }
+
+        return view('User/Lapor', $this->dataFormLapor() + [
+            'laporan'     => $laporan,
+            'laporanFoto' => $this->fotoDokumentasi->getFotoById((int) $id, null, 'keluhan'),
+        ]);
+    }
+
+    public function update($id)
+    {
+        $id      = (int) $id;
+        $userId  = (int) user_id();
+        $laporan = $this->laporan->find($id);
+
+        if (! $laporan || (int) $laporan['user_id'] !== $userId) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        if ($laporan['status'] !== 'menunggu') {
+            return redirect()->to('user/detail')
+                ->with('error', 'Laporan yang sudah diproses tidak bisa diedit.');
+        }
+
+        $kembali = 'user/lapor/edit/' . $id;
+
+        if (! $this->validate($this->aturanLaporan())) {
+            return redirect()->to($kembali)
+                ->withInput()
+                ->with('error', 'Periksa kembali isian formulir Anda.')
+                ->with('errors', $this->validator->getErrors());
+        }
+
+        $validFiles = array_values(array_filter(
+            $this->request->getFileMultiple('foto') ?? [],
+            static fn($f) => $f && $f->isValid() && ! $f->hasMoved()
+        ));
+
+        $fotoLama  = $this->fotoDokumentasi->getFotoById($id, null, 'keluhan');
+        $hapusIds  = array_map('intval', (array) $this->request->getPost('hapusFoto'));
+        // hanya foto milik laporan ini yang boleh dihapus
+        $fotoHapus = array_filter($fotoLama, static fn($f) => in_array((int) $f['id'], $hapusIds, true));
+
+        if (count($fotoLama) - count($fotoHapus) + count($validFiles) > 5) {
+            return redirect()->to($kembali)
+                ->withInput()
+                ->with('error', 'Total foto maksimal 5.');
+        }
+
+        $jurusan = trim((string) $this->request->getPost('jurusanUnit'));
+        $prodi   = $this->resolveLainnya('unitProgram', 'UnitProgramLainnya');
+        if ($jurusan !== '' && strpos($prodi, '|') === false) {
+            $prodi = $jurusan . ' | ' . $prodi;
+        }
+
+        // tanda tangan hanya diganti kalau pelapor menggambar yang baru
+        $namaTtd = null;
+        $ttdData = (string) $this->request->getPost('ttdData');
+        if ($ttdData !== '') {
+            $namaTtd = $this->simpanTandaTangan($ttdData);
+            if ($namaTtd === false) {
+                return redirect()->to($kembali)
+                    ->withInput()
+                    ->with('error', 'Tanda tangan tidak valid atau gagal disimpan.');
+            }
+        }
+
+        $db = $this->laporan->db;
+        $db->transBegin();
+
+        try {
+            $ok = $this->laporan->update($id, [
+                'nama_pelapor'      => $this->request->getPost('namaPelapor'),
+                'no_identitas'      => $this->request->getPost('noIdentitas'),
+                'jabatan'           => $this->resolveLainnya('jabatan', 'jabatanLainnya'),
+                'unit_program'      => $prodi,
+                'kontak'            => $this->request->getPost('telEmail'),
+                'gedung'            => $this->request->getPost('gedung'),
+                'lantai'            => $this->request->getPost('lantai'),
+                'ruangan'           => $this->request->getPost('ruanganLab'),
+                'objek'             => $this->resolveLainnya('objekFasil', 'objekFasilLainnya'),
+                'keluhan'           => $this->request->getPost('keluhan'),
+                'tanggal_ditemukan' => $this->request->getPost('tanggaldi') ?: $laporan['tanggal_ditemukan'],
+                'dampak'            => $this->resolveLainnya('dampak', 'DampaknyaLainnya'),
+                'prioritas'         => $this->request->getPost('prioritas'),
+                'tanda_tangan'      => $namaTtd ?? $laporan['tanda_tangan'],
+            ]);
+
+            if (! $ok) {
+                throw new RuntimeException('Gagal memperbarui data laporan.');
+            }
+
+            if ($namaTtd !== null) {
+                // samakan tanda tangan di data pengesahan milik pelapor
+                $okTtd = $this->pengesahan
+                    ->where('laporan_id', $id)
+                    ->where('tanda_tangan', $laporan['tanda_tangan'])
+                    ->set(['tanda_tangan' => $namaTtd])
+                    ->update();
+
+                if (! $okTtd) {
+                    throw new RuntimeException('Gagal memperbarui tanda tangan pengesahan.');
+                }
+            }
+
+            foreach ($fotoHapus as $foto) {
+                if (! $this->fotoDokumentasi->delete($foto['id'])) {
+                    throw new RuntimeException('Gagal menghapus foto.');
+                }
+            }
+
+            if ($validFiles !== []) {
+                $uploadedIds = $this->fotoDokumentasi->upload(
+                    files: $validFiles,
+                    laporanId: $id,
+                    kategori: 'keluhan',
+                    tanggapanId: null,
+                    uploadedBy: $userId,
+                    keterangan: 'Lampiran tambahan laporan ' . $laporan['nomor_laporan']
+                );
+
+                if ($uploadedIds === []) {
+                    throw new RuntimeException('Lampiran foto tidak valid atau gagal diunggah.');
+                }
+            }
+
+            if ($db->transStatus() === false) {
+                throw new RuntimeException('Status transaksi database gagal.');
+            }
+
+            $db->transCommit();
+
+            // file baru dibuang setelah database berhasil disimpan
+            foreach ($fotoHapus as $foto) {
+                $this->hapusFileAman($foto['file_path']);
+            }
+
+            if ($namaTtd !== null) {
+                $this->hapusFileAman(FCPATH . 'uploads/tanda_tangan/pelapor/' . $laporan['tanda_tangan']);
+            }
+
+            return redirect()->to('user/detail')
+                ->with('pesan', 'Laporan berhasil diperbarui.');
+        } catch (Throwable $e) {
+            $db->transRollback();
+            if ($namaTtd !== null) {
+                $this->hapusFileAman(FCPATH . 'uploads/tanda_tangan/pelapor/' . $namaTtd);
+            }
+            log_message('error', 'Gagal update laporan: {msg}', ['msg' => $e->getMessage()]);
+
+            return redirect()->to($kembali)
+                ->withInput()
+                ->with('error', 'Gagal memperbarui laporan. Silakan coba lagi.');
+        }
+    }
+
+    public function hapus()
+    {
+        $id      = (int) $this->request->getPost('id');
+        $laporan = $this->laporan->find($id);
+
+        if (! $laporan || (int) $laporan['user_id'] !== (int) user_id()) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+      if (! in_array($laporan['status'], ['menunggu', 'ditolak'], true)) {
+            return redirect()->to('user/detail')
+                ->with('error', 'Laporan yang sudah diproses tidak bisa dihapus.');
+        }
+
+        $fotos = $this->fotoDokumentasi->getFotoById($id, null, 'keluhan');
+
+        $db = $this->laporan->db;
+        $db->transBegin();
+
+        try {
+            foreach ($fotos as $foto) {
+                if (! $this->fotoDokumentasi->delete($foto['id'])) {
+                    throw new RuntimeException('Gagal menghapus foto.');
+                }
+            }
+
+            // data turunan dihapus dulu, baru laporannya
+            if (! $this->pengesahan->where('laporan_id', $id)->delete()) {
+                throw new RuntimeException('Gagal menghapus pengesahan.');
+            }
+
+            if (! $this->laporan->delete($id) || $db->transStatus() === false) {
+                throw new RuntimeException('Gagal menghapus laporan.');
+            }
+
+            $db->transCommit();
+        } catch (Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Gagal hapus laporan: {msg}', ['msg' => $e->getMessage()]);
+
+            return redirect()->to('user/detail')
+                ->with('error', 'Gagal menghapus laporan. Silakan coba lagi.');
+        }
+
+        foreach ($fotos as $foto) {
+            $this->hapusFileAman($foto['file_path']);
+        }
+        $this->hapusFileAman(FCPATH . 'uploads/tanda_tangan/pelapor/' . $laporan['tanda_tangan']);
+        session()->remove('detail_laporan_id');
+
+        return redirect()->to('user/dashboard');
+    }
+
     public function detail($id = null)
     {
         $id = (int) session()->get('detail_laporan_id');
@@ -187,6 +388,8 @@ class LaporanController extends BaseController
             'title'     => 'Detail Laporan',
             'laporan'   => $laporan,
             'tanggapan' => $tanggapan,
+            'status'    => $laporan['status'],
+            'bisaEdit'  => $laporan['status'] === 'menunggu',
             'laporanFoto' => $laporanFoto,
             'tanggapanFoto' => $tanggapanFoto,
         ]);
@@ -203,6 +406,54 @@ class LaporanController extends BaseController
 
         session()->set('detail_laporan_id', $id);
         return redirect()->to('user/detail');
+    }
+
+    private function aturanLaporan(): array
+    {
+        return [
+            'namaPelapor' => 'required|max_length[100]',
+            'noIdentitas' => 'permit_empty|max_length[30]',
+            'unitProgram' => 'required|max_length[100]',
+            'jabatan'     => 'required|max_length[100]',
+            'telEmail'    => 'required|max_length[100]',
+            'gedung'      => 'required|max_length[100]',
+            'lantai'      => 'required|max_length[20]',
+            'ruanganLab'  => 'required|max_length[100]',
+            'objekFasil'  => 'required|max_length[100]',
+            'keluhan'     => 'required|max_length[500]',
+            'tanggaldi'   => 'permit_empty|valid_date[Y-m-d]',
+            'dampak'      => 'required|max_length[150]',
+            'prioritas'   => 'required|in_list[rendah,sedang,tinggi,sangat mendesak]',
+        ];
+    }
+
+    private function dataFormLapor(): array
+    {
+        $masterModel = new DataMasterModel();
+
+        $jurusanRows = $masterModel->getInputOptions('jurusan', true);
+        $prodiRows   = $masterModel->getInputOptions('program studi', true);
+
+        $prodiByParent = [];
+        foreach ($prodiRows as $row) {
+            $parentId = (int) ($row['parent_id'] ?? 0);
+            if ($parentId > 0) {
+                $prodiByParent[$parentId][] = $row['label'];
+            }
+        }
+
+        $unitProgramTree = [];
+        foreach ($jurusanRows as $jurusan) {
+            $jurusanId = (int) $jurusan['id'];
+            $unitProgramTree[$jurusan['label']] = $prodiByParent[$jurusanId] ?? [];
+        }
+
+        return [
+            'unitProgramTree' => $unitProgramTree,
+            'jabatanOptions'  => $masterModel->getInputOptions('jabatan', true),
+            'jenisOptions'    => $masterModel->getInputOptions('jenis', true),
+            'dampakOptions'   => $masterModel->getInputOptions('dampak', true),
+        ];
     }
 
     private function resolveLainnya(string $selectField, string $otherField): string

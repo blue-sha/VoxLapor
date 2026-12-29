@@ -93,7 +93,7 @@ helper('auth'); ?>
         grid-column: 1;
         grid-row: 3;
         align-self: center;
-        color: #cbd5e1;
+        color: #6590c4;
         font-size: 0.75rem;
     }
 
