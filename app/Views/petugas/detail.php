@@ -18,7 +18,7 @@ if (! empty($tanggapan)) {
     $bisaTeruskanRevisi = $tanggapan['status_revisi'] === 'selesai' && $laporan['status'] === 'tindak lanjut';
     $sudahDirevisi = $tanggapan['status_revisi'] === 'selesai' && $laporan['status'] === 'menunggu pengesahan';
 }
-$adaRevisi = ! empty($tanggapan['catatan_revisi']);
+$revisiBaru = ! empty($tanggapan['catatan_revisi']) && empty($tanggapan['jawaban_revisi'] && $tanggapan['status_revisi'] && $tanggapan['tanggal_jawaban_revisi']);
 $modeEditAwal     = (bool) ($isEdit ?? false);
 $tanggapan        = $tanggapan ?? [];
 $adaTanggapan     = ! empty($tanggapan);
@@ -836,7 +836,7 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
 
         <!-- Tombol Aksi -->
         <div class="actions">
-            <?php if ($adaRevisi): ?>
+            <?php if ($revisiBaru || $isEditRev): ?>
                 <button type="button" onclick="document.getElementById('popup-revisi').showModal()">
                     Lihat Revisi
                 </button>
@@ -851,24 +851,26 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
                             <span>Catatan Kepala Unit</span><br>
                             <?= nl2br(esc($tanggapan['catatan_revisi'] ?? '-')) ?>
                         </div>
-                        <div class="vox-dialog-item">
-                            <span>Jawaban Petugas</span><br>
-                            <?= nl2br(esc($tanggapan['jawaban_revisi'])); ?>
-                        </div>
-                        <div class="vox-dialog-item">
-                            <span>Status Revisi</span><br>
-                            <?= nl2br(esc($tanggapan['status_revisi'])); ?>
-                        </div>
+                        <?php if ($isEditRev): ?>
+                            <div class="vox-dialog-item">
+                                <span>Jawaban Petugas</span><br>
+                                <?= nl2br(esc($tanggapan['jawaban_revisi'])); ?>
+                            </div>
+                            <div class="vox-dialog-item">
+                                <span>Status Revisi</span><br>
+                                <?= nl2br(esc($tanggapan['status_revisi'])); ?>
+                            </div>
+                        <?php endif; ?>
                     </div>
                     <div class="vox-dialog-footer">
-                        <?php if ($adaRevisi && $bisaTeruskanRevisi): ?>
+                        <?php if ($bisaTeruskanRevisi): ?>
                             <form action="<?= site_url('petugas/ajukan/' . $laporanId) ?>" method="post" onsubmit="return confirm('Yakin ingin mengajukan pengesahan? Setelah diajukan, revisi tidak bisa diedit lagi.');">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="btn btn-approve">Teruskan & Ajukan</button>
                             </form>
                         <?php endif; ?>
-                        <?php if(! $sudahDirevisi): ?>
-                            <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-balas-revisi').showModal()"><?= $adaRevisi ? 'Edit' : 'Balas'; ?></button>
+                        <?php if (! $sudahDirevisi): ?>
+                            <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-balas-revisi').showModal()"><?= $revisiBaru ? 'Balas' : 'Edit'; ?></button>
                         <?php endif; ?>
                         <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-revisi').close()">Tutup</button>
                     </div>
@@ -908,11 +910,11 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
                 </dialog>
             <?php elseif (in_array($statusLaporan, ['diproses', 'selesai', 'menunggu pengesahan'], true)): ?>
                 <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
-                    <?= $adaTanggapan ? 'lihat tanggapan' : 'Balas Laporan' ?>
+                    <?= $adaTanggapan ? 'Lihat Tanggapan' : 'Balas Laporan' ?>
                 </button>
             <?php elseif ($statusLaporan === 'tindak lanjut'): ?>
                 <button type="button" class="btn btn-followup" onclick="document.getElementById('popup-tanggapan').showModal(); sesuaikanResolusiCanvas();">
-                    <?= $adaTanggapan ? 'lihat tindakan Lanjut' : 'Balas Laporan' ?>
+                    <?= $adaTanggapan ? 'Lihat Tindakan Lanjut' : 'Balas Laporan' ?>
                 </button>
             <?php endif ?>
         </div>
@@ -924,9 +926,8 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
                     <button type="button" class="voc-dialog-close" aria-label="Tutup"
                         onclick="document.getElementById('popup-balas-revisi').close()">&times;</button>
                 </div>
-
                 <div class="vox-dialog-body">
-                    <?php if ($adaRevisi): ?>
+                    <?php if ($revisiBaru || $isEditRev): ?>
                         <div class="vox-dialog-item">
                             <div class="vox-dialog-label">Catatan Revisi</div>
                             <div><?= esc($tanggapan['catatan_revisi']); ?></div>

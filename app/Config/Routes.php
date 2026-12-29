@@ -78,8 +78,10 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
 $routes->group('ekspor', ['filter' => 'role:user,petugas,kepalaunit,admin'], static function ($routes) {
     $routes->get('/', 'Export\ExportController::index');
     $routes->get('(:num)', 'Export\ExportController::exportSingle/$1');
-    $routes->get('bulan/(:segment)', 'Export\ExportController::exportByMonth/$1');
-    $routes->get('minggu/(:segment)', 'Export\ExportController::exportByWeek/$1');
+    $routes->get('dokumentasi/(:num)', 'Export\ExportController::exportWithDokumentasi/$1');
+    $routes->get('mingguan', 'Export\ExportController::exportWeekly');
+    $routes->get('bulanan', 'Export\ExportController::exportMonthly');
+    $routes->post('pilihan', 'Export\ExportController::exportSelected');
 });
 
 // PROFIL (avatar)

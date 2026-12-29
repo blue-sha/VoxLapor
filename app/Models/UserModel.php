@@ -105,12 +105,123 @@ class UserModel extends Model
     }
 
 
-    public function generatePassword() {}
+    public function generatePassword(int $randomLength = 8): string
+    {
+        if ($randomLength < 4 || $randomLength > 32) {
+            throw new InvalidArgumentException('Panjang kode acak harus antara 4 sampai 32 karakter.');
+        }
 
-    public function trackUser(int $user_id)
+        // Karakter mudah dibaca (menghindari karakter ambigu seperti 0/O, 1/l/I)
+        $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $maxIndex = strlen($alphabet) - 1;
+        $suffix   = '';
+
+        for ($i = 0; $i < $randomLength; $i++) {
+            $suffix .= $alphabet[random_int(0, $maxIndex)];
+        }
+
+        return 'vox' . $suffix;
+    }
+
+    public function trackUser(int $user_id, int $activeWindowMinutes = 30): string
     {
         if ($user_id <= 0) {
-            throw new InvalidArgumentException("ID user harus berupa bilangan bulat positif.");
+            throw new InvalidArgumentException('ID user harus berupa bilangan bulat positif.');
         }
+
+        $user = $this->withDeleted()
+            ->select(['id', 'username', 'email', 'active', 'deleted_at'])
+            ->find($user_id);
+
+        if (! is_array($user)) {
+            throw new InvalidArgumentException("User dengan ID {$user_id} tidak ditemukan.");
+        }
+
+        $db    = $this->db;
+        $email = (string) ($user['email'] ?? '');
+
+        // 1. Rekap login dari tabel MythAuth auth_logins
+        $statsBuilder = $db->table('auth_logins')
+            ->select([
+                'COUNT(*) AS jumlah_login',
+                'SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS jumlah_berhasil',
+                'SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) AS jumlah_gagal',
+                'MAX(CASE WHEN success = 1 THEN date ELSE NULL END) AS terakhir_login_berhasil',
+                'MAX(date) AS terakhir_aktivitas_login',
+            ])
+            ->groupStart()
+                ->where('user_id', $user_id);
+
+        if ($email !== '') {
+            $statsBuilder->orGroupStart()
+                ->where('user_id IS NULL', null, false)
+                ->where('email', $email)
+                ->groupEnd();
+        }
+
+        $stats = $statsBuilder->groupEnd()->get()->getRowArray() ?? [];
+
+        // 2. IP address terakhir dari auth_logins
+        $lastLogBuilder = $db->table('auth_logins')
+            ->select(['ip_address'])
+            ->groupStart()
+                ->where('user_id', $user_id);
+
+        if ($email !== '') {
+            $lastLogBuilder->orGroupStart()
+                ->where('user_id IS NULL', null, false)
+                ->where('email', $email)
+                ->groupEnd();
+        }
+
+        $lastLog = $lastLogBuilder->groupEnd()
+            ->orderBy('date', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        $ipAddress      = (string) ($lastLog['ip_address'] ?? '-');
+        $jumlahLogin    = (int) ($stats['jumlah_login'] ?? 0);
+        $jumlahBerhasil = (int) ($stats['jumlah_berhasil'] ?? 0);
+        $jumlahGagal    = (int) ($stats['jumlah_gagal'] ?? 0);
+        $terakhirRaw    = $stats['terakhir_login_berhasil'] ?? $stats['terakhir_aktivitas_login'] ?? null;
+        $terakhirLogin  = $terakhirRaw ? substr((string) $terakhirRaw, 0, 10) : '-';
+
+        // 3. Cek status aktif via ci_sessions
+        $status = 'Tidak Aktif';
+        if ((int) ($user['active'] ?? 0) === 1 && empty($user['deleted_at']) && $db->tableExists('ci_sessions')) {
+            $cutoff = time() - ($activeWindowMinutes * 60);
+            $idStr  = (string) $user_id;
+
+            $sessions = $db->table('ci_sessions')
+                ->select(['data'])
+                ->where('timestamp >=', $cutoff)
+                ->get()
+                ->getResultArray();
+
+            foreach ($sessions as $session) {
+                $payload = (string) ($session['data'] ?? '');
+                if (
+                    str_contains($payload, 'logged_in";i:' . $user_id . ';')
+                    || str_contains($payload, 'user_id";i:' . $user_id . ';')
+                    || str_contains($payload, 'user_id";s:' . strlen($idStr) . ':"' . $idStr . '";')
+                ) {
+                    $status = 'Sedang Beroperasi';
+                    break;
+                }
+            }
+        }
+
+        $username = (string) ($user['username'] ?? '-');
+
+        return implode("\n", [
+            $username,
+            "{$jumlahLogin} Login",
+            "{$jumlahBerhasil} Berhasil",
+            "{$jumlahGagal} Gagal",
+            "Terakhir Login: {$terakhirLogin}",
+            "IP Address: {$ipAddress}",
+            "Status: {$status}",
+        ]);
     }
 }

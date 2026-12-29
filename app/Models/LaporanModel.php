@@ -137,7 +137,22 @@ class LaporanModel extends Model
         }
 
         if (! empty($filters['status'])) {
-            $builder->where('laporan.status', (string) $filters['status']);
+            $statuses = is_array($filters['status'])
+                ? $filters['status']
+                : array_map('trim', explode(',', (string) $filters['status']));
+
+            $statuses = array_values(array_filter(
+                $statuses,
+                static fn($s) => is_scalar($s) && (string) $s !== ''
+            ));
+
+            if ($statuses !== []) {
+                if (count($statuses) === 1) {
+                    $builder->where('laporan.status', (string) $statuses[0]);
+                } else {
+                    $builder->whereIn('laporan.status', $statuses);
+                }
+            }
         }
 
         if (! empty($filters['date'])) {

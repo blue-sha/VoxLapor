@@ -1,5 +1,5 @@
 <?php
-$hasRevisi = ! empty($tanggapan['catatan_revisi']);
+$inisiasiRevisi = ! empty($tanggapan['catatan_revisi']) && empty($tanggapan['jawaban_revisi'] && $tanggapan['status_revisi'] && $tanggapan['tanggal_jawaban_revisi']);
 $isProsesRevisi = ! empty($tanggapan['jawaban_revisi'] && $tanggapan['status_revisi'] && $tanggapan['tanggal_jawaban_revisi']);
 $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_revisi'] && $tanggapan['tanggal_jawaban_revisi'] && $tanggapan['status_revisi']) && $tanggapan['status_revisi'] === 'selesai';
 
@@ -78,18 +78,18 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
 
     <div>
         <?php $statusTanggapan = $tanggapan['status_penanganan'] ?? null; ?>
-        <?php if (($laporan['status'] ?? '') === 'menunggu pengesahan'): ?>
+        <?php if (($laporan['status'] ?? '') === 'menunggu pengesahan' || $inisiasiRevisi): ?>
             <button
                 type="button"
                 data-type="form"
                 data-open-modal="sahkan"
                 data-action="<?= esc(base_url('kepalaunit/pengesahan/' . ($laporan['id'] ?? ''))); ?>"
                 data-method="POST">Sahkan</button>
-            <?php if ($isProsesRevisi || $hasRevisi): ?>
+            <?php if ($isProsesRevisi): ?>
                 <button type="button"
                     data-type="info"
                     data-open-modal="catatan-revisi"
-                >Revisi</button>
+                >Hasil Revisi</button>
             <?php else: ?>
                 <button
                     type="button"
@@ -97,7 +97,7 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
                     data-type="form"
                     data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
                     data-method="POST"
-                    <?php if ($hasRevisi): ?>
+                    <?php if ($inisiasiRevisi): ?>
                     data-hide-reset="1"
                     data-hide-submit="1"
                     <?php endif; ?>>Revisi</button>
@@ -105,11 +105,11 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
 
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php elseif (($laporan['status'] ?? '') === 'tindak lanjut' || $statusTanggapan === 'dalam proses'): ?>
-            <?php if ($isProsesRevisi || $hasRevisi ||$pernahDirevisi): ?>
+            <?php if ($isProsesRevisi || $inisiasiRevisi ||$pernahDirevisi): ?>
                 <button type="button"
                     data-type="info"
                     data-open-modal="catatan-revisi"
-                >Revisi</button>
+                >Lihat Revisi</button>
             <?php endif; ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php elseif (($laporan['status'] ?? '') === 'selesai'): ?>
@@ -181,7 +181,7 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
             data-type="form"
             data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
             data-method="POST"
-            <?php if ($hasRevisi): ?>
+            <?php if ($inisiasiRevisi): ?>
             data-hide-reset="1"
             data-hide-submit="1"
             <?php endif; ?>>Revisi</button>

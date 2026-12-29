@@ -34,7 +34,7 @@ $buildTtdSrc = static function (array $row, string $subDir) use ($toBase64): ?st
     return $toBase64('uploads/tanda_tangan/' . trim($subDir, '/') . '/' . ltrim($filename, '/'));
 };
 
-$valOrDots = static function (mixed $value, string $fallback = '...'): string {
+$valOrDots = static function (mixed $value, string $fallback = '......'): string {
     $text = trim((string) ($value ?? ''));
 
     return $text !== '' ? esc($text) : $fallback;
@@ -108,8 +108,8 @@ $dampakIsLainnya = ($dampak !== '' && ! in_array($dampak, $dampakOpsi, true));
 $prioritas        = $laporan['prioritas'] ?? '';
 $statusPenanganan = $tanggapan['status_penanganan'] ?? '';
 
-$fotoExists = ! empty($laporan['foto']);
-$jumlahFoto = $fotoExists ? 1 : 0;
+$fotoExists = ! empty($laporanFoto);
+$jumlahFoto = ! empty($laporanFoto) ? count($laporanFoto) : 0;
 ?>
 <!DOCTYPE html>
 <html lang="id">
