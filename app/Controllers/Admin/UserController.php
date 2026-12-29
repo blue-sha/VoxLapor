@@ -36,10 +36,10 @@ class UserController extends BaseController
         $data = [
             'users' => $this->usersWithRole,
             'totalUser' => $total,
-            'totalAdmin' => $rekapUser['admin'],
-            'totalKepalaUnit' => $rekapUser['kepalaunit'],
-            'totalPetugas' => $rekapUser['petugas'],
-            'totalPengguna' => $rekapUser['user'],
+            'totalAdmin' => $rekapUser['admin'] ?? 0,
+            'totalKepalaUnit' => $rekapUser['kepalaunit']?? 0,
+            'totalPetugas' => $rekapUser['petugas']?? 0,
+            'totalPengguna' => $rekapUser['user']?? 0,
         ];
         return view('Admin/users', $data);
     }
