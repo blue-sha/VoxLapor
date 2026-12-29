@@ -22,6 +22,8 @@ $routes->get('ekspor/detail/(:num)', 'Export\ExportController::detail/$1', ['fil
 
 // REDIRECT DASHBOARD Sesuai Role Setelah Login
 $routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
+$routes->get('detail/(:num)', 'PublicController::detail/$1', ['filter' => 'login']);
+$routes->post('keluhan', 'PublicController::hide', ['filter' => 'login']);
 
 // ADMIN ROUTES
 $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
@@ -36,6 +38,8 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->put('update-kepala-unit', 'Admin\PengesahanController::updateKepalaUnit');
     $routes->get('settings', 'Admin\SettingController::index');
     $routes->post('settings/save', 'Admin\SettingController::save');
+    $routes->get('users/generate-password', 'Admin\UserController::generatePassword');
+    $routes->get('users/track/(:num)', 'Admin\UserController::track/$1');
 });
 
 // KEPALA UNIT ROUTES

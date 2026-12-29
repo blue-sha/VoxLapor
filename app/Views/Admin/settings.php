@@ -177,7 +177,7 @@
             <a href="<?= base_url('beranda'); ?>">Beranda</a>
             <a href="<?= base_url('admin/dashboard'); ?>">Dashboard</a>
             <a href="<?= base_url('admin/users'); ?>">Pengguna</a>
-            <a href="<?= url_to('logout') ?>">Logout</a>
+            <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
         </nav>
         <nav>
             <a href="<?= base_url('lapor'); ?>">Input Form</a>

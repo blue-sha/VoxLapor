@@ -162,7 +162,7 @@
 
             if (outside) modal.close();
         });
-        
+
         const detailBaseUrl = <?= json_encode(base_url('kepalaunit/detail') . '/'); ?>;
         const dataLaporan = <?= json_encode($laporan, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
         dataLaporan.gabungan = mergeUniqueById(dataLaporan.semua || [], dataLaporan.direvisi || []);

@@ -83,6 +83,7 @@ class UserModel extends Model
             'users.username',
             'users.full_name',
             'users.foto_profil',
+            'users.jabatan',
             'users.active',
             'users.created_at',
             'users.updated_at',
@@ -150,7 +151,7 @@ class UserModel extends Model
                 'MAX(date) AS terakhir_aktivitas_login',
             ])
             ->groupStart()
-                ->where('user_id', $user_id);
+            ->where('user_id', $user_id);
 
         if ($email !== '') {
             $statsBuilder->orGroupStart()
@@ -165,7 +166,7 @@ class UserModel extends Model
         $lastLogBuilder = $db->table('auth_logins')
             ->select(['ip_address'])
             ->groupStart()
-                ->where('user_id', $user_id);
+            ->where('user_id', $user_id);
 
         if ($email !== '') {
             $lastLogBuilder->orGroupStart()
@@ -192,23 +193,52 @@ class UserModel extends Model
         if ((int) ($user['active'] ?? 0) === 1 && empty($user['deleted_at']) && $db->tableExists('ci_sessions')) {
             $cutoff = time() - ($activeWindowMinutes * 60);
             $idStr  = (string) $user_id;
+            $idLen  = strlen($idStr);
 
             $sessions = $db->table('ci_sessions')
-                ->select(['data'])
+                ->select(['data', 'timestamp'])
+                ->groupStart()
                 ->where('timestamp >=', $cutoff)
+                ->orWhere('timestamp', 4294967295)
+                ->groupEnd()
                 ->get()
                 ->getResultArray();
 
+            $loggedInPatterns = [
+                '/logged_in\|s:' . $idLen . ':"' . preg_quote($idStr, '/') . '";/',
+                '/logged_in";s:' . $idLen . ':"' . preg_quote($idStr, '/') . '";/',
+                '/logged_in\|i:' . preg_quote($idStr, '/') . ';/',
+                '/logged_in";i:' . preg_quote($idStr, '/') . ';/',
+            ];
+
             foreach ($sessions as $session) {
                 $payload = (string) ($session['data'] ?? '');
-                if (
-                    str_contains($payload, 'logged_in";i:' . $user_id . ';')
-                    || str_contains($payload, 'user_id";i:' . $user_id . ';')
-                    || str_contains($payload, 'user_id";s:' . strlen($idStr) . ':"' . $idStr . '";')
-                ) {
-                    $status = 'Sedang Beroperasi';
-                    break;
+                if ($payload === '') {
+                    continue;
                 }
+
+                $matchesUser = false;
+                foreach ($loggedInPatterns as $pattern) {
+                    if (preg_match($pattern, $payload) === 1) {
+                        $matchesUser = true;
+                        break;
+                    }
+                }
+
+                if (! $matchesUser) {
+                    continue;
+                }
+
+                // Jika timestamp DB adalah sentinel 4294967295, cek __ci_last_regenerate di payload
+                $ts = (int) ($session['timestamp'] ?? 0);
+                if ($ts === 4294967295 && preg_match('/__ci_last_regenerate\|i:(\d+);/', $payload, $m) === 1) {
+                    if ((int) $m[1] < $cutoff) {
+                        continue;
+                    }
+                }
+
+                $status = 'Sedang Beroperasi';
+                break;
             }
         }
 

@@ -27,7 +27,17 @@ if ($hasRevisi) {
 </head>
 
 <body>
-    <button><a href="<?= base_url('admin/dashboard'); ?>">Kembali</a></button>
+    <nav>
+        <a href="<?= base_url('beranda'); ?>">Beranda</a>
+        <a href="<?= base_url('admin/dashboard'); ?>">Dashboard</a>
+        <a href="<?= base_url('admin/users'); ?>">Pengguna</a>
+        <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
+        <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
+    </nav>
+    <button>
+        <?php $backUrl = previous_url() ?: base_url('beranda'); ?>
+        <a href="<?= esc($backUrl); ?>">Kembali</a>
+    </button>
     <h1>Detail Laporan <?= esc($laporan['nama_pelapor'] ?? ''); ?></h1>
 
     <div>
@@ -122,6 +132,7 @@ if ($hasRevisi) {
                     data-open-modal="catatan-revisi">Riwayat Revisi</button>
             <?php endif; ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
+            <button type="button"><a href="<?= base_url('ekspor/' . $laporan['id']); ?>">Ekspor</a></button>
         <?php else: ?>
             <button type="button" disabled>Belum ada tanggapan</button>
         <?php endif; ?>

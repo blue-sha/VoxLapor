@@ -12,7 +12,7 @@
         <a href="<?= base_url('beranda'); ?>">Beranda</a>
         <a href="<?= base_url('admin/dashboard'); ?>">Dashboard</a>
         <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
-        <a href="<?= url_to('logout') ?>">Logout</a>
+        <a href="<?= base_url('ekspor'); ?>">Ekspro</a>
     </nav>
     <?php if (session()->has('errors')) : ?>
         <div>
@@ -57,7 +57,7 @@
                     <td>Nonaktif</td>
                 <?php endif; ?>
                 <td>
-                    <button type="button" data-open-modal="lacak" data-type="info">Lacak</button>
+                    <button type="button" data-open-modal="lacak" data-type="info" data-user-id="<?= esc($user['id']); ?>">Lacak</button>
                     <button
                         type="button"
                         data-open-modal="edit"
@@ -68,6 +68,7 @@
                         data-username="<?= esc($user['username']); ?>"
                         data-namalengkap="<?= esc($user['full_name']); ?>"
                         data-role="<?= esc($user['role']); ?>"
+                        data-jabatan="<?= esc($user['jabatan'] ?? ''); ?>"
                         data-email="<?= esc($user['email']); ?>"
                         data-currentId="<?= user_id(); ?>">Edit</button>
                     <?php if ((int) esc($user['id']) == user_id()): ?>
@@ -150,6 +151,10 @@
                 <option value="4">Admin</option>
             </select>
         </div>
+        <div class="field" id="jabatanEditField" hidden>
+            <label for="jabatanEdit">Jabatan (Kepala Unit/Lab)</label>
+            <input type="text" id="jabatanEdit" name="jabatanEdit" placeholder="Contoh: Kepala Lab Komputer">
+        </div>
     </template>
 
     <!-- POP UP FORM TAMBAH -->
@@ -168,8 +173,8 @@
         </div>
         <div class="field">
             <label for="password">Password</label>
-            <input type="password" name="password" id="password" required placeholder="Masukkan password">
-            <button type="button">Generate Password</button>
+            <input type="text" name="password" id="password" required placeholder="Masukkan password">
+            <button type="button" id="btnGeneratePassword">Generate Password</button>
         </div>
         <div class="field">
             <label for="role">Role</label>
@@ -180,6 +185,10 @@
                 <option value="3">Kepala Unit/Lab</option>
                 <option value="4">Admin</option>
             </select>
+        </div>
+        <div class="field" id="jabatanTambahField" hidden>
+            <label for="jabatan">Jabatan (Kepala Unit/Lab)</label>
+            <input type="text" id="jabatan" name="jabatan" placeholder="Contoh: Kepala Lab Komputer">
         </div>
     </template>
 
@@ -215,11 +224,23 @@
         const modalHapusBody = document.getElementById("modalHapusBody");
         const closeInfoBtn = document.getElementById("closeInfoBtn");
 
+        function toggleJabatanField(selectEl, fieldEl, inputEl, presetValue = '') {
+            if (!selectEl || !fieldEl || !inputEl) return;
+
+            const isKepalaUnit = String(selectEl.value) === '3';
+            fieldEl.hidden = !isKepalaUnit;
+            inputEl.required = isKepalaUnit;
+
+            if (isKepalaUnit && presetValue !== '' && inputEl.value === '') {
+                inputEl.value = presetValue;
+            } else if (!isKepalaUnit) {
+                inputEl.value = '';
+            }
+        }
+
         function openModalFromTrigger(trigger) {
             const key = trigger.dataset.openModal;
             const mode = trigger.dataset.type || "form";
-            console.log(mode);
-            console.log(trigger);
             const template = document.getElementById(`tpl-${key}`);
 
             if (!template) {
@@ -230,21 +251,47 @@
             modalTitle.textContent = template.dataset.title || "Informasi";
             const fragment = template.content.cloneNode(true);
 
+            // Binding atribut data-bind-form jika ada
             fragment.querySelectorAll("[data-bind-form]").forEach((el) => {
                 const prop = el.dataset.bindForm;
                 if (trigger.dataset[prop] !== undefined) {
                     el.value = trigger.dataset[prop];
-                    console.log(el.value);
                 }
             });
 
-
             if (mode === "info") {
+                // Mode Lacak User -> fetch hasil trackUser() dari controller
                 modalForm.hidden = true;
                 modalInfoContainer.hidden = false;
                 modalHapusContainer.hidden = true;
                 modalInfoBody.replaceChildren(fragment);
+
+                const userId = trigger.dataset.userId;
+                const pre = document.createElement("pre");
+                pre.style.whiteSpace = "pre-line";
+                pre.textContent = "Memuat data pelacakan...";
+                modalInfoBody.replaceChildren(pre);
+
+                if (!userId) {
+                    pre.textContent = "ID user tidak ditemukan.";
+                } else {
+                    fetch(`<?= base_url('admin/users/track/'); ?>${encodeURIComponent(userId)}`, {
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        })
+                        .then((res) => res.json())
+                        .then((json) => {
+                            pre.textContent = json.ok ?
+                                json.data :
+                                (json.message || "Gagal mengambil data pelacakan.");
+                        })
+                        .catch(() => {
+                            pre.textContent = "Terjadi kesalahan saat menghubungi server.";
+                        });
+                }
             } else if (mode === "edit") {
+                // Mode Edit User
                 modalInfoContainer.hidden = true;
                 modalForm.hidden = false;
                 modalHapusContainer.hidden = true;
@@ -257,46 +304,50 @@
                 const inputUsername = document.getElementById("usernameEdit");
                 const inputEmail = document.getElementById("emailEdit");
                 const inputRole = document.getElementById("roleEdit");
-                inputNamaLengkap.value = trigger.dataset.namalengkap ?? '';
-                inputUsername.value = trigger.dataset.username ?? '';
-                inputEmail.value = trigger.dataset.email ?? '';
-                const role = trigger.dataset.role;
-                let idRole = 0;
-                switch (role) {
-                    case 'user':
-                        idRole = 1;
-                        break;
-                    case 'petugas':
-                        idRole = 2;
-                        break;
-                    case 'kepalaunit':
-                        idRole = 3;
-                        break;
-                    case 'admin':
-                        idRole = 4;
-                        break;
-                }
-                inputRole.value = idRole;
-                console.log(trigger.dataset.role);
-                console.log(trigger.dataset.currentid);
-                console.log(trigger.dataset.userid);
+                const jabatanField = document.getElementById("jabatanEditField");
+                const jabatanInput = document.getElementById("jabatanEdit");
+
+                inputNamaLengkap.value = trigger.dataset.namalengkap ?? "";
+                inputUsername.value = trigger.dataset.username ?? "";
+                inputEmail.value = trigger.dataset.email ?? "";
+
+                const roleMap = {
+                    user: 1,
+                    petugas: 2,
+                    kepalaunit: 3,
+                    admin: 4,
+                };
+                inputRole.value = roleMap[trigger.dataset.role] ?? "";
+
+                const presetJabatan = trigger.dataset.jabatan ?? "";
+                toggleJabatanField(inputRole, jabatanField, jabatanInput, presetJabatan);
+
+                inputRole.addEventListener("change", () => {
+                    toggleJabatanField(inputRole, jabatanField, jabatanInput, presetJabatan);
+                });
+
+                // Cegah ubah role akun sendiri
                 if (trigger.dataset.currentid == trigger.dataset.userid) {
-                    const target = modalBody.children[4];
-                    const replacement = document.createElement("i");
-                    replacement.textContent = "Anda tidak dapat mengubah role akun yang sedang digunakan";
-                    modalBody.removeChild(target);
-                    modalBody.appendChild(replacement);
+                    const roleContainer = inputRole.closest(".field") || modalBody.children[4];
+                    const warning = document.createElement("i");
+                    warning.textContent = "Anda tidak dapat mengubah role akun yang sedang digunakan";
+                    if (roleContainer) {
+                        roleContainer.replaceWith(warning);
+                    } else {
+                        modalBody.appendChild(warning);
+                    }
                 }
             } else if (mode === "hapus") {
+                // Mode Hapus User
                 modalInfoContainer.hidden = true;
                 modalForm.hidden = true;
                 modalHapusContainer.hidden = false;
                 modalHapusContainer.action = trigger.dataset.action || template.dataset.action || "";
                 modalHapusContainer.method = (trigger.dataset.method || template.dataset.method || "POST").toUpperCase();
-                console.log(modalForm.method);
                 submitBtn.textContent = template.dataset.submitText || "Kirim";
                 modalHapusBody.replaceChildren(fragment);
             } else {
+                // Mode Tambah User
                 modalInfoContainer.hidden = true;
                 modalForm.hidden = false;
                 modalHapusContainer.hidden = true;
@@ -304,8 +355,40 @@
                 modalForm.action = trigger.dataset.action || template.dataset.action || "";
                 modalForm.method = (trigger.dataset.method || template.dataset.method || "POST").toUpperCase();
                 submitBtn.textContent = template.dataset.submitText || "Kirim";
-
                 modalBody.replaceChildren(fragment);
+
+                const roleSelect = document.getElementById("role");
+                const jabatanField = document.getElementById("jabatanTambahField");
+                const jabatanInput = document.getElementById("jabatan");
+                const btnGenerate = document.getElementById("btnGeneratePassword");
+                const passwordInput = document.getElementById("password");
+
+                if (roleSelect) {
+                    toggleJabatanField(roleSelect, jabatanField, jabatanInput);
+                    roleSelect.addEventListener("change", () => {
+                        toggleJabatanField(roleSelect, jabatanField, jabatanInput);
+                    });
+                }
+
+                if (btnGenerate && passwordInput) {
+                    btnGenerate.addEventListener("click", () => {
+                        btnGenerate.disabled = true;
+                        fetch("<?= base_url('admin/users/generate-password'); ?>", {
+                                headers: {
+                                    "X-Requested-With": "XMLHttpRequest"
+                                }
+                            })
+                            .then((res) => res.json())
+                            .then((json) => {
+                                if (json.password) {
+                                    passwordInput.value = json.password;
+                                }
+                            })
+                            .finally(() => {
+                                btnGenerate.disabled = false;
+                            });
+                    });
+                }
             }
 
             if (!modal.open) {

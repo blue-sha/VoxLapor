@@ -39,7 +39,7 @@
     <div>
         <table border=1 cellpadding=2>
             <tr>
-                <th colspan=5>Daftar Pengesahan Laporan</th>
+                <th colspan=5>Daftar Seluruh Laporan</th>
             </tr>
             <tr>
                 <th>Nomor Pengaduan</th>
@@ -60,7 +60,6 @@
                 </tr>
             <?php endforeach; ?>
         </table>
-        <button><a href="<?= base_url('admin/pengesahan'); ?>">Selengkapnya</a></button>
     </div>
 
     <!-- USER MANAGEMENT -->

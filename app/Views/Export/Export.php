@@ -7,7 +7,7 @@
     <title>Export Laporan</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; }
-        .panel { border: 1px solid #ccc; padding: 14px; margin-bottom: 16px; border-radius: 6px; }
+        .panel { border: 1px solid #ccc; padding: 6px; margin-bottom: 16px; border-radius: 6px; }
         .row-flex { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
         table { border-collapse: collapse; width: 100%; margin-top: 10px; }
         th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
@@ -18,6 +18,10 @@
 </head>
 
 <body>
+    <nav>
+        <a href="<?= base_url('beranda'); ?>">Beranda</a>
+        <a href="<?= base_url('dashboard'); ?>">Dashboard</a>
+    </nav>
     <h1>Export Laporan</h1>
 
     <?php if (session()->getFlashdata('error')): ?>
@@ -67,9 +71,10 @@
                     <th style="width: 40px;"><input type="checkbox" id="checkAll"></th>
                     <th>Nomor Laporan</th>
                     <th>Pelapor</th>
-                    <th>Objek</th>
+                    <th>Tanggal</th>
                     <th>Status</th>
                     <th>Aksi</th>
+                    <th>Ekspor</th>
                 </tr>
             </thead>
             <tbody>
@@ -90,12 +95,15 @@
                         </td>
                         <td><?= esc($nomor); ?></td>
                         <td><?= esc($exportable['nama_pelapor']); ?></td>
-                        <td><?= esc($exportable['objek']); ?></td>
+                        <td><?= esc($exportable['tanggal_laporan']); ?></td>
                         <td>
                             <?= esc($exportable['status']); ?>
                             <?php if ($revisiBadge !== null): ?>
                                 (<?= esc($revisiBadge); ?>)
                             <?php endif; ?>
+                        </td>
+                        <td>
+                            <a href="<?= base_url('detail/' . $id); ?>">Detail</a>
                         </td>
                         <td>
                             <a href="<?= base_url('ekspor/' . $id); ?>" target="_blank">Preview PDF</a> |
