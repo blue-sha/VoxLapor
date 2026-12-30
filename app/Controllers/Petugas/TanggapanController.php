@@ -76,6 +76,12 @@ class TanggapanController extends BaseController
         $ttdLama       = $tanggapanLama['tanda_tangan'] ?? null;
         $ttdRaw        = (string) $this->request->getPost('ttdData');
 
+        $statusRevisi = $tanggapanLama['status_revisi'] ?? null;
+        if ($statusRevisi === 'menunggu') {
+            return redirect()->to('/petugas/detail/' . $laporanId)
+                ->with('error', 'Selesaikan jawaban revisi terlebih dahulu sebelum mengubah tanggapan.');
+        }
+
         if ($ttdRaw === '' && ! $isEdit) {
             return redirect()->back()->withInput()->with('error', 'Tanda tangan petugas wajib diisi.');
         }
@@ -160,17 +166,39 @@ class TanggapanController extends BaseController
             throw new InvalidArgumentException('ID laporan tidak boleh dibawah atau sama dengan nol.');
         }
 
-        $jawabanRev = $this->request->getPost('jawabanRevisi');
-        $statusRev = $this->request->getPost('statusRevisi');
-        $tanggalRev = date('Y-m-d');
+        $tanggapan = $this->tanggapanModel->getByLaporanId($laporan_id);
+        if (! is_array($tanggapan) || $tanggapan === []) {
+            return redirect()->to('petugas/detail/' . $laporan_id)
+                ->with('error', 'Data tanggapan tidak ditemukan.');
+        }
+
+        $statusSaatIni = $tanggapan['status_revisi'] ?? null;
+        if (! in_array($statusSaatIni, ['menunggu', 'diproses'], true)) {
+            return redirect()->to('petugas/detail/' . $laporan_id)
+                ->with('error', 'Revisi tidak dalam status yang dapat diproses.');
+        }
+
+        $jawabanRev = trim((string) $this->request->getPost('jawabanRevisi'));
+        if ($jawabanRev === '') {
+            return redirect()->back()->withInput()
+                ->with('error', 'Jawaban revisi wajib diisi.');
+        }
+
+        $aksi = (string) ($this->request->getPost('aksiRevisi') ?? $this->request->getPost('statusRevisi') ?? 'diproses');
+        $statusRev = in_array($aksi, ['diproses', 'selesai'], true) ? $aksi : 'diproses';
 
         $data = [
-            'jawaban_revisi' => $jawabanRev,
-            'tanggal_jawaban_revisi' => $tanggalRev,
-            'status_revisi' => $statusRev,
+            'jawaban_revisi'         => $jawabanRev,
+            'tanggal_jawaban_revisi' => date('Y-m-d H:i:s'),
+            'status_revisi'          => $statusRev,
         ];
+
         $this->tanggapanModel->where('laporan_id', $laporan_id)->set($data)->update();
 
-        return redirect()->to('petugas/detail/' . $laporan_id);
+        $pesan = $statusRev === 'selesai'
+            ? 'Revisi ditandai selesai dan siap diajukan ulang.'
+            : 'Jawaban revisi disimpan (status: diproses).';
+
+        return redirect()->to('petugas/detail/' . $laporan_id)->with('pesan', $pesan);
     }
 }

@@ -6,7 +6,14 @@
  * @var array $laporan
  * @var \CodeIgniter\Pager\Pager $pager
  */
-helper('auth'); ?>
+helper('auth');
+$encrypter = \Config\Services::encrypter();
+foreach ($laporan as &$row) {
+    $id = (int) ($row['id'] ?? 0);
+    $row['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
+}
+unset($row);
+?>
 <?= $this->extend('layout/main') ?>
 <?= $this->section('styles') ?>
 <style>
@@ -171,6 +178,12 @@ helper('auth'); ?>
 <?= $this->endsection() ?>
 <?= $this->section('content') ?>
 
+<?php if (session()->getFlashdata('error')): ?>
+    <div class="glass-panel" style="padding:14px 20px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">
+        <?= esc(session()->getFlashdata('error')) ?>
+    </div>
+<?php endif ?>
+
 <div class="sambutan-hero d-flex align-items-center" id="content-1">
     <div class="container text-light">
         <div class="row flex-column align-items-center justify-content-center text-center">
@@ -276,13 +289,13 @@ helper('auth'); ?>
                                 </td>
                                 <td><span class="badge <?= esc($statusClass, 'attr') ?>"><?= esc(ucfirst($status)) ?></span></td>
                                 <td class="text-center">
-                                   <form action="<?= site_url('user/hide') ?>" method="post" style="display:inline;">
-    <?= csrf_field() ?>
-    <input type="hidden" name="id" value="<?= (int) ($l['id'] ?? 0) ?>">
-    <button type="submit" class="btn badge bg-transparent border border-light text-white px-3 py-2 rounded-pill">
-        <i class="bi bi-eye me-1" aria-hidden="true"></i>Detail
-    </button>
-</form>
+                                    <form id="formBukaDetail" action="<?= base_url('keluhan/detail') ?>" method="post" style="margin:0;">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="ref" id="detRefInput" value="<?= esc($l['ref_token'] ?? '', 'attr') ?>">
+                                        <button type="submit">
+                                            Detail
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -298,17 +311,17 @@ helper('auth'); ?>
     </div>
 </section>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
         const filterButtons = document.querySelectorAll('[data-report-filter]');
         const reportRows = document.querySelectorAll('[data-report-row]');
         const emptyRow = document.querySelector('[data-report-empty]');
 
-        filterButtons.forEach(function (button) {
-            button.addEventListener('click', function () {
+        filterButtons.forEach(function(button) {
+            button.addEventListener('click', function() {
                 const filter = button.dataset.reportFilter;
                 let visibleRows = 0;
 
-                reportRows.forEach(function (row) {
+                reportRows.forEach(function(row) {
                     const status = row.dataset.status;
                     const matches = filter === 'semua' ||
                         status === filter ||
@@ -319,7 +332,7 @@ helper('auth'); ?>
                 });
 
                 emptyRow.classList.toggle('d-none', visibleRows > 0);
-                filterButtons.forEach(function (fb) {
+                filterButtons.forEach(function(fb) {
                     const active = fb === button;
                     fb.classList.toggle('btn-primary', active);
                     fb.classList.toggle('btn-outline-primary', !active);

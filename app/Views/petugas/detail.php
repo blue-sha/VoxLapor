@@ -9,26 +9,31 @@
  * @var string      $nama_petugas
  */
 
+$tanggapan        = is_array($tanggapan ?? null) ? $tanggapan : [];
+$adaTanggapan     = $tanggapan !== [];
 $statusLaporan    = (string) ($laporan['status'] ?? '');
 $statusPenanganan = (string) ($status_penanganan ?? ($tanggapan['status_penanganan'] ?? ''));
 $bisaTindakLanjut = ! in_array($statusLaporan, ['menunggu', 'ditolak'], true);
-$bisaRevisi = (bool) ($laporan['status'] === 'tindak lanjut' && ! empty($tanggapan['catatan_revisi']));
 
-if (! empty($tanggapan)) {
-    $bisaTeruskanRevisi = $tanggapan['status_revisi'] === 'selesai' && $laporan['status'] === 'tindak lanjut';
-    $sudahDirevisi = $tanggapan['status_revisi'] === 'selesai' && $laporan['status'] === 'menunggu pengesahan';
-}
-$revisiBaru = ! empty($tanggapan['catatan_revisi']) && empty($tanggapan['jawaban_revisi'] && $tanggapan['status_revisi'] && $tanggapan['tanggal_jawaban_revisi']);
+$statusRevisiDb   = $tanggapan['status_revisi'] ?? null; // null | 'menunggu' | 'diproses' | 'selesai'
+$adaRevisi        = in_array($statusRevisiDb, ['menunggu', 'diproses', 'selesai'], true);
+$revisiMenunggu   = $statusRevisiDb === 'menunggu';
+$revisiDiproses   = $statusRevisiDb === 'diproses';
+$revisiSelesai    = $statusRevisiDb === 'selesai';
+
+$bisaRevisi         = $statusLaporan === 'tindak lanjut' && $adaRevisi;
+$bisaTeruskanRevisi = $revisiSelesai && ($statusLaporan === 'tindak lanjut' || $statusLaporan === 'diproses');
+$sudahDirevisi      = $revisiSelesai && $statusLaporan === 'menunggu pengesahan';
+$isEditRev          = $revisiDiproses || $revisiSelesai;
+
 $modeEditAwal     = (bool) ($isEdit ?? false);
-$tanggapan        = $tanggapan ?? [];
-$adaTanggapan     = ! empty($tanggapan);
-$isEditRev = $modeEditAwal || ! empty($tanggapan['jawaban_revisi']);
 $isEdit           = $modeEditAwal || $adaTanggapan;
 $namaPetugasTampil = $namaPetugas ?? ($nama_petugas ?? 'Petugas');
+
 $statusVal        = old('statusPenanganan', $tanggapan['status_penanganan'] ?? '');
-$statusRev        = old('statusRevisi', $tanggapan['status_revisi'] ?? '');
+$statusRev        = old('statusRevisi', $revisiMenunggu ? 'diproses' : ($statusRevisiDb ?? 'diproses'));
 $jawabanRev       = old('jawabanRevisi', $tanggapan['jawaban_revisi'] ?? '');
-$tglJawabRev      = old('tglJawabRev', $tanggapan['tanggal_jawab_revisi'] ?? '');
+$tglJawabRev      = old('tglJawabRev', $tanggapan['tanggal_jawaban_revisi'] ?? '');
 $hasilVal         = old('hasilPemeriksaan', $tanggapan['hasil_pemeriksaan'] ?? '');
 $tindakanVal      = old('tindakan', $tanggapan['tindakan_dilakukan'] ?? '');
 $tglPeriksa       = old('tanggalPemeriksaan', $tanggapan['tanggal_pemeriksaan'] ?? '');
@@ -36,10 +41,12 @@ $targetVal        = old('target', $tanggapan['target_penyelesaian'] ?? '');
 $ttdLama          = $tanggapan['tanda_tangan'] ?? '';
 $validationErrors = session('errors') ?? [];
 $laporanId        = (int) ($laporan['id'] ?? ($tanggapan['laporan_id'] ?? 0));
-$modeEditAwal     = $modeEditAwal || ! empty($validationErrors) || (bool) session()->getFlashdata('error');
+
+$modeEditAwal = $modeEditAwal || ! empty($validationErrors) || (bool) session()->getFlashdata('error');
 if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
     $modeEditAwal = false;
 }
+
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -836,7 +843,7 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
 
         <!-- Tombol Aksi -->
         <div class="actions">
-            <?php if ($revisiBaru || $isEditRev): ?>
+            <?php if ($adaRevisi): ?>
                 <button type="button" onclick="document.getElementById('popup-revisi').showModal()">
                     Lihat Revisi
                 </button>
@@ -851,7 +858,7 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
                             <span>Catatan Kepala Unit</span><br>
                             <?= nl2br(esc($tanggapan['catatan_revisi'] ?? '-')) ?>
                         </div>
-                        <?php if ($isEditRev): ?>
+                        <?php if ($revisiDiproses || $revisiSelesai): ?>
                             <div class="vox-dialog-item">
                                 <span>Jawaban Petugas</span><br>
                                 <?= nl2br(esc($tanggapan['jawaban_revisi'])); ?>
@@ -870,7 +877,7 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
                             </form>
                         <?php endif; ?>
                         <?php if (! $sudahDirevisi): ?>
-                            <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-balas-revisi').showModal()"><?= $revisiBaru ? 'Balas' : 'Edit'; ?></button>
+                            <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-balas-revisi').showModal()"><?= $revisiMenunggu ? 'Balas' : 'Edit'; ?></button>
                         <?php endif; ?>
                         <button type="button" class="btn btn-secondary-vox" onclick="document.getElementById('popup-revisi').close()">Tutup</button>
                     </div>
@@ -923,25 +930,26 @@ if (! in_array($statusLaporan, ['diproses', 'tindak lanjut'], true)) {
             <dialog id="popup-balas-revisi" class="vox-dialog">
                 <div class="vox-dialog-header">
                     <h3><?= $isEditRev ? 'Edit Revisi' : 'Balas Revisi'; ?></h3>
-                    <button type="button" class="voc-dialog-close" aria-label="Tutup"
+                    <button type="button" class="vox-dialog-close" aria-label="Tutup"
                         onclick="document.getElementById('popup-balas-revisi').close()">&times;</button>
                 </div>
                 <div class="vox-dialog-body">
-                    <?php if ($revisiBaru || $isEditRev): ?>
+                    <?php if ($adaRevisi): ?>
                         <div class="vox-dialog-item">
                             <div class="vox-dialog-label">Catatan Revisi</div>
                             <div><?= esc($tanggapan['catatan_revisi']); ?></div>
                         </div>
                         <div class="vox-dialog-item">
                             <form id="formLapor" class="modal-body" action="<?= esc(base_url('petugas/revisi/' . $laporanId), 'attr') ?>" method="post" enctype="multipart/form-data">
+                                <?= csrf_field(); ?>
                                 <div class="status-bar">
                                     <div class="status-icon">&#10003;</div>
                                     <div class="status-box">
                                         <span class="status-label">Status Revisi</span>
                                         <div class="status-options">
                                             <label class="status-pill">
-                                                <input type="radio" name="statusRevisi" value="menunggu" <?= $statusRev === 'menunggu' ? 'checked' : '' ?> required>
-                                                <span>Menunggu</span>
+                                                <input type="radio" name="statusRevisi" value="menunggu" <?= $statusRev === 'diproses' ? 'checked' : '' ?> required>
+                                                <span>Diproses</span>
                                             </label>
                                             <label class="status-pill">
                                                 <input type="radio" name="statusRevisi" value="selesai" <?= $statusRev === 'selesai' ? 'checked' : '' ?>>

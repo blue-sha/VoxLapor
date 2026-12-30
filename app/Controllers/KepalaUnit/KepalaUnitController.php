@@ -7,6 +7,7 @@ use App\Models\PengesahanLaporanModel;
 use App\Models\LaporanModel;
 use App\Models\TanggapanLaporanModel;
 use App\Models\FotoDokumentasi;
+use CodeIgniter\Exceptions\PageNotFoundException;
 
 class KepalaUnitController extends BaseController
 {
@@ -90,13 +91,17 @@ class KepalaUnitController extends BaseController
         ]);
     }
 
-    public function detail(int $laporan_id)
+    public function detail(?int $laporan_id = null)
     {
-        $laporan    = $this->laporan->getLaporanByAny(['laporan_id' => $laporan_id]);
-        $tanggapan  = $this->tanggapanLaporan->getByLaporanId($laporan_id);
-        $pengesahan = $this->pengesahanLaporan->getByLaporanId($laporan_id);
+        $laporanId = (int) ($laporan_id ?: session()->get('spoof_detail_laporan_id') ?: 0);
+        if ($laporanId <= 0) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        $laporan    = $this->laporan->getLaporanByAny(['laporan_id' => $laporanId]);
+        $tanggapan  = $this->tanggapanLaporan->getByLaporanId($laporanId);
+        $pengesahan = $this->pengesahanLaporan->getByLaporanId($laporanId);
 
-        $laporanFoto = $this->foto->getFotoById($laporan_id, null, 'keluhan');
+        $laporanFoto = $this->foto->getFotoById($laporanId, null, 'keluhan');
 
         $tanggapanId   = (is_array($tanggapan) && ! empty($tanggapan['id'])) ? (int) $tanggapan['id'] : null;
         $tanggapanFoto = $tanggapanId !== null
@@ -116,12 +121,24 @@ class KepalaUnitController extends BaseController
 
     public function pengesahan()
     {
+        $encrypter = \Config\Services::encrypter();
+        $attachRef = static function (array $items) use ($encrypter): array {
+            foreach ($items as &$item) {
+                $id = (int) ($item['laporan']['id'] ?? 0);
+                $item['laporan']['ref_token'] = $id > 0
+                    ? bin2hex($encrypter->encrypt((string) $id))
+                    : '';
+            }
+            unset($item);
+            return $items;
+        };
+
         $direvisi = $this->getRevisiItems();
 
         $data = [
-            'selesai'            => $this->data['selesai'] ?? [],
-            'menungguPengesahan' => $this->data['menunggu pengesahan'] ?? [],
-            'direvisi'           => $direvisi,
+            'selesai'            => $attachRef($this->data['selesai'] ?? []),
+            'menungguPengesahan' => $attachRef($this->data['menunggu pengesahan'] ?? []),
+            'direvisi'           => $attachRef($direvisi),
         ];
 
         return view('KepalaUnit/pengesahan', $data);
@@ -147,31 +164,42 @@ class KepalaUnitController extends BaseController
         return $direvisi;
     }
 
-    private function hasCatatanRevisi($tanggapan): bool
+    private function getStatusRevisi($tanggapan): ?string
     {
         if (! is_array($tanggapan) || $tanggapan === []) {
-            return false;
+            return null;
         }
 
-        if (array_key_exists('catatan_revisi', $tanggapan)) {
-            return trim((string) ($tanggapan['catatan_revisi'] ?? '')) !== '';
-        }
+        $status = strtolower(trim((string) ($tanggapan['status_revisi'] ?? '')));
 
-        return false;
+        return in_array($status, ['menunggu', 'diproses', 'selesai'], true) ? $status : null;
+    }
+
+    private function hasCatatanRevisi($tanggapan): bool
+    {
+        return $this->getStatusRevisi($tanggapan) !== null;
     }
 
     private function normalizeRow(array $report, $tanggapan, bool $isRevisi): array
     {
         $tanggapanArr = is_array($tanggapan) ? $tanggapan : [];
+        $statusRevisi = $this->getStatusRevisi($tanggapanArr);
+        $id = (int) ($report['id'] ?? 0);
+        $encrypter = \Config\Services::encrypter();
 
         return [
-            'id'                     => (int) ($report['id'] ?? 0),
+            'id'                     => $id,
+            'ref_token' => $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '',
             'nomor_laporan'          => $report['nomor_laporan'] ?? '',
             'nama_pelapor'           => $report['nama_pelapor'] ?? '',
             'objek'                  => $report['objek'] ?? '',
-            'status_label'           =>  $report['status'] ?? '',
-            'is_revisi'              => $isRevisi,
-            'has_jawaban_revisi'     => $isRevisi && ! empty($tanggapanArr['jawaban_revisi']),
+            'status_label'           => $report['status'] ?? '',
+            'is_revisi'              => $isRevisi || $statusRevisi !== null,
+            'status_revisi'          => $statusRevisi,
+            'is_menunggu_revisi'     => $statusRevisi === 'menunggu',
+            'is_proses_revisi'       => $statusRevisi === 'diproses',
+            'revisi_selesai'         => $statusRevisi === 'selesai',
+            'has_jawaban_revisi'     => in_array($statusRevisi, ['diproses', 'selesai'], true),
             'catatan_revisi'         => $tanggapanArr['catatan_revisi'] ?? '',
             'jawaban_revisi'         => $tanggapanArr['jawaban_revisi'] ?? '',
             'tanggal_jawaban_revisi' => $tanggapanArr['tanggal_jawaban_revisi'] ?? '',

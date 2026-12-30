@@ -12,5 +12,6 @@ class DatabaseSeeder extends Seeder
         $this->call('UserPrototype');
         $this->call('LaporanExample');
         $this->call('InputConfig');
+        $this->call('LokasiSarprasSeeder');
     }
 }

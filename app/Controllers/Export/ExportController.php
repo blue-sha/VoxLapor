@@ -72,15 +72,16 @@ class ExportController extends BaseController
         ]);
     }
 
-    public function exportSingle(int $laporan_id)
+    public function exportSingle(?int $laporan_id = null, bool $forceDownload = false)
     {
+        $laporan_id = (int) ($laporan_id ?: session()->get('spoof_export_laporan_id') ?: 0);
         $this->assertAllowed($laporan_id);
 
         $pdfBinary = $this->renderSinglePdfBinary($laporan_id);
         $laporan   = $this->laporan->getLaporanByAny(['laporan_id' => $laporan_id]);
         $filename  = 'Laporan_' . $this->sanitizeFilename((string) ($laporan['nomor_laporan'] ?? $laporan_id)) . '.pdf';
 
-        $download = (bool) $this->request->getGet('download');
+        $download = $forceDownload || (bool) $this->request->getGet('download');
 
         return $this->response
             ->setHeader('Content-Type', 'application/pdf')
@@ -88,8 +89,9 @@ class ExportController extends BaseController
             ->setBody($pdfBinary);
     }
 
-    public function exportWithDokumentasi(int $laporan_id)
+    public function exportWithDokumentasi(?int $laporan_id = null)
     {
+        $laporan_id = (int) ($laporan_id ?: session()->get('spoof_export_laporan_id') ?: 0);
         $this->assertAllowed($laporan_id);
 
         $laporan = $this->laporan->getLaporanByAny(['laporan_id' => $laporan_id]);
@@ -197,8 +199,7 @@ class ExportController extends BaseController
         if ($this->userRole === 'kepalaunit') {
             $rowsTanggapanRevisi = $this->tanggapan
                 ->select('laporan_id')
-                ->where('catatan_revisi IS NOT NULL')
-                ->where('catatan_revisi !=', '')
+                ->whereIn('status_revisi', ['menunggu', 'diproses', 'selesai'])
                 ->findAll();
 
             $laporanIdsRevisi = array_values(array_unique(array_filter(
@@ -458,19 +459,39 @@ class ExportController extends BaseController
 
     private function resolveStatusRevisi(array $tanggapan): ?string
     {
-        $catatan   = trim((string) ($tanggapan['catatan_revisi'] ?? ''));
-        $jawaban   = trim((string) ($tanggapan['jawaban_revisi'] ?? ''));
-        $tanggal   = trim((string) ($tanggapan['tanggal_jawaban_revisi'] ?? ''));
-        $statusRev = $tanggapan['status_revisi'] ?? null;
-        $statusRev = is_string($statusRev) ? trim($statusRev) : $statusRev;
+        $statusRev = strtolower(trim((string) ($tanggapan['status_revisi'] ?? '')));
 
-        if ($catatan !== '' && $jawaban !== '' && $statusRev === 'selesai' && $tanggal !== '') {
-            return 'pernah direvisi';
-        }
-        if ($catatan !== '' && ($statusRev === 'menunggu' || $statusRev === null || $statusRev === '')) {
-            return 'sedang direvisi';
+        return match ($statusRev) {
+            'menunggu' => 'menunggu revisi',
+            'diproses' => 'sedang direvisi',
+            'selesai'  => 'pernah direvisi',
+            default    => null,
+        };
+    }
+
+    public function openByRef()
+    {
+        $ref    = trim((string) ($this->request->getPost('ref') ?? ''));
+        $action = (string) ($this->request->getPost('action') ?? 'preview');
+
+        if ($ref === '' || ! ctype_xdigit($ref)) {
+            return redirect()->to(base_url('ekspor'))->with('error', 'Referensi laporan tidak valid.');
         }
 
-        return null;
+        try {
+            $encrypter = \Config\Services::encrypter();
+            $laporanId = (int) $encrypter->decrypt(hex2bin($ref));
+        } catch (\Throwable) {
+            return redirect()->to(base_url('ekspor'))->with('error', 'Token laporan tidak valid.');
+        }
+
+        $this->assertAllowed($laporanId);
+        session()->set('spoof_export_laporan_id', $laporanId);
+
+        return match ($action) {
+            'download' => $this->exportSingle($laporanId, true),
+            'zip'      => $this->exportWithDokumentasi($laporanId),
+            default    => $this->exportSingle($laporanId, false),
+        };
     }
 }

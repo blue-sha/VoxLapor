@@ -15,7 +15,7 @@
 date_default_timezone_set('Asia/Jakarta');
 
 $statusAktif     = $status ?? ($_GET['status'] ?? 'semua');
-$jmlMasuk        = $total ?? 0; 
+$jmlMasuk        = $total ?? 0;
 $jmlTindakLanjut = $tindak_lanjut ?? ($baru ?? 0);
 $jmlDitolak      = $ditolak ?? 0;
 $jmlDiproses     = $diproses ?? 0;
@@ -68,6 +68,14 @@ $timestampServer = time();
 
 // Jumlah data per halaman diatur oleh paginate() di controller
 $laporanDashboard = $laporan ?? [];
+
+$encrypter = \Config\Services::encrypter();
+foreach ($laporanDashboard as &$row) {
+    $id = (int) ($row['id'] ?? 0);
+    $row['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
+}
+unset($row);
+
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -1111,6 +1119,11 @@ $laporanDashboard = $laporan ?? [];
                 <?= esc(session()->getFlashdata('pesan')) ?>
             </div>
         <?php endif ?>
+        <?php if (session()->getFlashdata('error')): ?>
+            <div class="glass-panel" style="padding:14px 20px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">
+                <?= esc(session()->getFlashdata('error')) ?>
+            </div>
+        <?php endif ?>
 
         <!-- Lembar Cetak Satuan -->
         <section id="area-print-satuan">
@@ -1287,7 +1300,7 @@ $laporanDashboard = $laporan ?? [];
                                 <?php endif ?>
 
                                 <button type="button" class="btn-detail"
-                                    data-id="<?= $idLaporan ?>"
+                                    data-ref="<?= esc($l['ref_token'] ?? '', 'attr') ?>"
                                     data-nomor="<?= esc($noLaporan, 'attr') ?>"
                                     data-pelapor="<?= esc($pelapor, 'attr') ?>"
                                     data-gedung="<?= esc($gedung, 'attr') ?>"
@@ -1302,7 +1315,7 @@ $laporanDashboard = $laporan ?? [];
                                     <span>Detail</span>
                                 </button>
 
-                                <button type="button" class="btn-export" style="padding:7px 14px;border-radius:999px;font-size:0.8rem;" ><a href="<?= base_url('ekspor'); ?>">Export PDF</a></button>
+                                <button type="button" class="btn-export" style="padding:7px 14px;border-radius:999px;font-size:0.8rem;"><a href="<?= base_url('ekspor'); ?>">Export PDF</a></button>
                             </div>
                         </article>
                     <?php endforeach ?>
@@ -1421,7 +1434,13 @@ $laporanDashboard = $laporan ?? [];
             <div id="detDeskripsi" style="background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:12px;">-</div>
         </div>
         <div style="margin-top:18px;display:flex;gap:10px;justify-content:flex-end;align-items:center;">
-            <a id="detLinkPenuh" href="#" style="font-size:0.88rem;font-weight:700;color:#fbbf24;text-decoration:none;">Halaman Detail &gt;</a>
+            <form id="formBukaDetail" action="<?= base_url('keluhan/detail') ?>" method="post" style="margin:0;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="ref" id="detRefInput" value="">
+                <button type="submit" class="btn-export" style="color:#fbbf24;border-color:rgba(245,158,11,0.55);">
+                    Halaman Detail &gt;
+                </button>
+            </form>
             <button type="button" class="btn-export" onclick="document.getElementById('popup-detail').close()">Tutup</button>
         </div>
     </dialog>
@@ -1503,7 +1522,7 @@ $laporanDashboard = $laporan ?? [];
             document.getElementById('detObjek').textContent = btn.dataset.objek || '-';
             document.getElementById('detStatus').textContent = btn.dataset.status || '-';
             document.getElementById('detDeskripsi').textContent = btn.dataset.deskripsi || '-';
-            document.getElementById('detLinkPenuh').href = '<?= base_url('petugas/detail') ?>/' + btn.dataset.id;
+            document.getElementById('detRefInput').value = btn.dataset.ref || '';
             document.getElementById('popup-detail').showModal();
         }
 

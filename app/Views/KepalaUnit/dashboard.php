@@ -1,3 +1,21 @@
+<?php
+$encrypter = \Config\Services::encrypter();
+foreach ($laporan as $groupKey => &$group) {
+    if (!is_array($group)) {
+        continue;
+    }
+
+    foreach ($group as $rowKey => &$row) {
+        if (!is_array($row)) {
+            continue;
+        }
+
+        $id = (int) ($row['id'] ?? 0);
+        $row['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
+    }
+}
+unset($row, $group);
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -12,6 +30,7 @@
         <a href="<?= base_url('beranda'); ?>">Beranda</a>
         <a href="<?= base_url('kepalaunit/pengesahan'); ?>">Pengesahan</a>
         <a href="<?= base_url('kepalaunit/pengaturan'); ?>">Pengaturan</a>
+        <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
         <a href="<?= url_to('logout') ?>">Logout</a>
     </nav>
 
@@ -23,6 +42,12 @@
     <button type="button" data-filter="direvisi">Revisi</button>
     <button type="button" data-filter="hariIni">Hari Ini</button>
     <button type="button" data-filter="kemarin">Kemarin</button>
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="glass-panel" style="padding:14px 20px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">
+            <?= esc(session()->getFlashdata('error')) ?>
+        </div>
+    <?php endif ?>
+
 
     <div class="total">
         <p>Jumlah laporan yang belum disahkan</p>
@@ -50,18 +75,43 @@
                     <td><?= esc($one['nama_pelapor']); ?></td>
                     <td><?= esc($one['objek']); ?></td>
                     <td><?= esc($one['status_label']); ?></td>
+                    <?php
+                    $statusRevisi = $one['status_revisi'] ?? null;
+                    $isRevisi     = ! empty($one['is_revisi']) || in_array($statusRevisi, ['menunggu', 'diproses', 'selesai'], true);
+                    ?>
                     <td>
-                        <?php if (! $one['is_revisi']): ?>
-                            <a href="<?= base_url('kepalaunit/detail/' . $one['id']); ?>">Sahkan</a>
-                        <?php elseif ($one['has_jawaban_revisi']): ?>
+                        <?php if (! $isRevisi): ?>
+                            <form id="formBukaDetail" action="<?= base_url('keluhan/detail') ?>" method="post" style="margin:0;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="ref" id="detRefInput" value="<?= esc($one['ref_token'] ?? '', 'attr') ?>">
+                            <button type="submit">
+                                Sahkan
+                            </button>
+                        </form>
+                        <?php else: ?>
+                            <?php
+                            $labelRevisi = match ($statusRevisi) {
+                                'menunggu' => 'Lihat Revisi',
+                                'diproses' => 'Detail Revisi',
+                                'selesai'  => 'Detail Revisi',
+                                default    => 'Detail Revisi',
+                            };
+                            ?>
                             <button type="button"
                                 data-type="info"
                                 data-open-modal="catatan-revisi"
-                                data-catatan="<?= esc($one['catatan_revisi'], 'attr'); ?>"
-                                data-jawaban="<?= esc($one['jawaban_revisi'], 'attr'); ?>"
-                                data-tanggaljawab="<?= esc($one['tanggal_jawaban_revisi'], 'attr'); ?>">Revisi</button>
+                                data-statusrevisi="<?= esc((string) $statusRevisi, 'attr'); ?>"
+                                data-catatan="<?= esc($one['catatan_revisi'] ?? '', 'attr'); ?>"
+                                data-jawaban="<?= esc($one['jawaban_revisi'] ?? '', 'attr'); ?>"
+                                data-tanggaljawab="<?= esc($one['tanggal_jawaban_revisi'] ?? '', 'attr'); ?>"><?= esc($labelRevisi); ?></button>
                         <?php endif; ?>
-                        <a href="<?= base_url('kepalaunit/detail/' . $one['id']); ?>">Detail</a>
+                        <form id="formBukaDetail" action="<?= base_url('keluhan/detail') ?>" method="post" style="margin:0;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="ref" id="detRefInput" value="<?= esc($one['ref_token'] ?? '', 'attr') ?>">
+                            <button type="submit">
+                                Detail
+                            </button>
+                        </form>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -85,11 +135,11 @@
     </dialog>
 
     <template id="tpl-catatan-revisi" data-title="Detail Revisi">
+        <p><b>Status Revisi: </b><span id="statusRevisi"></span></p>
         <p><b>Catatan Revisi: </b><span id="catatan"></span></p>
         <p><b>Jawaban Petugas: </b><span id="jawaban"></span></p>
         <p><b>Tanggal Dijawab: </b><span id="tglJwb"></span></p>
     </template>
-
     <script>
         const modal = document.getElementById("appModal");
         const modalTitle = document.getElementById("modalTitle");
@@ -127,13 +177,16 @@
                 modalInfoContainer.hidden = false;
                 modalInfoBody.replaceChildren(fragment);
 
+                const statusEl = document.getElementById('statusRevisi');
                 const catatan = document.getElementById('catatan');
                 const jawaban = document.getElementById('jawaban');
                 const tglJawab = document.getElementById('tglJwb');
 
-                catatan.textContent = trigger.dataset.catatan ?? '';
-                jawaban.textContent = trigger.dataset.jawaban ?? '';
-                tglJawab.textContent = trigger.dataset.tanggaljawab ?? '';
+                const st = trigger.dataset.statusrevisi || 'menunggu';
+                statusEl.textContent = st;
+                catatan.textContent = trigger.dataset.catatan || '-';
+                jawaban.textContent = trigger.dataset.jawaban || 'Belum dijawab petugas';
+                tglJawab.textContent = trigger.dataset.tanggaljawab || '-';
 
             }
             if (!modal.open) {
@@ -194,14 +247,23 @@
 
             tbody.innerHTML = rows.map((one) => {
                 const detailUrl = `${detailBaseUrl}${encodeURIComponent(one.id)}`;
-                const sahkanBtn = !one.is_revisi ?
+                const statusRevisi = one.status_revisi || '';
+                const isRevisi = Boolean(one.is_revisi) || ['menunggu', 'diproses', 'selesai'].includes(statusRevisi);
+
+                const sahkanBtn = !isRevisi ?
                     `<a href="${detailUrl}">Sahkan</a> ` :
                     '';
-                const revisiBtn = one.has_jawaban_revisi ?
+
+                const labelRevisi = statusRevisi === 'menunggu' ?
+                    'Lihat Revisi' :
+                    'Detail Revisi';
+
+                const revisiBtn = isRevisi ?
                     `<button type="button" data-type="info" data-open-modal="catatan-revisi" ` +
+                    `data-statusrevisi="${escapeHtml(statusRevisi)}" ` +
                     `data-catatan="${escapeHtml(one.catatan_revisi)}" ` +
                     `data-jawaban="${escapeHtml(one.jawaban_revisi)}" ` +
-                    `data-tanggaljawab="${escapeHtml(one.tanggal_jawaban_revisi)}">Revisi</button> ` :
+                    `data-tanggaljawab="${escapeHtml(one.tanggal_jawaban_revisi)}">${escapeHtml(labelRevisi)}</button> ` :
                     '';
 
                 return `
@@ -210,7 +272,12 @@
                     <td>${escapeHtml(one.nama_pelapor)}</td>
                     <td>${escapeHtml(one.objek)}</td>
                     <td>${escapeHtml(one.status_label)}</td>
-                    <td>${sahkanBtn}${revisiBtn}<a href="${detailUrl}">Detail</a></td>
+                    <td>${sahkanBtn}${revisiBtn}
+                    <form class="form-buka-detail" action="<?= base_url('keluhan/detail') ?>" method="post" style="margin:0;">
+    <?= csrf_field() ?>
+    <input type="hidden" name="ref" value="${escapeHtml(one.ref_token || '')}">
+    <button type="submit">Detail</button>
+</form>
                 </tr>
             `;
             }).join('');

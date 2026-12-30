@@ -120,6 +120,7 @@ class LaporanController extends BaseController
             $pengesahanOk = $this->pengesahan->initPengesahanLaporan((int) $laporanId, [
                 'user_id'      => $userId,
                 'nama'         => $namaPelapor,
+                'jabatan' => $jabatan,
                 'tanggal'      => $tanggalLaporan,
                 'tanda_tangan' => $namaTtd,
             ]);
@@ -363,9 +364,9 @@ class LaporanController extends BaseController
         return redirect()->to('user/dashboard');
     }
 
-    public function detail($id = null)
+    public function detail(?int $id = null)
     {
-        $id = (int) session()->get('detail_laporan_id');
+        $id = (int) ($id ?: session()->get('spoof_detail_laporan_id') ?: 0);
         if ($id === 0) {
             return redirect()->to('user/dashboard');
         }

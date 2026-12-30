@@ -7,6 +7,9 @@ if ($hasRevisi) {
     $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_revisi'] && $tanggapan['tanggal_jawaban_revisi'] && $tanggapan['status_revisi']) && $tanggapan['status_revisi'] === 'selesai';
 }
 
+$encrypter = \Config\Services::encrypter();
+$id = (int) ($laporan['id'] ?? 0);
+$laporan['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
 ?>
 
 <!DOCTYPE html>
@@ -93,46 +96,29 @@ if ($hasRevisi) {
     <div>
         <?php $statusTanggapan = $tanggapan['status_penanganan'] ?? null; ?>
         <?php if (($laporan['status'] ?? '') === 'menunggu pengesahan'): ?>
-            <button
-                type="button"
-                data-type="form"
-                data-open-modal="sahkan"
-                data-action="<?= esc(base_url('kepalaunit/pengesahan/' . ($laporan['id'] ?? ''))); ?>"
-                data-method="POST">Sahkan</button>
             <?php if ($isProsesRevisi || $hasRevisi): ?>
-                <button type="button"
-                    data-type="info"
-                    data-open-modal="catatan-revisi">Revisi</button>
-            <?php else: ?>
-                <button
-                    type="button"
-                    data-open-modal="revisi"
-                    data-type="form"
-                    data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
-                    data-method="POST"
-                    <?php if ($hasRevisi): ?>
-                    data-hide-reset="1"
-                    data-hide-submit="1"
-                    <?php endif; ?>>Revisi</button>
+                <button type="button" data-open-modal="catatan-revisi" data-type="info">Revisi</button>
             <?php endif; ?>
-
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php elseif (($laporan['status'] ?? '') === 'tindak lanjut' || $statusTanggapan === 'dalam proses'): ?>
             <?php if ($isProsesRevisi || $hasRevisi || $pernahDirevisi): ?>
-                <button type="button"
-                    data-type="info"
-                    data-open-modal="catatan-revisi">Revisi</button>
+                <button type="button" data-open-modal="catatan-revisi" data-type="info">Revisi</button>
             <?php endif; ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
         <?php elseif (($laporan['status'] ?? '') === 'selesai'): ?>
             <button type="button" data-open-modal="pengesahan" data-type="info">Lihat Pengesahan</button>
             <?php if ($pernahDirevisi): ?>
-                <button type="button"
-                    data-type="info"
-                    data-open-modal="catatan-revisi">Riwayat Revisi</button>
+                <button type="button" data-open-modal="catatan-revisi" data-type="info">Riwayat Revisi</button>
             <?php endif; ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
-            <button type="button"><a href="<?= base_url('ekspor/' . $laporan['id']); ?>">Ekspor</a></button>
+            <button type="button"
+                class="btn-ekspor-ref"
+                data-action="preview"
+                data-ref="<?= esc($laporan['ref_token'] ?? '', 'attr'); ?>">
+                Ekspor
+            </button>
+        <?php elseif (($laporan['status'] ?? '') === 'ditolak'): ?>
+            <button type="button" data-open-modal="alasan-ditolak" data-type="info">Lihat Alasan Penolakan</button>
         <?php else: ?>
             <button type="button" disabled>Belum ada tanggapan</button>
         <?php endif; ?>
@@ -186,91 +172,6 @@ if ($hasRevisi) {
             <p>Petugas: <?= esc($laporan['petugas_nama_lengkap'] ?? '-'); ?></p>
         <?php endif; ?>
         <br>
-        <?php if (! $isProsesRevisi): ?>
-            <button
-                type="button"
-                data-open-modal="revisi"
-                data-type="form"
-                data-action="<?= esc(base_url('kepalaunit/revisi/' . ($laporan['id'] ?? ''))); ?>"
-                data-method="POST"
-                <?php if ($hasRevisi): ?>
-                data-hide-reset="1"
-                data-hide-submit="1"
-                <?php endif; ?>>Revisi</button>
-        <?php endif; ?>
-    </template>
-
-    <template id="tpl-sahkan" data-title="Pengesahan Laporan" data-submit-text="Sahkan">
-        <?php if (! empty($pengesahan)): ?>
-            <?php foreach ($pengesahan as $role): ?>
-                <?php $pihakRole = $role['pihak_role'] ?? ''; ?>
-                <div class="field">
-                    <p><b>Pihak: </b><?= esc($pihakRole); ?><span> | <?= esc($role['pihak_label'] ?? ''); ?></span></p>
-                </div>
-                <div class="field">
-                    <?php if ($pihakRole !== 'kepala_unit'): ?>
-                        <label for="<?= esc('nama_' . $pihakRole); ?>">Nama:</label>
-                        <input type="text" name="<?= esc('nama_' . $pihakRole); ?>" id="<?= esc('nama_' . $pihakRole); ?>" value="<?= esc($role['nama'] ?? ''); ?>" disabled>
-                    <?php else: ?>
-                        <label for="nama_kepala_unit">Nama:</label>
-                        <input type="text" name="nama" id="nama_kepala_unit" value="<?= esc(user()->full_name ?? ''); ?>">
-                    <?php endif; ?>
-                </div>
-                <?php if (! empty($role['jabatan'])): ?>
-                    <div class="field">
-                        <p><b>Jabatan: </b><?= $role['jabatan']; ?></p>
-                    </div>
-                <?php endif; ?>
-                <?php if ($pihakRole !== 'kepala_unit'): ?>
-                    <div class="field">
-                        <p><b>Tanggal Disahkan:</b> <?= esc($role['tanggal'] ?? '-'); ?></p>
-                    </div>
-                <?php endif; ?>
-                <?php if ($pihakRole === 'kepala_unit'): ?>
-                    <div class="field">
-                        <label for="jabatan">Jabatan</label>
-                        <input type="text" name="jabatan" id="jabatan" value="<?= esc(user()->jabatan ?? ''); ?>">
-                    </div>
-                <?php endif; ?>
-                <?php if (! empty($role['tanda_tangan'])): ?>
-                    <div class="field">
-                        <span>Tanda Tangan</span>
-                        <img src="<?= esc(base_url('uploads/tanda_tangan/' . $pihakRole . '/' . $role['tanda_tangan'])); ?>" alt="Tanda tangan pihak">
-                        <span>Sudah Terisi</span>
-                    </div>
-                <?php else: ?>
-                    <div class="field">
-                        <span>Tanda Tangan</span>
-                        <?php if ($pihakRole === 'kepala_unit'): ?>
-                            <button type="button" id="toggleTtdBtn">Isi Tanda Tangan</button>
-                            <div id="inlineTtdBox" hidden style="margin-top: 8px;">
-                                <canvas id="ttd" class="signature-canvas" width="600" height="220" aria-label="Area tanda tangan"></canvas>
-                                <input type="hidden" name="ttdData" id="ttdData">
-                                <button type="button" id="clearSignature">Hapus tanda tangan</button>
-                            </div>
-                        <?php else: ?>
-                            <span>Manual / Belum Terisi</span>
-                        <?php endif; ?>
-                    </div>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </template>
-
-    <template id="tpl-revisi" data-title="Revisi Tanggapan" data-submit-text="Teruskan">
-        <div class="field">
-            <label for="revisi">Uraian Revisi</label>
-            <textarea
-                name="revisi"
-                id="revisi"
-                rows="6"
-                maxlength="500"
-                <?= ! empty($tanggapan['catatan_revisi']) ? 'disabled' : ''; ?>><?= esc($tanggapan['catatan_revisi'] ?? ''); ?></textarea>
-        </div>
-
-        <?php if (! empty($tanggapan['catatan_revisi'])): ?>
-            <button type="button" id="btnEditRevisi">Edit</button>
-        <?php endif; ?>
     </template>
 
     <template id="tpl-pengesahan" data-title="Hasil Pengesahan">
@@ -297,6 +198,18 @@ if ($hasRevisi) {
         <p><b>Tanggal Dijawab: </b><?= $tanggapan['tanggal_jawaban_revisi'] ?? '-'; ?></p>
     </template>
 
+    <template id="tpl-alasan-ditolak" data-title="Alasan Penolakan">
+        <p><b>Status:</b> <?= esc($laporan['status'] ?? 'ditolak'); ?></p>
+        <p><b>Alasan Penolakan:</b> <?= esc($laporan['alasan_ditolak'] ?? 'Tidak ada alasan penolakan.'); ?></p>
+        <p><b>Tanggal Diperbarui:</b> <?= esc($laporan['updated_at'] ?? '-'); ?></p>
+    </template>
+
+    <form id="formEksporRef" action="<?= base_url('ekspor/buka'); ?>" method="post" target="_blank" style="display:none;">
+        <?= csrf_field(); ?>
+        <input type="hidden" name="ref" id="expRefInput" value="">
+        <input type="hidden" name="action" id="expActionInput" value="preview">
+    </form>
+
     <script>
         const modal = document.getElementById("appModal");
         const modalTitle = document.getElementById("modalTitle");
@@ -310,20 +223,24 @@ if ($hasRevisi) {
         const modalInfoBody = document.getElementById("modalInfoBody");
         const closeInfoBtn = document.getElementById("closeInfoBtn");
         const resetBtn = document.getElementById("resetBtn");
+        const formEksporRef = document.getElementById('formEksporRef');
+        const expRefInput = document.getElementById('expRefInput');
+        const expActionInput = document.getElementById('expActionInput');
 
+        document.addEventListener('click', (event) => {
+            const btn = event.target.closest('.btn-ekspor-ref');
+            if (!btn) return;
 
-        const modalHapusContainer = document.getElementById("modalHapusContainer");
-        const modalHapusBody = document.getElementById("modalHapusBody");
+            const ref = btn.dataset.ref || '';
+            if (!ref) return;
 
-        let activeSignature = null;
-
-        function hide() {
-            const btn = document.getElementById('btn-edit');
-
-            btn.dataset.isEdit;
-
-
-        }
+            const action = btn.dataset.action || 'preview';
+            expRefInput.value = ref;
+            expActionInput.value = action;
+            // Preview PDF cocok di tab baru; download/zip bisa pakai _self
+            formEksporRef.target = action === 'preview' ? '_blank' : '_self';
+            formEksporRef.submit();
+        });
 
         function initSignaturePad(container) {
             const canvas = container.querySelector("#ttd");
@@ -408,45 +325,6 @@ if ($hasRevisi) {
                 modalForm.hidden = true;
                 modalInfoContainer.hidden = false;
                 modalInfoBody.replaceChildren(fragment);
-            } else {
-                console.log("true");
-                modalInfoContainer.hidden = true;
-                modalForm.hidden = false;
-                modalForm.reset();
-                modalForm.action = trigger.dataset.action || template.dataset.action || "";
-                modalForm.method = (trigger.dataset.method || template.dataset.method || "POST").toUpperCase();
-                submitBtn.textContent = template.dataset.submitText || "Kirim";
-                const hideReset = trigger.dataset.hideReset === "1";
-                const hideSubmit = trigger.dataset.hideSubmit === "1";
-
-                resetBtn.hidden = hideReset;
-                submitBtn.hidden = hideSubmit;
-
-                modalBody.replaceChildren(fragment);
-                const btnEditRevisi = modalBody.querySelector("#btnEditRevisi");
-                const textareaRevisi = modalBody.querySelector("#revisi");
-                if (btnEditRevisi && textareaRevisi) {
-                    btnEditRevisi.addEventListener("click", () => {
-                        textareaRevisi.disabled = false;
-                        textareaRevisi.removeAttribute("disabled");
-                        textareaRevisi.readOnly = false;
-                        textareaRevisi.focus();
-                        btnEditRevisi.hidden = true;
-                        submitBtn.hidden = false;
-                    });
-                }
-
-
-                const toggleTtdBtn = modalBody.querySelector("#toggleTtdBtn");
-                const inlineTtdBox = modalBody.querySelector("#inlineTtdBox");
-                if (toggleTtdBtn && inlineTtdBox) {
-                    toggleTtdBtn.addEventListener("click", () => {
-                        inlineTtdBox.hidden = !inlineTtdBox.hidden;
-                        if (!inlineTtdBox.hidden && !activeSignature) {
-                            activeSignature = initSignaturePad(inlineTtdBox);
-                        }
-                    });
-                }
             }
 
             if (!modal.open) {

@@ -3,6 +3,9 @@ $inisiasiRevisi = ! empty($tanggapan['catatan_revisi']) && empty($tanggapan['jaw
 $isProsesRevisi = ! empty($tanggapan['jawaban_revisi'] && $tanggapan['status_revisi'] && $tanggapan['tanggal_jawaban_revisi']);
 $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_revisi'] && $tanggapan['tanggal_jawaban_revisi'] && $tanggapan['status_revisi']) && $tanggapan['status_revisi'] === 'selesai';
 
+$encrypter = \Config\Services::encrypter();
+$id = (int) ($laporan['id'] ?? 0);
+$laporan['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
 ?>
 
 <!DOCTYPE html>
@@ -23,7 +26,10 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
 </head>
 
 <body>
-    <button><a href="<?= base_url('kepalaunit/dashboard'); ?>">Kembali</a></button>
+    <button>
+        <?php $backUrl = previous_url() ?: base_url('beranda'); ?>
+        <a href="<?= esc($backUrl); ?>">Kembali</a>
+    </button>
     <h1>Detail Laporan <?= esc($laporan['nama_pelapor'] ?? ''); ?></h1>
 
     <div>
@@ -118,6 +124,12 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
                     data-open-modal="catatan-revisi">Riwayat Revisi</button>
             <?php endif; ?>
             <button type="button" data-open-modal="tanggap" data-type="info">Lihat Tanggapan Petugas</button>
+            <button type="button"
+                class="btn-ekspor-ref"
+                data-action="preview"
+                data-ref="<?= esc($laporan['ref_token'] ?? '', 'attr'); ?>">
+                Ekspor
+            </button>
         <?php else: ?>
             <button type="button" disabled>Belum ada tanggapan</button>
         <?php endif; ?>
@@ -282,6 +294,12 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
         <p><b>Tanggal Dijawab: </b><?= $tanggapan['tanggal_jawaban_revisi'] ?? '-'; ?></p>
     </template>
 
+    <form id="formEksporRef" action="<?= base_url('ekspor/buka'); ?>" method="post" target="_blank" style="display:none;">
+        <?= csrf_field(); ?>
+        <input type="hidden" name="ref" id="expRefInput" value="">
+        <input type="hidden" name="action" id="expActionInput" value="preview">
+    </form>
+
     <script>
         const modal = document.getElementById("appModal");
         const modalTitle = document.getElementById("modalTitle");
@@ -295,20 +313,24 @@ $pernahDirevisi = ! empty($tanggapan['catatan_revisi'] && $tanggapan['jawaban_re
         const modalInfoBody = document.getElementById("modalInfoBody");
         const closeInfoBtn = document.getElementById("closeInfoBtn");
         const resetBtn = document.getElementById("resetBtn");
+        const formEksporRef = document.getElementById('formEksporRef');
+        const expRefInput = document.getElementById('expRefInput');
+        const expActionInput = document.getElementById('expActionInput');
 
+        document.addEventListener('click', (event) => {
+            const btn = event.target.closest('.btn-ekspor-ref');
+            if (!btn) return;
 
-        const modalHapusContainer = document.getElementById("modalHapusContainer");
-        const modalHapusBody = document.getElementById("modalHapusBody");
+            const ref = btn.dataset.ref || '';
+            if (!ref) return;
 
-        let activeSignature = null;
-
-        function hide() {
-            const btn = document.getElementById('btn-edit');
-
-            btn.dataset.isEdit;
-
-
-        }
+            const action = btn.dataset.action || 'preview';
+            expRefInput.value = ref;
+            expActionInput.value = action;
+            // Preview PDF cocok di tab baru; download/zip bisa pakai _self
+            formEksporRef.target = action === 'preview' ? '_blank' : '_self';
+            formEksporRef.submit();
+        });
 
         function initSignaturePad(container) {
             const canvas = container.querySelector("#ttd");

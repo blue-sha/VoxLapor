@@ -1,3 +1,11 @@
+<?php
+$encrypter = \Config\Services::encrypter();
+foreach ($laporanExportable as &$row) {
+    $id = (int) ($row['id'] ?? 0);
+    $row['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
+}
+unset($row);
+?>
 <!DOCTYPE html>
 <html lang="id">
 
@@ -6,14 +14,57 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Export Laporan</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        .panel { border: 1px solid #ccc; padding: 6px; margin-bottom: 16px; border-radius: 6px; }
-        .row-flex { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-        .alert-err { background: #fde8e8; color: #9b1c1c; padding: 10px; margin-bottom: 12px; }
-        .checkout-list { list-style: none; padding: 0; margin: 8px 0; }
-        .checkout-list li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #ddd; }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        .panel {
+            border: 1px solid #ccc;
+            padding: 6px;
+            margin-bottom: 16px;
+            border-radius: 6px;
+        }
+
+        .row-flex {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .alert-err {
+            background: #fde8e8;
+            color: #9b1c1c;
+            padding: 10px;
+            margin-bottom: 12px;
+        }
+
+        .checkout-list {
+            list-style: none;
+            padding: 0;
+            margin: 8px 0;
+        }
+
+        .checkout-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px dashed #ddd;
+        }
     </style>
 </head>
 
@@ -103,12 +154,31 @@
                             <?php endif; ?>
                         </td>
                         <td>
-                            <a href="<?= base_url('detail/' . $id); ?>">Detail</a>
+                            <button type="button"
+                                class="btn-buka-detail"
+                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
+                                Detail
+                            </button>
                         </td>
                         <td>
-                            <a href="<?= base_url('ekspor/' . $id); ?>" target="_blank">Preview PDF</a> |
-                            <a href="<?= base_url('ekspor/' . $id . '?download=1'); ?>">Download PDF</a> |
-                            <a href="<?= base_url('ekspor/dokumentasi/' . $id); ?>">ZIP + Dokumentasi</a>
+                            <button type="button"
+                                class="btn-ekspor-ref"
+                                data-action="preview"
+                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
+                                Preview PDF
+                            </button> |
+                            <button type="button"
+                                class="btn-ekspor-ref"
+                                data-action="download"
+                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
+                                Download PDF
+                            </button> |
+                            <button type="button"
+                                class="btn-ekspor-ref"
+                                data-action="zip"
+                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
+                                ZIP + Dokumentasi
+                            </button>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -116,12 +186,45 @@
         </table>
     </form>
 
+    <form id="formBukaDetail" action="<?= base_url('keluhan/detail'); ?>" method="post" style="display:none;">
+        <?= csrf_field(); ?>
+        <input type="hidden" name="ref" id="detRefInput" value="">
+    </form>
+
+    <form id="formEksporRef" action="<?= base_url('ekspor/buka'); ?>" method="post" target="_blank" style="display:none;">
+        <?= csrf_field(); ?>
+        <input type="hidden" name="ref" id="expRefInput" value="">
+        <input type="hidden" name="action" id="expActionInput" value="preview">
+    </form>
+
+
     <script>
         const checks = Array.from(document.querySelectorAll('.row-check'));
         const checkAll = document.getElementById('checkAll');
         const listEl = document.getElementById('checkoutList');
         const countEl = document.getElementById('selectedCount');
         const btnClear = document.getElementById('btnClear');
+        const formDetail = document.getElementById('formBukaDetail');
+        const detRefInput = document.getElementById('detRefInput');
+        const formEksporRef = document.getElementById('formEksporRef');
+        const expRefInput = document.getElementById('expRefInput');
+        const expActionInput = document.getElementById('expActionInput');
+
+        document.addEventListener('click', (event) => {
+            const btn = event.target.closest('.btn-ekspor-ref');
+            if (!btn) return;
+
+            const ref = btn.dataset.ref || '';
+            if (!ref) return;
+
+            const action = btn.dataset.action || 'preview';
+            expRefInput.value = ref;
+            expActionInput.value = action;
+            // Preview PDF cocok di tab baru; download/zip bisa pakai _self
+            formEksporRef.target = action === 'preview' ? '_blank' : '_self';
+            formEksporRef.submit();
+        });
+
 
         function renderCheckout() {
             const selected = checks.filter(c => c.checked);

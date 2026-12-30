@@ -10,9 +10,10 @@
 <body>
     <nav>
         <a href="<?= base_url('beranda'); ?>">Beranda</a>
-        <a href="<?= base_url('kepalaunit/dashboard'); ?>">Dashboard</a>
+        <a href="<?= base_url('dashboard'); ?>">Dashboard</a>
         <a href="<?= base_url('kepalaunit/pengesahan'); ?>">Pengesahan</a>
         <a href="<?= base_url('kepalaunit/pengaturan'); ?>">Pengaturan</a>
+        <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
     </nav>
 
     <h1>Pengesahan Laporan</h1>
@@ -33,7 +34,13 @@
                 <td><?= $one['laporan']['nama_pelapor'] ?? '-'; ?></td>
                 <td><?= $one['laporan']['objek'] ?? '-'; ?></td>
                 <td><?= $one['pengesahan'][2]['tanggal'] ?? '-'; ?></td>
-                <td><button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['laporan']['id']); ?>">Detail</a></button></td>
+                <td>
+                    <button type="button"
+                        class="btn-buka-detail"
+                        data-ref="<?= esc($one['laporan']['ref_token'] ?? '', 'attr'); ?>">
+                        Detail
+                    </button>
+                </td>
             </tr>
         <?php endforeach; ?>
     </table>
@@ -59,8 +66,16 @@
                     <td><?= esc($one['laporan']['objek']); ?></td>
                     <td><?= esc($one['laporan']['status']); ?></td>
                     <td>
-                        <button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['laporan']['id']); ?>">Sahkan</a></button>
-                        <button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['laporan']['id']); ?>">Detail</a></button>
+                        <button type="button"
+                            class="btn-buka-detail"
+                            data-ref="<?= esc($one['laporan']['ref_token'] ?? '', 'attr'); ?>">
+                            Sahkan
+                        </button>
+                        <button type="button"
+                            class="btn-buka-detail"
+                            data-ref="<?= esc($one['laporan']['ref_token'] ?? '', 'attr'); ?>">
+                            Detail
+                        </button>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -94,12 +109,22 @@
                                 data-jawaban="<?= $one['tanggapan']['jawaban_revisi']; ?>"
                                 data-tanggaljawab="<?= $one['tanggapan']['tanggal_jawaban_revisi']; ?>">Revisi</button>
                         <?php endif; ?>
-                        <button type="button"><a href="<?= base_url('kepalaunit/detail/' . $one['laporan']['id']); ?>">Detail</a></button>
+                        <button type="button"
+                            class="btn-buka-detail"
+                            data-ref="<?= esc($one['laporan']['ref_token'] ?? '', 'attr'); ?>">
+                            Detail
+                        </button>
                     </td>
                 </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
+
+    <form id="formBukaDetail" action="<?= base_url('keluhan/detail'); ?>" method="post" style="display:none;">
+        <?= csrf_field(); ?>
+        <input type="hidden" name="ref" id="detRefInput" value="">
+    </form>
+
 
     <dialog id="appModal">
         <div class="modal-box">
@@ -131,6 +156,20 @@
         const modalInfoContainer = document.getElementById("modalInfoContainer");
         const modalInfoBody = document.getElementById("modalInfoBody");
         const closeInfoBtn = document.getElementById("closeInfoBtn");
+        const formDetail = document.getElementById('formBukaDetail');
+        const detRefInput = document.getElementById('detRefInput');
+
+        document.addEventListener('click', (event) => {
+            const btn = event.target.closest('.btn-buka-detail');
+            if (!btn) return;
+
+            const ref = btn.dataset.ref || '';
+            if (!ref) return;
+
+            detRefInput.value = ref;
+            formDetail.submit();
+        });
+
 
         function openModalFromTrigger(trigger) {
             const key = trigger.dataset.openModal;

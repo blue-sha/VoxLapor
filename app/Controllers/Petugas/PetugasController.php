@@ -79,9 +79,9 @@ class PetugasController extends BaseController
         ]);
     }
 
-    public function detail($id)
+    public function detail(?int $id = null)
     {
-        $laporanId = (int) $id;
+        $laporanId = (int) ($id ?: session()->get('spoof_detail_laporan_id') ?: 0);
         if ($laporanId <= 0) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -196,9 +196,16 @@ class PetugasController extends BaseController
 
         if (($laporan['status'] ?? null) !== 'diproses' && ($laporan['status'] ?? null) !== 'tindak lanjut') {
             return redirect()->back()->with('error', 'Hanya laporan berstatus diproses yang dapat diajukan untuk pengesahan.');
-        }   
+        }
 
         $tanggapan = $tanggapanModel->getByLaporanId($laporanId);
+
+        $statusRevisi = $tanggapan['status_revisi'] ?? null;
+        if ($statusRevisi !== null && $statusRevisi !== 'selesai') {
+            return redirect()->back()
+                ->with('error', 'Revisi harus berstatus selesai sebelum laporan diajukan ulang untuk pengesahan.');
+        }
+
         if ($tanggapan === []) {
             return redirect()->back()->with('error', 'Isi tanggapan petugas terlebih dahulu sebelum mengajukan pengesahan.');
         }

@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Controllers;
+
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use App\Models\LaporanModel;
@@ -34,25 +35,41 @@ class PublicController extends BaseController
         return view('Home');
     }
 
-    public function detail(int $id)
+    public function detail()
     {
-        helper('auth');
-        if (! logged_in()) {
-            return view('Home');
+        $ref = trim((string) ($this->request->getPost('ref') ?? ''));
+        if ($ref === '' || ! ctype_xdigit($ref)) {
+            return redirect()->to(base_url('dashboard'))
+                ->with('error', 'Referensi laporan tidak valid.');
         }
-        if (in_groups('admin')) {
-            return redirect()->to('admin/detail/' . $id);
+
+        try {
+            $encrypter = \Config\Services::encrypter();
+            $laporanId = (int) $encrypter->decrypt(hex2bin($ref));
+        } catch (\Throwable $e) {
+            log_message('error', 'Gagal decrypt ref detail: {msg}', ['msg' => $e->getMessage()]);
+            return redirect()->to(base_url('petugas/dashboard'))
+                ->with('error', 'Token laporan tidak valid.');
         }
-        if (in_groups('kepalaunit')) {
-            return redirect()->to('kepalaunit/detail/' . $id);
+
+        if ($laporanId <= 0) {
+            return redirect()->to(base_url('petugas/dashboard'))
+                ->with('error', 'ID laporan tidak ditemukan.');
         }
-        if (in_groups('petugas')) {
-            return redirect()->to('petugas/detail/' . $id);
-        }
-        if (in_groups('user')) {
-            return redirect()->to('user/hide' . $id);
-        }
+
+        session()->set('spoof_detail_laporan_id', $laporanId);
+
+        $role = $this->resolveCurrentUserRole(); // 'admin' | 'kepalaunit' | 'petugas' | 'user'
+
+        return match ($role) {
+            'admin'      => redirect()->to(base_url('admin/detail')),
+            'kepalaunit' => redirect()->to(base_url('kepalaunit/detail')),
+            'petugas'    => redirect()->to(base_url('petugas/detail')),
+            'user'       => redirect()->to(base_url('user/detail')),
+            default      => redirect()->to(base_url('beranda')),
+        };
     }
+
 
     public function hide(): RedirectResponse
     {
@@ -107,5 +124,19 @@ class PublicController extends BaseController
         $laporanModel->update($id, ['is_hidden' => 1]);
 
         return redirect()->back()->with('success', 'Data berhasil disembunyikan.');
+    }
+
+    private function resolveCurrentUserRole(): string
+    {
+        helper('auth');
+
+        $userId = function_exists('user_id') ? (int) (user_id() ?? 0) : 0;
+        if ($userId <= 0) {
+            return 'guest';
+        }
+
+        $currentUser = (new \App\Models\UserModel())->getUsersWithRole(['user_id' => $userId]);
+
+        return (string) ($currentUser['role'] ?? 'user');
     }
 }

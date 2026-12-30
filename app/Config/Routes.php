@@ -21,8 +21,9 @@ $routes->get('logout', '\App\Controllers\AuthController::logout', ['as' => 'logo
 $routes->get('ekspor/detail/(:num)', 'Export\ExportController::detail/$1', ['filter' => 'login']);
 
 // REDIRECT DASHBOARD Sesuai Role Setelah Login
-$routes->get('dashboard', 'DashboardController::index', ['filter' => 'login']);
+$routes->get('dashboard', 'PublicController::index', ['filter' => 'login']);
 $routes->get('detail/(:num)', 'PublicController::detail/$1', ['filter' => 'login']);
+$routes->post('keluhan/detail', 'PublicController::detail', ['filter' => 'login']);
 $routes->post('keluhan', 'PublicController::hide', ['filter' => 'login']);
 
 // ADMIN ROUTES
@@ -30,7 +31,7 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->get('dashboard', 'Admin\AdminController::index');
     $routes->resource('users', ['controller' => 'Admin\UserController', 'except' => ['new', 'edit', 'show']]);
     $routes->get('pengesahan', 'Admin\AdminController::pengesahan');
-    $routes->get('detail/(:num)', 'Admin\AdminController::detail/$1');
+    $routes->get('detail', 'Admin\AdminController::detail');
     $routes->post('users/activation/(:num)', 'Admin\UserController::activation/$1');
     $routes->get('users/deleted', 'Admin\UserController::deleted');
     $routes->post('sahkan/(:num)', 'Admin\PengesahanController::sahkan/$1');
@@ -45,7 +46,7 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
 // KEPALA UNIT ROUTES
 $routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($routes) {
     $routes->get('dashboard', 'KepalaUnit\KepalaUnitController::index');
-    $routes->get('detail/(:num)', 'KepalaUnit\KepalaUnitController::detail/$1');
+    $routes->get('detail', 'KepalaUnit\KepalaUnitController::detail');
     $routes->get('pengesahan', 'KepalaUnit\KepalaUnitController::pengesahan');
     $routes->post('pengesahan/(:num)', 'KepalaUnit\PengesahanController::pengesahan/$1');
     $routes->post('revisi/(:num)', 'KepalaUnit\RevisiController::revisi/$1');
@@ -55,7 +56,7 @@ $routes->group('kepalaunit', ['filter' => 'role:kepalaunit'], static function ($
 $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->get('dashboard', 'Petugas\PetugasController::dashboard');
     $routes->get('keluhan', 'Petugas\PetugasController::keluhan');
-    $routes->get('detail/(:num)', 'Petugas\PetugasController::detail/$1');
+    $routes->get('detail', 'Petugas\PetugasController::detail');
     $routes->post('setujui/(:num)', 'Petugas\PetugasController::setujui/$1');
     $routes->post('tolak/(:num)', 'Petugas\PetugasController::tolak/$1');
     $routes->post('ajukan/(:num)', 'Petugas\PetugasController::menunggu_pengesahan/$1');
@@ -81,11 +82,11 @@ $routes->group('user', ['filter' => 'role:user'], static function ($routes) {
 // EKSPOR
 $routes->group('ekspor', ['filter' => 'role:user,petugas,kepalaunit,admin'], static function ($routes) {
     $routes->get('/', 'Export\ExportController::index');
-    $routes->get('(:num)', 'Export\ExportController::exportSingle/$1');
     $routes->get('dokumentasi/(:num)', 'Export\ExportController::exportWithDokumentasi/$1');
     $routes->get('mingguan', 'Export\ExportController::exportWeekly');
     $routes->get('bulanan', 'Export\ExportController::exportMonthly');
     $routes->post('pilihan', 'Export\ExportController::exportSelected');
+    $routes->post('buka', 'Export\ExportController::openByRef');
 });
 
 // PROFIL (avatar)

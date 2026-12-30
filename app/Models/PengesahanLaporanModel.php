@@ -69,7 +69,7 @@ class PengesahanLaporanModel extends Model
                 'pihak_role' => 'pelapor',
                 'pihak_label' => 'Pelapor/Pengguna Ruangan',
                 'nama' => $dataPelapor['nama'] ?? null,
-                'jabatan' => null,
+                'jabatan' => $dataPelapor['jabatan'] ?? null,
                 'tanggal' => $dataPelapor['tanggal'] ?? date('Y-m-d'),
                 'tanda_tangan' => $dataPelapor['tanda_tangan'] ?? null,
                 'user_id' => $pelaporUserId,
