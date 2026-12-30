@@ -63,9 +63,7 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->post('setujui/(:num)', 'Petugas\PetugasController::setujui/$1');
     $routes->post('tolak/(:num)', 'Petugas\PetugasController::tolak/$1');
     $routes->post('ajukan/(:num)', 'Petugas\PetugasController::menunggu_pengesahan/$1');
-    $routes->get('tanggap/(:num)', 'Petugas\TanggapanController::tanggap/$1');
     $routes->post('tanggapan/(:num)', 'Petugas\TanggapanController::simpan/$1');
-    $routes->get('lihat/(:num)', 'Petugas\TanggapanController::lihat/$1');
     $routes->post('revisi/(:num)', 'Petugas\TanggapanController::revisi/$1');
 });
 
@@ -98,7 +96,7 @@ $routes->group('ekspor', ['filter' => 'role:user,petugas,kepalaunit,admin'], sta
 });
 
 // PROFIL (avatar)
-$routes->group('avatar', ['filter' => 'role:user,petugas,admin'], static function ($routes) {
+$routes->group('avatar', ['filter' => 'role:user,petugas,admin,kepalaunit'], static function ($routes) {
     $routes->get('profil', 'Profil\ProfilController::index');
     $routes->post('update', 'Profil\ProfilController::update');
 });

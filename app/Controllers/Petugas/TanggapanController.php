@@ -25,16 +25,6 @@ class TanggapanController extends BaseController
         $this->fotoModel      = new FotoDokumentasi();
     }
 
-    public function tanggap(int $id)
-    {
-        return redirect()->to('/petugas/detail/' . (int) $id);
-    }
-
-    public function lihat(int $id)
-    {
-        return redirect()->to('/petugas/detail/' . (int) $id);
-    }
-
     // Menyimpan atau memperbarui isi form balasan ke tabel tanggapan_laporan
     public function simpan(int $id)
     {
@@ -47,7 +37,7 @@ class TanggapanController extends BaseController
         }
 
         if (! in_array($laporan['status'], ['diproses', 'tindak lanjut'], true)) {
-            return redirect()->to('/petugas/detail/' . $laporanId)->with('error', 'Tanggapan sudah tidak bisa diubah.');
+            return redirect()->to('/petugas/detail')->with('error', 'Tanggapan sudah tidak bisa diubah.');
         }
 
         $petugasId = (int) user_id();
@@ -78,7 +68,7 @@ class TanggapanController extends BaseController
 
         $statusRevisi = $tanggapanLama['status_revisi'] ?? null;
         if ($statusRevisi === 'menunggu') {
-            return redirect()->to('/petugas/detail/' . $laporanId)
+            return redirect()->to('/petugas/detail')
                 ->with('error', 'Selesaikan jawaban revisi terlebih dahulu sebelum mengubah tanggapan.');
         }
 
@@ -140,7 +130,7 @@ class TanggapanController extends BaseController
                 $this->tanggapanModel->hapusFileTtd((string) $ttdLama);
             }
 
-            return redirect()->to('/petugas/detail/' . $laporanId)
+            return redirect()->to('/petugas/detail')
                 ->with('pesan', $isEdit ? 'Tanggapan berhasil diperbarui.' : 'Tanggapan berhasil disimpan.');
         } catch (DomainException | InvalidArgumentException $e) {
             if (isset($db) && $db->transStatus() === false) {

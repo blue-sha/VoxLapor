@@ -27,11 +27,12 @@ unset($row, $group);
 
 <body>
     <nav>
-        <a href="<?= base_url('beranda'); ?>">Beranda</a>
-        <a href="<?= base_url('kepalaunit/pengesahan'); ?>">Pengesahan</a>
-        <a href="<?= base_url('kepalaunit/pengaturan'); ?>">Pengaturan</a>
-        <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
-        <a href="<?= url_to('logout') ?>">Logout</a>
+        <a href="<?= base_url('beranda'); ?>">Beranda</a> |
+        <a href="<?= base_url('kepalaunit/pengesahan'); ?>">Pengesahan</a> |
+        <a href="<?= base_url('kepalaunit/pengaturan'); ?>">Pengaturan</a> |
+        <a href="<?= base_url('ekspor'); ?>">Ekspor</a> |
+        <a href="<?= base_url('avatar/profil'); ?>">Profil</a> |
+        <a href="<?= url_to('logout') ?>">Logout</a> |
     </nav>
 
     <h1>Dashboard Kepala Unit</h1>
@@ -82,12 +83,12 @@ unset($row, $group);
                     <td>
                         <?php if (! $isRevisi): ?>
                             <form id="formBukaDetail" action="<?= base_url('keluhan/detail') ?>" method="post" style="margin:0;">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="ref" id="detRefInput" value="<?= esc($one['ref_token'] ?? '', 'attr') ?>">
-                            <button type="submit">
-                                Sahkan
-                            </button>
-                        </form>
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="ref" id="detRefInput" value="<?= esc($one['ref_token'] ?? '', 'attr') ?>">
+                                <button type="submit">
+                                    Sahkan
+                                </button>
+                            </form>
                         <?php else: ?>
                             <?php
                             $labelRevisi = match ($statusRevisi) {

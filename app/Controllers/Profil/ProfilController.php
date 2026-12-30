@@ -18,9 +18,10 @@ class ProfilController extends BaseController
             : 'default-profil.png';
 
         return view('User/profil', [
-            'full_name'  => $user['full_name'] ?: $user['username'],
+            'full_name'  => $user['full_name'],
             'email' => $user['email'],
             'foto'  => $foto,
+            'jabatan' => $user['jabatan'] ?? '-'
         ]);
     }
 
@@ -41,15 +42,15 @@ class ProfilController extends BaseController
         $file  = $this->request->getFile('foto');
 
         $namaBaru = $file->getRandomName();
-        $file->move(FCPATH . 'uploads/profil', $namaBaru);
+        $file->move(FCPATH . 'uploads/foto_profil', $namaBaru);
 
         // hapus foto lama
-        if (! empty($user['foto']) && is_file(FCPATH . 'uploads/profil/' . $user['foto'])) {
-            unlink(FCPATH . 'uploads/profil/' . $user['foto']);
+        if (! empty($user['foto_profil']) && is_file(FCPATH . 'uploads/foto_profil/' . $user['foto_profil'])) {
+            unlink(FCPATH . 'uploads/foto_profil/' . $user['foto_profil']);
         }
 
-        $model->update(user_id(), ['foto' => $namaBaru]);
+        $model->update(user_id(), ['foto_profil' => $namaBaru]);
 
-        return redirect()->to('avatar/profil');
+        return redirect()->to('avatar/profil')->with('pesan','Pergantian telah sukses diganti');
     }
 }
