@@ -20,7 +20,7 @@
        <p><b>Name :</b> <?= esc($full_name) ?></p>
     </p>
     <p><b>Email:</b> <?= esc($email) ?></p>
-
+<p><b>Jabatan :</b> <?=  esc($jabatan) ?></p>
     <button type="submit">Simpan</button>
 </form>
 

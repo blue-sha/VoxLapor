@@ -193,8 +193,8 @@
 								</div>
 
 								<div class="form-group">
-									<label for="nama">Nama</label>
-									<input type="text" class="form-control <?php if (session('errors.nama')) : ?>is-invalid<?php endif ?>" name="nama" placeholder="Nama" value="<?= old('nama') ?>">
+									<label for="full_name">Nama Lengkap</label>
+									<input type="text" class="form-control <?php if (session('errors.nama')) : ?>is-invalid<?php endif ?>" name="full_name" placeholder="Nama Lengkap" value="<?= old('full_name') ?>">
 								</div>
 
 								<div class="form-group">

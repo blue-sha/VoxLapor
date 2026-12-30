@@ -1064,6 +1064,7 @@ $laporanDashboard = $laporan ?? [];
         <a href="#daftar-laporan" onclick="toggleDrawer(false)">Daftar Laporan</a>
         <a href="#statistik-bulanan" onclick="toggleDrawer(false)">Statistik Bulanan</a>
         <a href="#lokasi-keluhan" onclick="toggleDrawer(false)">Lokasi Tempat Keluhan</a>
+        <a href="<?= base_url('avatar/profil'); ?>">Profil</a>
     </aside>
 
     <!-- Topbar -->

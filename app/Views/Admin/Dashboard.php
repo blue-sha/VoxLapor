@@ -15,11 +15,12 @@
 
 <body>
     <nav>
-        <a href="<?= base_url('beranda'); ?>">Beranda</a>
-        <a href="<?= base_url('admin/users'); ?>">Pengguna</a>
-        <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a>
-        <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
-        <a href="<?= url_to('logout') ?>">Logout</a>
+        <a href="<?= base_url('beranda'); ?>">Beranda</a> |
+        <a href="<?= base_url('admin/users'); ?>">Pengguna</a> |
+        <a href="<?= base_url('admin/settings'); ?>">Konfigurasi</a> |
+        <a href="<?= base_url('ekspor'); ?>">Ekspor</a> |
+        <a href="<?= base_url('avatar/profil'); ?>">Profil</a> |
+        <a href="<?= url_to('logout') ?>">Logout</a> |
     </nav>
     <h3>Dashboard Admin</h3>
     <p>Kelola laporan, user, dan konfigurasi sistem. Mengesahkan laporan dan print laporan.</p>
@@ -55,7 +56,7 @@
                     <td><?= esc($satuLapor['objek']); ?></td>
                     <td><?= esc($satuLapor['status']); ?></td>
                     <td><a href="<?= base_url('admin/detail/' . $satuLapor['id']); ?>">Detail</a><?php if ($satuLapor['status'] === 'menunggu pengesahan'): ?>
-                    <?php endif; ?>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>

@@ -79,7 +79,7 @@ $routes->group('ekspor', ['filter' => 'role:user,petugas,admin'], static functio
 });
 
 // PROFIL (avatar)
-$routes->group('avatar', ['filter' => 'role:user,petugas,admin'], static function ($routes) {
+$routes->group('avatar', ['filter' => 'role:user,petugas,admin,kepalaunit'], static function ($routes) {
     $routes->get('profil', 'Profil\ProfilController::index');
     $routes->post('update', 'Profil\ProfilController::update');
 });
