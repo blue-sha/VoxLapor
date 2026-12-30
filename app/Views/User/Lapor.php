@@ -2,230 +2,242 @@
 
 <?= $this->section('styles') ?>
 <style>
-    .header { padding-top: 3rem !important; }
+    .lapor-header {
+        padding-top: clamp(4.75rem, 9vw, 7.5rem);
+    }
+    .lapor-section {
+        scroll-margin-top: 5.5rem;
+    }
 </style>
-
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<?php if (session()->getFlashdata('pesan')): ?>
-    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-        <?= esc(session()->getFlashdata('pesan')) ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
-    </div>
-<?php endif ?>
-
-<header class="container header pb-2">
-    <div class="d-flex align-items-center gap-3 gap-md-4 text-white">
-        <!-- Kotak Ikon Megafon Kaca -->
-        <div class="glass-icon-box">
-            <i class="bi bi-megaphone" aria-hidden="true"></i>
+<header class="container lapor-header pb-2">
+    <div class="d-flex align-items-center gap-3 gap-md-4">
+        <div class="glass-icon-box" aria-hidden="true">
+            <i class="bi bi-megaphone"></i>
         </div>
-
-        <!-- Judul & Deskripsi Rata Kiri -->
         <div>
-            <h1 class="fw-bold mb-1 display-5">Laporan <span style="color: #FC9406;">Aduan</span></h1>
-            <p class="fw-semibold mb-0 opacity-90" style="max-width: 650px;">
-                Sampaikan kritik, saran, dan keluhan Anda untuk membantu kami meningkatkan kualitas layanan kampus.
+            <h1 class="fw-bold mb-1 display-5">Laporan <span class="gt-accent">Aduan</span></h1>
+            <p class="fw-medium gt-muted mb-0" style="max-width: 650px;">
+                Sampaikan kritik, saran, dan keluhan fasilitas kampus Anda untuk ditampung, ditindaklanjuti, dan dikonfirmasi hingga tuntas.
             </p>
         </div>
     </div>
+
+    <nav class="gt-step-nav" aria-label="Navigasi langkah laporan">
+        <a href="#step-1" class="gt-step-chip"><span>1</span> Identitas</a>
+        <a href="#step-2" class="gt-step-chip"><span>2</span> Lokasi &amp; Keluhan</a>
+        <a href="#step-3" class="gt-step-chip"><span>3</span> Dampak &amp; Foto</a>
+        <a href="#step-4" class="gt-step-chip"><span>4</span> Tanda Tangan</a>
+    </nav>
 </header>
+
+<?php if (session()->getFlashdata('pesan')): ?>
+    <div class="container pt-3">
+        <div class="alert alert-success alert-dismissible fade show glass-alert mb-0" role="alert">
+            <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i><?= esc(session()->getFlashdata('pesan')) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    </div>
+<?php endif ?>
 
 <form id="formLapor" action="<?= base_url('user/lapor/simpan') ?>" method="post" enctype="multipart/form-data">
     <?= csrf_field() ?>
 
-    <!-- head / title tiap card -->
-    <section class="container py-5">
+    <!-- 1. Identitas Pelapor -->
+    <section id="step-1" class="container py-3 py-md-4 lapor-section" aria-labelledby="identitas-title">
         <div class="glass-form-card">
             <div class="d-flex align-items-center gap-3 mb-4">
                 <span class="step-badge">1</span>
-                <h2 class="step-title mb-0">Identitas Pelapor</h2>
+                <h2 id="identitas-title" class="step-title mb-0">Identitas Pelapor</h2>
             </div>
 
-
-            <!-- identitas pelapor -->
             <div class="row g-3 g-md-4">
-                <!-- nama pelapor -->
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold text-white">Nama Pelapor</label>
+                    <label for="namaPelapor" class="form-label fw-semibold">Nama Pelapor</label>
                     <div class="glass-input-group">
-                        <i class="bi bi-person fill"></i>
+                        <i class="bi bi-person-fill" aria-hidden="true"></i>
                         <input type="text" class="form-control" name="namaPelapor" id="namaPelapor" required placeholder="Masukkan nama Anda">
                     </div>
                 </div>
 
-                <div class="col-6">
-                    <label for="unitProgram" class="form-label fw-semibold text-white">Unit Program Studi</label>
+                <div class="col-md-6">
+                    <label for="unitProgram" class="form-label fw-semibold">Unit / Program Studi</label>
                     <div class="glass-input-group">
-                        <i class="bi bi-mortarboard"></i>
+                        <i class="bi bi-mortarboard" aria-hidden="true"></i>
                         <select name="unitProgram" id="unitProgram" class="selectDenganLainnya form-select">
+                            <option value="" selected disabled>Pilih unit / program studi</option>
                             <option value="Teknik Sipil">Teknik Sipil</option>
                             <option value="Teknik Mesin">Teknik Mesin</option>
                             <option value="Teknik Refrigerasi dan Tata Udara">Teknik Refrigerasi dan Tata Udara</option>
                             <option value="Teknik Konversi Energi">Teknik Konversi Energi</option>
-                            <option value="Teknik Elektro">Teknik elektro</option>
+                            <option value="Teknik Elektro">Teknik Elektro</option>
                             <option value="Teknik Kimia">Teknik Kimia</option>
-                            <option value="Lampu Penerangan">Teknik Komputer dan Informatika</option>
-                            <option value="akuntansi">Akuntansi</option>
+                            <option value="Teknik Komputer dan Informatika">Teknik Komputer dan Informatika</option>
+                            <option value="Akuntansi">Akuntansi</option>
                             <option value="Administrasi Niaga">Administrasi Niaga</option>
-                            <option value="Bahasa Inggris">Bahasa Inggrisx </option>
-                            <option value="Kebersihan Ruangan">Kebersihan Ruangan</option>
+                            <option value="Bahasa Inggris">Bahasa Inggris</option>
                             <option value="lainnya">Lainnya</option>
                         </select>
-                        <div class="lainnyaContainer" hidden>
-                            <input type="text" name="UnitProgramLainnya" id="UnitProgramLainnya" class="lainnya form-control" aria-label="Jenis keluhan lainnya" placeholder="Masukkan jenis keluhan lainnya">
-                            <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
+                    </div>
+                    <div class="lainnyaContainer mt-2" hidden>
+                        <div class="glass-input-group">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            <input type="text" name="UnitProgramLainnya" id="UnitProgramLainnya" class="lainnya form-control" aria-label="Unit atau program studi lainnya" placeholder="Masukkan unit atau program studi lainnya">
                         </div>
+                        <button type="button" class="btn-glass-link mt-2" data-choose-from-list>
+                            <i class="bi bi-arrow-left-short" aria-hidden="true"></i>Pilih dari daftar
+                        </button>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="noIdentitas" class="form-label fw-semibold text-white">NIP/NIDN</label>
+                    <label for="noIdentitas" class="form-label fw-semibold">NIP / NIDN / NIM</label>
                     <div class="glass-input-group">
-                        <i class="bi bi-person-vcard"></i>
-                        <input type="number" class="form-control" name="noIdentitas" id="noIdentitas" required placeholder="Masukkan NIP/NIDN">
+                        <i class="bi bi-person-vcard" aria-hidden="true"></i>
+                        <input type="text" inputmode="numeric" autocomplete="off" class="form-control" name="noIdentitas" id="noIdentitas" required placeholder="Masukkan NIP, NIDN, atau NIM">
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="jabatan" class="form-label fw-semibold text-white">Jabatan Pelapor</label>
+                    <label for="jabatan" class="form-label fw-semibold">Jabatan Pelapor</label>
                     <div class="glass-input-group">
-                        <i class="bi bi-briefcase"></i>
+                        <i class="bi bi-briefcase" aria-hidden="true"></i>
                         <select name="jabatan" id="jabatan" class="selectDenganLainnya form-select">
-                            <option value="" selected disabled>Jabatan</option>
+                            <option value="" selected disabled>Pilih jabatan</option>
                             <option value="dosen">Dosen</option>
                             <option value="tenagaKependidikan">Tenaga Kependidikan</option>
                             <option value="mahasiswa">Mahasiswa</option>
                             <option value="lainnya">Lainnya</option>
                         </select>
                     </div>
-                    <div class="lainnyaContainer" hidden>
-                        <input type="text" class="lainnya form-control" name="jabatanLainnya" aria-label="Jabatan pelapor lainnya" placeholder="Masukkan jabatan lainnya">
-                        <button type="button" class="btn btn-link btn-sm px-0 text-decoration-none" data-choose-from-list>Pilih dari daftar</button>
+                    <div class="lainnyaContainer mt-2" hidden>
+                        <div class="glass-input-group">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            <input type="text" class="lainnya form-control" name="jabatanLainnya" aria-label="Jabatan pelapor lainnya" placeholder="Masukkan jabatan lainnya">
+                        </div>
+                        <button type="button" class="btn-glass-link mt-2" data-choose-from-list>
+                            <i class="bi bi-arrow-left-short" aria-hidden="true"></i>Pilih dari daftar
+                        </button>
                     </div>
                 </div>
+
                 <div class="col-md-6">
-                    <label for="telEmail" class="form-label fw-semibold text-white">No. HP/Email</label>
+                    <label for="telEmail" class="form-label fw-semibold">No. HP / Email</label>
                     <div class="glass-input-group">
-                        <i class="bi bi-envelope-fill"></i>
+                        <i class="bi bi-envelope-fill" aria-hidden="true"></i>
                         <input type="text" class="form-control" name="telEmail" id="telEmail" required placeholder="Masukkan nomor HP atau email">
                     </div>
                 </div>
             </div>
+        </div>
     </section>
 
-    <!-- informasi -->
-    <section class="container py-5">
+    <!-- 2. Informasi Lokasi -->
+    <section id="step-2" class="container py-3 py-md-4 lapor-section" aria-labelledby="lokasi-title">
         <div class="glass-form-card">
-
             <div class="d-flex align-items-center gap-3 mb-4">
                 <span class="step-badge">2</span>
-                <h2 class="step-title mb-0">Informasi Lokasi</h2>
+                <h2 id="lokasi-title" class="step-title mb-0">Informasi Lokasi &amp; Keluhan</h2>
             </div>
 
             <div class="row g-4">
-                <!-- Kolom Kiri -->
                 <div class="col-md-6">
                     <div class="row g-3">
                         <div class="col-sm-6">
-                            <label for="gedung" class="form-label fw-semibold text-white">Gedung</label>
+                            <label for="gedung" class="form-label fw-semibold">Gedung</label>
                             <div class="glass-input-group">
-                                <i class="bi bi-building"></i>
+                                <i class="bi bi-building" aria-hidden="true"></i>
                                 <input type="text" name="gedung" id="gedung" required class="form-control" placeholder="Masukkan nama gedung">
                             </div>
                         </div>
 
                         <div class="col-sm-6">
-                            <label for="lantai" class="form-label fw-semibold text-white">Lantai</label>
+                            <label for="lantai" class="form-label fw-semibold">Lantai</label>
                             <div class="glass-input-group">
-                                <i class="bi bi-layers"></i>
+                                <i class="bi bi-layers" aria-hidden="true"></i>
                                 <input type="text" name="lantai" id="lantai" required class="form-control" placeholder="Masukkan lantai">
                             </div>
                         </div>
 
                         <div class="col-12">
-                            <label for="ruanganLab" class="form-label fw-semibold text-white">Ruangan/Laboratorium</label>
+                            <label for="ruanganLab" class="form-label fw-semibold">Ruangan / Laboratorium</label>
                             <div class="glass-input-group">
-                                <i class="bi bi-door-open"></i>
+                                <i class="bi bi-door-open" aria-hidden="true"></i>
                                 <input type="text" name="ruanganLab" id="ruanganLab" required class="form-control" placeholder="Masukkan nama ruangan">
                             </div>
                         </div>
 
                         <div class="col-12">
-                            <label for="objekFasil" class="form-label fw-semibold text-white">Jenis Keluhan</label>
+                            <label for="objekFasil" class="form-label fw-semibold">Jenis Keluhan</label>
                             <div class="glass-input-group">
-                                <i class="bi bi-tools"></i>
+                                <i class="bi bi-tools" aria-hidden="true"></i>
                                 <select name="objekFasil" id="objekFasil" class="selectDenganLainnya form-select">
+                                    <option value="" selected disabled>Pilih jenis keluhan</option>
                                     <option value="Ac">AC</option>
                                     <option value="Komputer">Komputer</option>
                                     <option value="Proyektor">Proyektor</option>
                                     <option value="Jaringan Internet">Jaringan Internet</option>
-                                    <option value="Meja / Kursi">Meja/Kursi</option>
+                                    <option value="Meja / Kursi">Meja / Kursi</option>
                                     <option value="Listrik">Listrik</option>
                                     <option value="Lampu Penerangan">Lampu Penerangan</option>
-                                    <option value="Pintu/Jendela">Pintu/Jendela</option>
-                                    <option value="Lantai/Keramik">Lantai/Keramik</option>
+                                    <option value="Pintu/Jendela">Pintu / Jendela</option>
+                                    <option value="Lantai/Keramik">Lantai / Keramik</option>
                                     <option value="Toilet">Toilet</option>
                                     <option value="Kebersihan Ruangan">Kebersihan Ruangan</option>
                                     <option value="lainnya">Lainnya</option>
                                 </select>
                             </div>
-
-                            <!-- Input Lainnya (Tetap mempertahankan ID & atribut JS bawaan) -->
                             <div class="lainnyaContainer mt-2" hidden>
                                 <div class="glass-input-group">
-                                    <i class="bi bi-pencil-square"></i>
+                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
                                     <input type="text" name="objekFasilLainnya" id="objekFasilLainnya" class="lainnya form-control" aria-label="Jenis keluhan lainnya" placeholder="Masukkan jenis keluhan lainnya">
                                 </div>
-                                <button type="button" class="btn btn-link btn-sm px-2 text-warning text-decoration-none mt-1" data-choose-from-list>
-                                    <i class="bi bi-arrow-left-short"></i>Pilih dari daftar
+                                <button type="button" class="btn-glass-link mt-2" data-choose-from-list>
+                                    <i class="bi bi-arrow-left-short" aria-hidden="true"></i>Pilih dari daftar
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Kolom Kanan -->
                 <div class="col-md-6 d-flex flex-column justify-content-between">
                     <div class="mb-3">
-                        <label for="keluhan" class="form-label fw-semibold text-white">Uraian Keluhan</label>
+                        <label for="keluhan" class="form-label fw-semibold">Uraian Keluhan</label>
                         <div class="glass-textarea-group">
-                            <i class="bi bi-chat-left-text"></i>
-                            <textarea class="form-control" id="keluhan" name="keluhan" rows="4" maxlength="2000" placeholder="Jelaskan kondisi atau permasalahan yang ditemukan..." required></textarea>
+                            <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+                            <textarea class="form-control" id="keluhan" name="keluhan" rows="5" maxlength="2000" placeholder="Jelaskan kondisi atau permasalahan yang ditemukan..." required></textarea>
                         </div>
                     </div>
 
                     <div>
-                        <label for="tanggaldi" class="form-label fw-semibold text-white">Tanggal Ditemukan</label>
+                        <label for="tanggaldi" class="form-label fw-semibold">Tanggal Ditemukan</label>
                         <div class="glass-input-group">
-                            <i class="bi bi-calendar-event"></i>
+                            <i class="bi bi-calendar-event" aria-hidden="true"></i>
                             <input type="date" name="tanggaldi" id="tanggaldi" class="form-control">
                         </div>
                     </div>
                 </div>
             </div>
-
         </div>
     </section>
 
-    <!-- dampak -->
-    <section class="container py-5" aria-labelledby="dampak-title">
+    <!-- 3. Dampak & Dokumentasi -->
+    <section id="step-3" class="container py-3 py-md-4 lapor-section" aria-labelledby="dampak-title">
         <div class="glass-form-card">
-
-            <!-- Header dengan Lencana Nomor 3 -->
             <div class="d-flex align-items-center gap-3 mb-4">
                 <span class="step-badge">3</span>
                 <h2 id="dampak-title" class="step-title mb-0">Dampak yang Ditimbulkan &amp; Dokumentasi</h2>
             </div>
 
             <div class="row g-4">
-                <!-- Kolom Kiri: Dampak & Prioritas -->
                 <div class="col-md-6">
-                    <label for="dampak" class="form-label fw-semibold text-white">Dampak Yang Ditimbulkan</label>
+                    <label for="dampak" class="form-label fw-semibold">Dampak yang Ditimbulkan</label>
                     <div class="glass-input-group">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
                         <select name="dampak" id="dampak" class="selectDenganLainnya form-select">
+                            <option value="" selected disabled>Pilih dampak</option>
                             <option value="Mengganggu Kegiatan Perkuliahan">Mengganggu Kegiatan Perkuliahan</option>
                             <option value="Mengganggu Kegiatan Praktikum">Mengganggu Kegiatan Praktikum</option>
                             <option value="Mengganggu Pelayanan Administrasi">Mengganggu Pelayanan Administrasi</option>
@@ -235,21 +247,18 @@
                             <option value="lainnya">Lainnya</option>
                         </select>
                     </div>
-
-                    <!-- Input Dampak Lainnya -->
                     <div class="lainnyaContainer mt-2" hidden>
                         <div class="glass-input-group">
-                            <i class="bi bi-pencil-square"></i>
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
                             <input type="text" class="lainnya form-control" name="DampaknyaLainnya" aria-label="Dampak lainnya" placeholder="Masukkan dampak lainnya">
                         </div>
-                        <button type="button" class="btn btn-link btn-sm px-2 text-warning text-decoration-none mt-1" data-choose-from-list>
-                            <i class="bi bi-arrow-left-short"></i>Pilih dari daftar
+                        <button type="button" class="btn-glass-link mt-2" data-choose-from-list>
+                            <i class="bi bi-arrow-left-short" aria-hidden="true"></i>Pilih dari daftar
                         </button>
                     </div>
 
-                    <!-- Tingkat Prioritas -->
                     <fieldset class="mt-4">
-                        <legend class="fs-6 fw-semibold text-white mb-3">Tingkat Prioritas</legend>
+                        <legend class="fs-6 fw-semibold mb-3">Tingkat Prioritas</legend>
                         <div class="d-flex flex-wrap gap-3 glass-radio">
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" id="prioritasRendah" name="prioritas" value="rendah" required>
@@ -271,61 +280,58 @@
                     </fieldset>
                 </div>
 
-                <!-- Kolom Kanan: Lampiran Foto -->
                 <div class="col-md-6">
-                    <label for="foto" class="form-label fw-semibold text-white">Lampiran Foto (Opsional)</label>
-                    <div class="glass-upload-box p-4 p-md-5 text-center">
-                        <i class="bi bi-cloud-arrow-up fs-1 text-warning" aria-hidden="true"></i>
-                        <p class="small text-white-50 mt-2 mb-3">Pilih foto pendukung laporan (jika ada)</p>
+                    <label for="foto" class="form-label fw-semibold">Lampiran Foto (Opsional)</label>
+                    <div class="glass-upload-box p-4 text-center">
+                        <i class="bi bi-cloud-arrow-up fs-1 gt-accent" aria-hidden="true"></i>
+                        <p class="small gt-muted mt-2 mb-3">Pilih foto pendukung laporan (jika ada)</p>
                         <input type="file" name="foto" id="foto" accept="image/*" class="form-control glass-file-input">
-                    </div>
-                </div>
-            </div>
 
-        </div>
-    </section>
-
-    <!-- tanda tangan -->
-    <section class="container py-4">
-        <div class="row mb-4">
-            <div class="col-12  ">
-                <div class="glass-form-card" aria-labelledby="signature-title">
-
-                    <!-- Header dengan Lencana Nomor 4 -->
-                    <div class="d-flex align-items-center gap-3 mb-4">
-                        <span class="step-badge">4</span>
-                        <h2 id="signature-title" class="step-title mb-0">Tanda Tangan Pelapor</h2>
-                    </div>
-
-                    <!-- Area Kanvas Tanda Tangan -->
-                    <div class="glass-signature-wrapper mb-3">
-                        <canvas id="ttd" class="signature-canvas" width="600" height="220" aria-label="Area tanda tangan"></canvas>
-                    </div>
-
-                    <input type="hidden" name="ttdData" id="ttdData">
-
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="small text-white-50">
-                            <i class="bi bi-info-circle me-1"></i>Goreskan tanda tangan di kotak putih
-                        </span>
-                        <button type="button" id="clearSignature" class="btn btn-sm btn-glass-clear">
-                            <i class="bi bi-eraser me-1" aria-hidden="true"></i>Hapus tanda tangan
-                        </button>
+                        <div id="fotoPreviewBox" class="glass-upload-preview" hidden>
+                            <img id="fotoPreviewImg" alt="Pratinjau lampiran foto">
+                            <div class="flex-grow-1 text-truncate">
+                                <div id="fotoPreviewName" class="small fw-semibold text-truncate"></div>
+                                <div class="small gt-muted">Siap dikirim</div>
+                            </div>
+                            <button type="button" id="clearFoto" class="btn btn-sm btn-glass-clear" aria-label="Hapus foto">Hapus</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <div class="container pb-5">
+    <!-- 4. Tanda Tangan Pelapor -->
+    <section id="step-4" class="container py-3 py-md-4 lapor-section" aria-labelledby="signature-title">
+        <div class="glass-form-card">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <span class="step-badge">4</span>
+                <h2 id="signature-title" class="step-title mb-0">Tanda Tangan Pelapor</h2>
+            </div>
+
+            <div class="glass-signature-wrapper mb-3">
+                <canvas id="ttd" width="600" height="220" aria-label="Area tanda tangan"></canvas>
+            </div>
+
+            <input type="hidden" name="ttdData" id="ttdData">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small gt-muted">
+                    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Goreskan tanda tangan di kotak putih
+                </span>
+                <button type="button" id="clearSignature" class="btn btn-sm btn-glass-clear">
+                    <i class="bi bi-eraser me-1" aria-hidden="true"></i>Hapus tanda tangan
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <div class="container pt-2 pb-5">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-
-            <!-- Tombol Kembali (Kiri) -->
             <a href="<?= site_url('/') ?>" class="btn btn-glass-secondary">
                 <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Kembali
             </a>
 
-            <!-- Grup Tombol Reset & Kirim (Kanan) -->
             <div class="d-flex flex-wrap gap-2 gap-md-3 ms-auto">
                 <button type="reset" class="btn btn-glass-danger">
                     <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset Form
@@ -336,205 +342,277 @@
             </div>
         </div>
     </div>
-    </section>
-    <script>
-        document.querySelectorAll('.selectDenganLainnya').forEach(function(select) {
-            const container = select.parentElement.querySelector('.lainnyaContainer');
-            const input = container ? container.querySelector('.lainnya') : null;
+</form>
 
-            if (!container || !input) return;
+<script>
+(() => {
+    const formLapor = document.getElementById('formLapor');
 
-            function toggleInputLainnya() {
-                const isLainnya = select.value === 'lainnya';
-                select.hidden = isLainnya;
-                container.hidden = !isLainnya;
-                input.required = isLainnya;
+    // Dropdown kustom mengikuti token warna main.php + dukungan "Lainnya"
+    const customControls = [];
+    function closeAllDropdowns(except = null) {
+        customControls.forEach((ctrl) => {
+            if (ctrl !== except) ctrl.close();
+        });
+    }
 
-                if (!isLainnya) {
-                    input.value = '';
+    document.querySelectorAll('.glass-input-group .form-select').forEach((selectEl, idx) => {
+        if (selectEl.dataset.glassInit) return;
+        selectEl.dataset.glassInit = 'true';
+
+        const inputGroup = selectEl.closest('.glass-input-group');
+        const card = selectEl.closest('.glass-form-card');
+        const fieldWrap = inputGroup?.parentElement;
+        const lainnyaContainer = fieldWrap?.querySelector('.lainnyaContainer') || null;
+        const lainnyaInput = lainnyaContainer?.querySelector('.lainnya') || null;
+        const chooseBtn = lainnyaContainer?.querySelector('[data-choose-from-list]') || null;
+
+        selectEl.classList.add('d-none');
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'glass-dropdown-wrapper';
+
+        const menuId = `glassMenu-${selectEl.id || idx}`;
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'glass-dropdown-toggle';
+        toggleBtn.setAttribute('aria-haspopup', 'listbox');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.setAttribute('aria-controls', menuId);
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'text-truncate';
+
+        const arrowIcon = document.createElement('i');
+        arrowIcon.className = 'bi bi-chevron-down';
+        arrowIcon.setAttribute('aria-hidden', 'true');
+        toggleBtn.append(labelSpan, arrowIcon);
+
+        const menu = document.createElement('ul');
+        menu.id = menuId;
+        menu.className = 'glass-dropdown-menu d-none';
+        menu.setAttribute('role', 'listbox');
+
+        const ctrl = {
+            wrapper,
+            close() {
+                menu.classList.add('d-none');
+                wrapper.classList.remove('is-open');
+                inputGroup?.classList.remove('is-open');
+                card?.classList.remove('has-open-dropdown');
+                toggleBtn.setAttribute('aria-expanded', 'false');
+            },
+            open() {
+                closeAllDropdowns(ctrl);
+                menu.classList.remove('d-none');
+                wrapper.classList.add('is-open');
+                inputGroup?.classList.add('is-open');
+                card?.classList.add('has-open-dropdown');
+                toggleBtn.setAttribute('aria-expanded', 'true');
+            },
+            syncLabel() {
+                const selectedOpt = selectEl.options[selectEl.selectedIndex];
+                const isPlaceholder = !selectedOpt || selectedOpt.disabled || selectedOpt.value === '';
+                labelSpan.textContent = selectedOpt ? selectedOpt.text : 'Pilih opsi';
+                toggleBtn.classList.toggle('is-placeholder', isPlaceholder);
+                menu.querySelectorAll('[role="option"]').forEach((item) => {
+                    const active = !isPlaceholder && item.dataset.value === selectedOpt.value;
+                    item.classList.toggle('active', active);
+                    item.setAttribute('aria-selected', String(active));
+                });
+            },
+            toggleLainnya(focusInput = false) {
+                if (!lainnyaContainer || !lainnyaInput || !inputGroup) return;
+                const isLainnya = selectEl.value === 'lainnya';
+                if (isLainnya) {
+                    ctrl.close();
+                    inputGroup.hidden = true;
+                    lainnyaContainer.hidden = false;
+                    lainnyaInput.required = true;
+                    if (focusInput) lainnyaInput.focus();
+                } else {
+                    inputGroup.hidden = false;
+                    lainnyaContainer.hidden = true;
+                    lainnyaInput.required = false;
+                    lainnyaInput.value = '';
                 }
             }
+        };
+        customControls.push(ctrl);
 
-            toggleInputLainnya();
-            select.addEventListener('change', toggleInputLainnya);
+        function renderOptions() {
+            menu.innerHTML = '';
+            Array.from(selectEl.options).forEach((opt) => {
+                if (opt.disabled) return;
+                const li = document.createElement('li');
+                li.setAttribute('role', 'none');
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'dropdown-item';
+                item.dataset.value = opt.value;
+                item.setAttribute('role', 'option');
+                item.textContent = opt.text;
 
-            const chooseFromListButton = container.querySelector('[data-choose-from-list]');
-            chooseFromListButton.addEventListener('click', function() {
-                input.value = '';
-                select.value = '';
-                toggleInputLainnya();
-                select.focus();
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectEl.value = opt.value;
+                    ctrl.close();
+                    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    if (opt.value === 'lainnya' && lainnyaInput) {
+                        lainnyaInput.focus();
+                    }
+                });
+
+                li.appendChild(item);
+                menu.appendChild(li);
             });
-        });
-        const canvas = document.getElementById("ttd");
-        const ctx = canvas.getContext("2d");
-        const formLapor = document.getElementById("formLapor");
-        const ttdDataInput = document.getElementById("ttdData");
-        const clearSignatureButton = document.getElementById("clearSignature");
-        let lagiGambar = false;
-
-        ctx.strokeStyle = "white";
-        ctx.lineWidth = 3;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-
-        function posisiCanvas(event) {
-            const bounds = canvas.getBoundingClientRect();
-            return {
-                x: (event.clientX - bounds.left) * (canvas.width / bounds.width),
-                y: (event.clientY - bounds.top) * (canvas.height / bounds.height)
-            };
+            ctrl.syncLabel();
         }
 
-        canvas.addEventListener("pointerdown", function(event) {
-            lagiGambar = true;
-            canvas.setPointerCapture(event.pointerId);
-            const posisi = posisiCanvas(event);
-            ctx.beginPath();
-            ctx.moveTo(posisi.x, posisi.y);
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (menu.classList.contains('d-none')) ctrl.open();
+            else ctrl.close();
         });
 
-        canvas.addEventListener("pointermove", function(event) {
-            if (!lagiGambar) return;
-            const posisi = posisiCanvas(event);
-            ctx.lineTo(posisi.x, posisi.y);
-            ctx.stroke();
+        toggleBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') ctrl.close();
         });
 
-        canvas.addEventListener("pointerup", function() {
-            lagiGambar = false;
+        menu.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                ctrl.close();
+                toggleBtn.focus();
+            }
         });
 
-        canvas.addEventListener("pointercancel", function() {
-            lagiGambar = false;
+        selectEl.addEventListener('change', () => {
+            ctrl.syncLabel();
+            ctrl.toggleLainnya(false);
         });
 
-        clearSignatureButton.addEventListener("click", function() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ttdDataInput.value = "";
-        });
-
-        formLapor.addEventListener("submit", function() {
-            ttdDataInput.value = canvas.toDataURL("image/png");
-        });
-
-        document.addEventListener('DOMContentLoaded', function() {
-            document.querySelectorAll('.glass-input-group .form-select').forEach(function(selectEl) {
-                if (selectEl.dataset.glassInit) return;
-                selectEl.dataset.glassInit = 'true';
-
-                // Sembunyikan select asli
-                selectEl.classList.add('d-none');
-
-                const wrapper = document.createElement('div');
-                wrapper.className = 'position-relative w-100';
-
-                const toggleBtn = document.createElement('button');
-                toggleBtn.type = 'button';
-                toggleBtn.className = 'btn w-100 text-start text-white border-0 p-0 d-flex justify-content-between align-items-center shadow-none';
-                toggleBtn.style.cursor = 'pointer';
-
-                const labelSpan = document.createElement('span');
-                labelSpan.className = 'text-truncate';
-
-                const arrowIcon = document.createElement('i');
-                arrowIcon.className = 'bi bi-chevron-down ms-2 me-0 small text-white-50';
-                arrowIcon.style.transition = 'transform 0.2s ease';
-
-                toggleBtn.append(labelSpan, arrowIcon);
-
-                const menu = document.createElement('ul');
-                menu.className = 'list-unstyled glass-dropdown-menu position-absolute start-0 mt-2 d-none';
-                menu.style.top = '100%';
-
-                function renderOptions() {
-                    menu.innerHTML = '';
-                    const selectedOpt = selectEl.options[selectEl.selectedIndex];
-                    labelSpan.textContent = selectedOpt ? selectedOpt.text : 'Pilih opsi';
-                    labelSpan.classList.toggle('text-white-50', Boolean(selectedOpt && selectedOpt.disabled));
-
-                    Array.from(selectEl.options).forEach(function(opt) {
-                        if (opt.disabled) return;
-                        const li = document.createElement('li');
-                        const item = document.createElement('button');
-                        item.type = 'button';
-                        item.className = 'dropdown-item w-100 text-start border-0 bg-transparent' + (opt.selected ? ' active' : '');
-                        item.textContent = opt.text;
-
-                        item.addEventListener('click', function(e) {
-                            e.stopPropagation();
-                            selectEl.value = opt.value;
-                            labelSpan.textContent = opt.text;
-                            labelSpan.classList.remove('text-white-50');
-
-                            menu.querySelectorAll('.dropdown-item').forEach(el => el.classList.remove('active'));
-                            item.classList.add('active');
-
-                            // Tutup menu setelah dipilih
-                            menu.classList.add('d-none');
-                            arrowIcon.style.transform = 'rotate(0deg)';
-
-                            // Picu event 'change' untuk fitur "Lainnya" & dropdown berantai
-                            selectEl.dispatchEvent(new Event('change', {
-                                bubbles: true
-                            }));
-                        });
-
-                        li.appendChild(item);
-                        menu.appendChild(li);
-                    });
-                }
-
-                renderOptions();
-
-                // Buka / tutup menu langsung saat tombol dipencet
-                toggleBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    const isHidden = menu.classList.contains('d-none');
-
-                    // Tutup dropdown lain yang sedang terbuka
-                    document.querySelectorAll('.glass-dropdown-menu').forEach(m => m.classList.add('d-none'));
-
-                    if (isHidden) {
-                        menu.classList.remove('d-none');
-                        arrowIcon.style.transform = 'rotate(180deg)';
-                    } else {
-                        arrowIcon.style.transform = 'rotate(0deg)';
-                    }
-                });
-
-                // Tutup menu kalau klik di luar area dropdown
-                document.addEventListener('click', function(e) {
-                    if (!wrapper.contains(e.target)) {
-                        menu.classList.add('d-none');
-                        arrowIcon.style.transform = 'rotate(0deg)';
-                    }
-                });
-
-                // Pantau otomatis kalau isi <option> berubah dinamis
-                const observer = new MutationObserver(renderOptions);
-                observer.observe(selectEl, {
-                    childList: true,
-                    subtree: true
-                });
-
-                // Sinkronkan kalau tombol "Pilih dari daftar" diklik
-                selectEl.addEventListener('change', function() {
-                    const currentOpt = selectEl.options[selectEl.selectedIndex];
-                    if (currentOpt) {
-                        labelSpan.textContent = currentOpt.text;
-                        labelSpan.classList.toggle('text-white-50', currentOpt.disabled);
-                        menu.querySelectorAll('.dropdown-item').forEach(el => {
-                            el.classList.toggle('active', el.textContent === currentOpt.text);
-                        });
-                    }
-                });
-
-                wrapper.append(toggleBtn, menu);
-                selectEl.parentNode.appendChild(wrapper);
+        if (chooseBtn) {
+            chooseBtn.addEventListener('click', () => {
+                selectEl.value = '';
+                ctrl.syncLabel();
+                ctrl.toggleLainnya(false);
+                selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                toggleBtn.focus();
             });
+        }
+
+        new MutationObserver(renderOptions).observe(selectEl, { childList: true, subtree: true });
+
+        renderOptions();
+        ctrl.toggleLainnya(false);
+        wrapper.append(toggleBtn, menu);
+        selectEl.parentNode.appendChild(wrapper);
+    });
+
+    document.addEventListener('click', (e) => {
+        const inside = customControls.some((ctrl) => ctrl.wrapper.contains(e.target));
+        if (!inside) closeAllDropdowns();
+    });
+
+    // Pratinjau lampiran foto
+    const fotoInput = document.getElementById('foto');
+    const previewBox = document.getElementById('fotoPreviewBox');
+    const previewImg = document.getElementById('fotoPreviewImg');
+    const previewName = document.getElementById('fotoPreviewName');
+    const clearFotoBtn = document.getElementById('clearFoto');
+    let previewUrl = null;
+
+    function clearPhotoPreview() {
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+        previewImg.removeAttribute('src');
+        previewName.textContent = '';
+        previewBox.hidden = true;
+    }
+
+    if (fotoInput) {
+        fotoInput.addEventListener('change', () => {
+            clearPhotoPreview();
+            const file = fotoInput.files?.[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            previewUrl = URL.createObjectURL(file);
+            previewImg.src = previewUrl;
+            previewName.textContent = file.name;
+            previewBox.hidden = false;
         });
-    </script>
-    <?= $this->endSection() ?>
+    }
+    if (clearFotoBtn) {
+        clearFotoBtn.addEventListener('click', () => {
+            fotoInput.value = '';
+            clearPhotoPreview();
+        });
+    }
+
+    // Kanvas tanda tangan (tinta gelap agar jelas di kotak terang)
+    const canvas = document.getElementById('ttd');
+    const ctx = canvas.getContext('2d');
+    const ttdDataInput = document.getElementById('ttdData');
+    const clearSignatureButton = document.getElementById('clearSignature');
+    let isDrawing = false;
+    let hasSigned = false;
+
+    ctx.strokeStyle = '#142033';
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    function posisiCanvas(event) {
+        const bounds = canvas.getBoundingClientRect();
+        return {
+            x: (event.clientX - bounds.left) * (canvas.width / bounds.width),
+            y: (event.clientY - bounds.top) * (canvas.height / bounds.height)
+        };
+    }
+
+    function clearSignature() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ttdDataInput.value = '';
+        hasSigned = false;
+    }
+
+    canvas.addEventListener('pointerdown', (event) => {
+        isDrawing = true;
+        hasSigned = true;
+        canvas.setPointerCapture(event.pointerId);
+        const pos = posisiCanvas(event);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+    });
+    canvas.addEventListener('pointermove', (event) => {
+        if (!isDrawing) return;
+        const pos = posisiCanvas(event);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+    });
+    const stopDrawing = () => { isDrawing = false; };
+    canvas.addEventListener('pointerup', stopDrawing);
+    canvas.addEventListener('pointercancel', stopDrawing);
+
+    clearSignatureButton.addEventListener('click', clearSignature);
+
+    formLapor.addEventListener('submit', () => {
+        ttdDataInput.value = hasSigned ? canvas.toDataURL('image/png') : '';
+    });
+
+    formLapor.addEventListener('reset', () => {
+        setTimeout(() => {
+            document.querySelectorAll('.selectDenganLainnya').forEach((sel) => {
+                sel.dispatchEvent(new Event('change'));
+            });
+            clearPhotoPreview();
+            clearSignature();
+        }, 0);
+    });
+})();
+</script>
+<?= $this->endSection() ?>

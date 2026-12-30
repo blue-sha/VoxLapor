@@ -1,18 +1,6 @@
 <?= $this->extend('layout/main') ?>
 <?= $this->section('styles') ?>
 <style>
-    body {
-        position: relative;
-        isolation: isolate;
-        background-image:
-            linear-gradient(rgba(50, 49, 49, 0.84)),
-            url("<?= base_url('assets/bg-gedung.jpg') ?>");
-        min-height: 105vh;
-        background-position: center;
-        background-size: cover;
-        background-repeat: no-repeat;
-        background-attachment: fixed, fixed;
-    }
 </style>
 <?= $this->endSection() ?>
 

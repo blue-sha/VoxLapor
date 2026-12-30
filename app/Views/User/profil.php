@@ -357,6 +357,7 @@
                                 <i class="bi bi-envelope" aria-hidden="true"></i>
                                 <span><?= esc($email) ?></span>
                             </p>
+                            <span class="profile-job-badge"><?= esc($jabatan ?: 'Jabatan belum diatur') ?></span>
                         </div>
                     </div>
                 </section>
