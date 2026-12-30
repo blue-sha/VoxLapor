@@ -168,6 +168,122 @@
             font-size: 0.95rem;
             color: #111827;
         }
+
+        .lokasi-layout {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 1rem;
+            margin-top: 0.75rem;
+        }
+
+        .lokasi-card {
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 1rem;
+            background: #ffffff;
+        }
+
+        .lokasi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .lokasi-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .lokasi-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .lokasi-field input,
+        .lokasi-field textarea,
+        .lokasi-field select {
+            padding: 0.48rem 0.65rem;
+            border: 1px solid #9ca3af;
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        #adminMapLokasi {
+            width: 100%;
+            height: 360px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .save-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.85rem;
+            padding: 0.6rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+
+        .save-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .save-badge.idle {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .save-badge.dirty {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .save-badge.saving {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .save-badge.saved {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .save-badge.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .save-flash {
+            animation: savePulse 0.9s ease;
+        }
+
+        @keyframes savePulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+            }
+
+            100% {
+                box-shadow: 0 0 0 12px rgba(16, 185, 129, 0);
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            .lokasi-layout,
+            .lokasi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 
@@ -180,7 +296,8 @@
             <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
         </nav>
         <nav>
-            <a href="<?= base_url('lapor'); ?>">Input Form</a>
+            <a href="<?= base_url('admin/settings'); ?>">Konfigurasi Input Form</a>
+            <a href="<?= base_url('admin/settings/lokasi'); ?>">Konfigurasi Lokasi SarPra</a>
         </nav>
     </aside>
 

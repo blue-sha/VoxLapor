@@ -261,4 +261,28 @@ class LaporanModel extends Model
 
         return (bool) $this->update($lap_id, $dataUpdate);
     }
+    /**
+     * Hitung jumlah laporan per gedung (case-insensitive, seluruh data di DB).
+     * Mengembalikan array map: ['gedung p2t' => 3, ...]
+     *
+     * @return array<string, int>
+     */
+    public function getJumlahLaporanPerGedung(): array
+    {
+        $rows = $this->select('LOWER(TRIM(gedung)) AS gedung_key, COUNT(*) AS jumlah')
+            ->where('gedung IS NOT NULL')
+            ->where("TRIM(gedung) !=", '')
+            ->groupBy('LOWER(TRIM(gedung))')
+            ->findAll();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $key = (string) ($row['gedung_key'] ?? '');
+            if ($key !== '') {
+                $counts[$key] = (int) ($row['jumlah'] ?? 0);
+            }
+        }
+
+        return $counts;
+    }
 }

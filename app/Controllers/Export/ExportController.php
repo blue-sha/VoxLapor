@@ -77,17 +77,48 @@ class ExportController extends BaseController
         $laporan_id = (int) ($laporan_id ?: session()->get('spoof_export_laporan_id') ?: 0);
         $this->assertAllowed($laporan_id);
 
-        $pdfBinary = $this->renderSinglePdfBinary($laporan_id);
         $laporan   = $this->laporan->getLaporanByAny(['laporan_id' => $laporan_id]);
+        $pdfBinary = $this->renderSinglePdfBinary($laporan_id);
         $filename  = 'Laporan_' . $this->sanitizeFilename((string) ($laporan['nomor_laporan'] ?? $laporan_id)) . '.pdf';
 
         $download = $forceDownload || (bool) $this->request->getGet('download');
+
+        if ($download) {
+            $db = \Config\Database::connect();
+            $db->transStart();
+
+            $targetId   = isset($laporan['id']) ? (int) $laporan['id'] : $laporan_id;
+            $targetKode = isset($laporan['nomor_laporan']) ? (string) $laporan['nomor_laporan'] : null;
+            $status = isset($laporan['status']) ? (string) $laporan['status'] : null;
+
+            $logged = $this->auditLog->catat(
+                'pdf_exported',
+                'laporan',
+                $targetId > 0 ? $targetId : null,
+                $targetKode,
+                null,
+                null,
+                "Ekspor PDF arsip selesai, status laporan yang diekspor: {$status}"
+            );
+
+            if (! $logged) {
+                $db->transRollback();
+                log_message('error', 'Gagal mencatat audit log exportSingle untuk laporan_id={id}', ['id' => $laporan_id]);
+            } else {
+                $db->transComplete();
+
+                if ($db->transStatus() === false) {
+                    log_message('error', 'Transaction audit log gagal commit untuk laporan_id={id}', ['id' => $laporan_id]);
+                }
+            }
+        }
 
         return $this->response
             ->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', ($download ? 'attachment' : 'inline') . '; filename="' . $filename . '"')
             ->setBody($pdfBinary);
     }
+
 
     public function exportWithDokumentasi(?int $laporan_id = null)
     {
@@ -102,11 +133,45 @@ class ExportController extends BaseController
         $zipPath = $this->buildZipForLaporanIds([$laporan_id], 'single_' . $laporan_id);
         $nomor   = $this->sanitizeFilename((string) ($laporan['nomor_laporan'] ?? $laporan_id));
 
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $targetId   = isset($laporan['id']) ? (int) $laporan['id'] : $laporan_id;
+        $targetKode = isset($laporan['nomor_laporan']) ? (string) $laporan['nomor_laporan'] : null;
+        $status = isset($laporan['status']) ? (string) $laporan['status'] : null;
+
+        $logged = $this->auditLog->catat(
+            'zip_exported',
+            'laporan',
+            $targetId > 0 ? $targetId : null,
+            $targetKode,
+            null,
+            null,
+            "Ekspor ZIP laporan dan dokumentasi selesai, status laporan yang diekspor: {$status}"
+        );
+
+        if (! $logged) {
+            $db->transRollback();
+            log_message('error', 'Gagal mencatat audit log exportWithDokumentasi untuk laporan_id={id}', ['id' => $laporan_id]);
+        } else {
+            $db->transComplete();
+
+            if ($db->transStatus() === false) {
+                log_message('error', 'Transaction audit log ZIP gagal commit untuk laporan_id={id}', ['id' => $laporan_id]);
+            }
+        }
+
         return $this->sendZipAndCleanup($zipPath, "Laporan_{$nomor}_dan_Dokumentasi.zip");
     }
 
+
     public function exportWeekly()
     {
+        if (! in_array($this->userRole, ['admin', 'petugas'], true)) {
+            return redirect()->to(base_url('ekspor'))
+                ->with('error', 'Hanya admin dan petugas yang berhak melakukan ekspor mingguan.');
+        }
+
         $withDocs = $this->request->getGet('dokumentasi') === '1'
             || $this->request->getPost('dokumentasi') === '1';
 
@@ -123,6 +188,13 @@ class ExportController extends BaseController
 
         if (! $withDocs) {
             $pdf = $this->renderMergedPdfBinary($ids, "Rekap Laporan Mingguan ({$label})");
+
+            $this->recordPeriodAuditLog(
+                'pdf_weekly_exported',
+                $label,
+                'Ekspor PDF rekap mingguan selesai (' . count($ids) . ' laporan)'
+            );
+
             return $this->response
                 ->setHeader('Content-Type', 'application/pdf')
                 ->setHeader('Content-Disposition', 'attachment; filename="' . $label . '.pdf"')
@@ -130,11 +202,23 @@ class ExportController extends BaseController
         }
 
         $zipPath = $this->buildZipForLaporanIds($ids, 'weekly');
+
+        $this->recordPeriodAuditLog(
+            'zip_weekly_exported',
+            $label,
+            'Ekspor ZIP rekap mingguan dan dokumentasi selesai (' . count($ids) . ' laporan)'
+        );
+
         return $this->sendZipAndCleanup($zipPath, $label . '_Dokumentasi.zip');
     }
 
     public function exportMonthly()
     {
+        if (! in_array($this->userRole, ['admin', 'petugas'], true)) {
+            return redirect()->to(base_url('ekspor'))
+                ->with('error', 'Hanya admin dan petugas yang berhak melakukan ekspor bulanan.');
+        }
+
         $rawMonth = (string) ($this->request->getGet('bulan') ?? $this->request->getPost('bulan') ?? date('Ym'));
         $ym       = preg_replace('/\D/', '', $rawMonth) ?: date('Ym');
         if (strlen($ym) !== 6) {
@@ -153,6 +237,13 @@ class ExportController extends BaseController
 
         if (! $withDocs) {
             $pdf = $this->renderMergedPdfBinary($ids, "Rekap Laporan Bulanan {$ym}");
+
+            $this->recordPeriodAuditLog(
+                'pdf_monthly_exported',
+                $label,
+                'Ekspor PDF rekap bulanan selesai (' . count($ids) . ' laporan)'
+            );
+
             return $this->response
                 ->setHeader('Content-Type', 'application/pdf')
                 ->setHeader('Content-Disposition', 'attachment; filename="' . $label . '.pdf"')
@@ -160,7 +251,48 @@ class ExportController extends BaseController
         }
 
         $zipPath = $this->buildZipForLaporanIds($ids, 'monthly_' . $ym);
+
+        $this->recordPeriodAuditLog(
+            'zip_monthly_exported',
+            $label,
+            'Ekspor ZIP rekap bulanan dan dokumentasi selesai (' . count($ids) . ' laporan)'
+        );
+
         return $this->sendZipAndCleanup($zipPath, $label . '_Dokumentasi.zip');
+    }
+
+    private function recordPeriodAuditLog(string $action, string $label, string $keterangan): void
+    {
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $logged = $this->auditLog->catat(
+            $action,
+            'laporan',
+            null,
+            $label,
+            null,
+            null,
+            $keterangan
+        );
+
+        if (! $logged) {
+            $db->transRollback();
+            log_message('error', 'Gagal mencatat audit log {action} untuk periode={label}', [
+                'action' => $action,
+                'label'  => $label,
+            ]);
+            return;
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            log_message('error', 'Transaction audit log gagal commit untuk {action} periode={label}', [
+                'action' => $action,
+                'label'  => $label,
+            ]);
+        }
     }
 
     public function exportSelected()
@@ -176,23 +308,86 @@ class ExportController extends BaseController
             return redirect()->back()->with('error', 'Pilih minimal satu laporan di daftar pilihan.');
         }
 
+        $nomorList = [];
         foreach ($ids as $id) {
             $this->assertAllowed($id);
+            $row = $this->laporan->getLaporanByAny(['laporan_id' => $id]);
+            if (is_array($row) && ! empty($row['nomor_laporan'])) {
+                $nomorList[] = (string) $row['nomor_laporan'];
+            }
         }
 
         $label = 'Pilihan_' . date('Ymd_His');
+        $meta  = [
+            'mode'          => $mode === 'zip' ? 'zip' : 'pdf',
+            'count'         => count($ids),
+            'laporan_ids'   => $ids,
+            'nomor_laporan' => $nomorList,
+            'filename'      => $mode === 'zip' ? $label . '_Dokumentasi.zip' : $label . '.pdf',
+        ];
 
         if ($mode === 'zip') {
             $zipPath = $this->buildZipForLaporanIds($ids, 'selected');
+
+            $this->recordSelectedAuditLog(
+                'zip_selected_exported',
+                $label,
+                $meta,
+                'Ekspor ZIP pilihan selesai (' . count($ids) . ' laporan)'
+            );
+
             return $this->sendZipAndCleanup($zipPath, $label . '_Dokumentasi.zip');
         }
 
         $pdf = $this->renderMergedPdfBinary($ids, 'Rekap Laporan Pilihan');
+
+        $this->recordSelectedAuditLog(
+            'pdf_selected_exported',
+            $label,
+            $meta,
+            'Ekspor PDF pilihan selesai (' . count($ids) . ' laporan)'
+        );
+
         return $this->response
             ->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', 'attachment; filename="' . $label . '.pdf"')
             ->setBody($pdf);
     }
+
+    private function recordSelectedAuditLog(string $action, string $label, array $afterMeta, string $keterangan): void
+    {
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $logged = $this->auditLog->catat(
+            $action,
+            'laporan',
+            null,
+            $label,
+            null,
+            $afterMeta,
+            $keterangan
+        );
+
+        if (! $logged) {
+            $db->transRollback();
+            log_message('error', 'Gagal mencatat audit log {action} untuk {label}', [
+                'action' => $action,
+                'label'  => $label,
+            ]);
+            return;
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            log_message('error', 'Transaction audit log gagal commit untuk {action} {label}', [
+                'action' => $action,
+                'label'  => $label,
+            ]);
+        }
+    }
+
 
     private function hydrateExportableList(): void
     {

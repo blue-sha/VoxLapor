@@ -44,6 +44,56 @@ class LaporanExample extends Seeder
             };
         };
 
+        $lokasiRows = $db->table('lokasi_sarpras')
+            ->select('nama_lokasi, jumlah_lantai')
+            ->get()
+            ->getResultArray();
+
+        $lokasiMap = [];
+        foreach ($lokasiRows as $row) {
+            $nama = trim((string) ($row['nama_lokasi'] ?? ''));
+            if ($nama === '') {
+                continue;
+            }
+            preg_match('/\d+/', (string) ($row['jumlah_lantai'] ?? ''), $m);
+            $lokasiMap[mb_strtolower($nama)] = [
+                'nama'       => $nama,
+                'max_lantai' => isset($m[0]) ? max(1, (int) $m[0]) : 1,
+            ];
+        }
+
+        $fallbackNama = $lokasiMap['gedung p2t']['nama']
+            ?? $lokasiMap['direktorat']['nama']
+            ?? (reset($lokasiMap)['nama'] ?? 'Gedung P2T');
+
+        $resolveLokasi = static function (string $preferredGedung, string $preferredLantai) use ($lokasiMap, $fallbackNama): array {
+            $key = mb_strtolower(trim($preferredGedung));
+
+            $aliasMap = [
+                'gedung a' => ['direktorat', 'gedung p2t'],
+                'gedung b' => ['pendopo tonny sucipto', 'gedung p2t'],
+            ];
+
+            $matched = $lokasiMap[$key] ?? null;
+            if ($matched === null && isset($aliasMap[$key])) {
+                foreach ($aliasMap[$key] as $aliasKey) {
+                    if (isset($lokasiMap[$aliasKey])) {
+                        $matched = $lokasiMap[$aliasKey];
+                        break;
+                    }
+                }
+            }
+
+            $namaFinal = $matched['nama'] ?? $fallbackNama;
+            $maxLantai = $matched['max_lantai'] ?? ($lokasiMap[mb_strtolower($namaFinal)]['max_lantai'] ?? 1);
+
+            preg_match('/\d+/', $preferredLantai, $lm);
+            $lantaiAngka = isset($lm[0]) ? max(1, (int) $lm[0]) : 1;
+            $lantaiFinal = (string) min($lantaiAngka, $maxLantai);
+
+            return [$namaFinal, $lantaiFinal];
+        };
+
         $ttdPelapor = [
             'ttd_20261221_030937_addb92b6.png',
             'ttd_20261221_033303_5906b315.png',
@@ -464,6 +514,15 @@ class LaporanExample extends Seeder
             ],
         ];
 
+        // Sinkronkan gedung & lantai setiap row dengan lokasi_sarpras sebelum insert
+        foreach ($laporanData as &$row) {
+            [$row['gedung'], $row['lantai']] = $resolveLokasi(
+                (string) ($row['gedung'] ?? ''),
+                (string) ($row['lantai'] ?? '')
+            );
+        }
+        unset($row);
+
         // Foto dokumentasi keluhan (index selaras dengan $laporanData)
         $fotoKeluhanByIndex = [
             0  => ['sample-messy-cafe.jpg'],
@@ -625,6 +684,11 @@ class LaporanExample extends Seeder
 
             if ($exists) {
                 $laporanId = (int) $exists->id;
+                $db->table('laporan')->where('id', $laporanId)->update([
+                    'gedung'     => $row['gedung'],
+                    'lantai'     => $row['lantai'],
+                    'updated_at' => $now,
+                ]);
             } else {
                 $db->table('laporan')->insert($row);
                 $laporanId = (int) $db->insertID();
@@ -632,7 +696,6 @@ class LaporanExample extends Seeder
 
             $laporanIdByNomor[$nomor] = $laporanId;
 
-            // Insert foto dokumentasi keluhan ke tabel foto_dokumentasi
             foreach ($fotoKeluhanByIndex[$index] ?? [] as $fileName) {
                 $filePath = 'uploads/dokumentasi/' . $fileName;
                 $fotoExists = $db->table('foto_dokumentasi')
@@ -654,7 +717,6 @@ class LaporanExample extends Seeder
             }
         }
 
-        // Insert tanggapan_laporan + foto dokumentasi perbaikan
         foreach ($tanggapanByNomor as $nomorLaporan => $tRow) {
             $laporanId = $laporanIdByNomor[$nomorLaporan] ?? null;
             if (! $laporanId) {
@@ -713,7 +775,6 @@ class LaporanExample extends Seeder
             }
         }
 
-        // Pengesahan 3 pihak per nomor laporan
         $pengesahanConfig = [
             'LAP-202610-0001' => ['petugas_done' => false, 'ku_done' => false, 'ttd_p' => 0, 'ttd_pt' => null, 'ttd_ku' => null, 'ku_nama' => null],
             'LAP-202610-0002' => ['petugas_done' => true,  'ku_done' => true,  'ttd_p' => 1, 'ttd_pt' => 0,    'ttd_ku' => 0,    'ku_nama' => 'Andi Setiabudi M.T.'],
@@ -721,7 +782,7 @@ class LaporanExample extends Seeder
             'LAP-202611-0002' => ['petugas_done' => true,  'ku_done' => false, 'ttd_p' => 3, 'ttd_pt' => 1,    'ttd_ku' => null, 'ku_nama' => null],
             'LAP-202611-0003' => ['petugas_done' => true,  'ku_done' => true,  'ttd_p' => 4, 'ttd_pt' => 2,    'ttd_ku' => 1,    'ku_nama' => 'Andi Setiabudi M.T.'],
             'LAP-202611-0004' => ['petugas_done' => true,  'ku_done' => false, 'ttd_p' => 5, 'ttd_pt' => 3,    'ttd_ku' => null, 'ku_nama' => null],
-            'LAP-202611-0005' => ['petugas_done' => true,  'ku_done' => false, 'ttd_p' => null,'ttd_pt' => 4,    'ttd_ku' => null, 'ku_nama' => null],
+            'LAP-202611-0005' => ['petugas_done' => true,  'ku_done' => false, 'ttd_p' => null, 'ttd_pt' => 4,    'ttd_ku' => null, 'ku_nama' => null],
             'LAP-202611-0006' => ['petugas_done' => true,  'ku_done' => false, 'ttd_p' => 0, 'ttd_pt' => null, 'ttd_ku' => null, 'ku_nama' => null],
             'LAP-202611-0007' => ['petugas_done' => false, 'ku_done' => false, 'ttd_p' => 1, 'ttd_pt' => null, 'ttd_ku' => null, 'ku_nama' => null],
             'LAP-202611-0008' => ['petugas_done' => false, 'ku_done' => false, 'ttd_p' => 2, 'ttd_pt' => null, 'ttd_ku' => null, 'ku_nama' => null],
@@ -730,7 +791,7 @@ class LaporanExample extends Seeder
             'LAP-202612-0001' => ['petugas_done' => false, 'ku_done' => false, 'ttd_p' => 0, 'ttd_pt' => null, 'ttd_ku' => null, 'ku_nama' => null],
             'LAP-202612-0002' => ['petugas_done' => false, 'ku_done' => false, 'ttd_p' => 1, 'ttd_pt' => null, 'ttd_ku' => null, 'ku_nama' => null],
             'LAP-202612-0003' => ['petugas_done' => true,  'ku_done' => true,  'ttd_p' => 2, 'ttd_pt' => 1,    'ttd_ku' => 3,    'ku_nama' => 'Ir. Hendra Kusuma, M.T.'],
-            'LAP-202612-0004' => ['petugas_done' => true,  'ku_done' => false, 'ttd_p' => null,'ttd_pt' => 2,    'ttd_ku' => null, 'ku_nama' => null],
+            'LAP-202612-0004' => ['petugas_done' => true,  'ku_done' => false, 'ttd_p' => null, 'ttd_pt' => 2,    'ttd_ku' => null, 'ku_nama' => null],
         ];
 
         foreach ($laporanData as $row) {

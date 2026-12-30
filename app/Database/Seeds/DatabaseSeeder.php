@@ -10,8 +10,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call('GrupAuthSeeder');
         $this->call('UserPrototype');
+        $this->call('LokasiSarprasSeeder');
         $this->call('LaporanExample');
         $this->call('InputConfig');
-        $this->call('LokasiSarprasSeeder');
     }
 }

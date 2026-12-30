@@ -8,6 +8,8 @@ use App\Models\FotoDokumentasi;
 use App\Models\LaporanModel;
 use App\Models\PengesahanLaporanModel;
 use App\Models\TanggapanLaporanModel;
+use App\Models\AuditLogModel;
+use App\Models\LokasiSarprasModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use RuntimeException;
@@ -129,6 +131,24 @@ class LaporanController extends BaseController
                 throw new RuntimeException('Gagal menginisialisasi pengesahan laporan.');
             }
 
+            $logged = $this->auditLog->catat(
+                'report_created',
+                'laporan',
+                (int) $laporanId,
+                $nomorLaporan,
+                null,
+                [
+                    'status'       => 'menunggu',
+                    'lokasi_id'    => null,
+                    'unit_program' => $unitProgramFormatted,
+                ],
+                'Laporan baru dibuat'
+            );
+
+            if (! $logged) {
+                throw new RuntimeException('Gagal mencatat audit log pembuatan laporan.');
+            }
+
             if ($db->transStatus() === false) {
                 throw new RuntimeException('Status transaksi database gagal.');
             }
@@ -227,23 +247,39 @@ class LaporanController extends BaseController
         $db->transBegin();
 
         try {
-            $ok = $this->laporan->update($id, [
+            $jabatanBaru = $this->resolveLainnya('jabatan', 'jabatanLainnya');
+            $objekBaru   = $this->resolveLainnya('objekFasil', 'objekFasilLainnya');
+            $dampakBaru  = $this->resolveLainnya('dampak', 'DampaknyaLainnya');
+            $ttdBaru     = $namaTtd ?? $laporan['tanda_tangan'];
+
+            $afterData = [
                 'nama_pelapor'      => $this->request->getPost('namaPelapor'),
                 'no_identitas'      => $this->request->getPost('noIdentitas'),
-                'jabatan'           => $this->resolveLainnya('jabatan', 'jabatanLainnya'),
+                'jabatan'           => $jabatanBaru,
                 'unit_program'      => $prodi,
                 'kontak'            => $this->request->getPost('telEmail'),
                 'gedung'            => $this->request->getPost('gedung'),
                 'lantai'            => $this->request->getPost('lantai'),
                 'ruangan'           => $this->request->getPost('ruanganLab'),
-                'objek'             => $this->resolveLainnya('objekFasil', 'objekFasilLainnya'),
+                'objek'             => $objekBaru,
                 'keluhan'           => $this->request->getPost('keluhan'),
                 'tanggal_ditemukan' => $this->request->getPost('tanggaldi') ?: $laporan['tanggal_ditemukan'],
-                'dampak'            => $this->resolveLainnya('dampak', 'DampaknyaLainnya'),
+                'dampak'            => $dampakBaru,
                 'prioritas'         => $this->request->getPost('prioritas'),
-                'tanda_tangan'      => $namaTtd ?? $laporan['tanda_tangan'],
-            ]);
+                'tanda_tangan'      => $ttdBaru,
+            ];
 
+            $beforeFields = [];
+            $afterFields  = [];
+            foreach ($afterData as $field => $newVal) {
+                $oldVal = $laporan[$field] ?? null;
+                if ((string) $oldVal !== (string) $newVal) {
+                    $beforeFields[$field] = $oldVal;
+                    $afterFields[$field]  = $newVal;
+                }
+            }
+
+            $ok = $this->laporan->update($id, $afterData);
             if (! $ok) {
                 throw new RuntimeException('Gagal memperbarui data laporan.');
             }
@@ -280,6 +316,20 @@ class LaporanController extends BaseController
                 if ($uploadedIds === []) {
                     throw new RuntimeException('Lampiran foto tidak valid atau gagal diunggah.');
                 }
+            }
+
+            $logged = $this->auditLog->catat(
+                'report_updated',
+                'laporan',
+                $id,
+                (string) ($laporan['nomor_laporan'] ?? ''),
+                $beforeFields,
+                $afterFields,
+                'Perubahan data laporan sebelum diproses'
+            );
+
+            if (! $logged) {
+                throw new RuntimeException('Gagal mencatat audit log pembaruan laporan.');
             }
 
             if ($db->transStatus() === false) {
@@ -320,10 +370,15 @@ class LaporanController extends BaseController
         if (! $laporan || (int) $laporan['user_id'] !== (int) user_id()) {
             throw PageNotFoundException::forPageNotFound();
         }
-      if (! in_array($laporan['status'], ['menunggu', 'ditolak'], true)) {
+        if (! in_array($laporan['status'], ['menunggu', 'ditolak'], true)) {
             return redirect()->to('user/detail')
                 ->with('error', 'Laporan yang sudah diproses tidak bisa dihapus.');
         }
+
+        $statusLama    = (string) ($laporan['status'] ?? '');
+        $judul         = (string) ($laporan['objek'] ?? $laporan['keluhan'] ?? '');
+        $lampiranCount = count($fotos);
+        $nomorLaporan  = (string) ($laporan['nomor_laporan'] ?? '');
 
         $fotos = $this->fotoDokumentasi->getFotoById($id, null, 'keluhan');
 
@@ -343,6 +398,28 @@ class LaporanController extends BaseController
             }
 
             if (! $this->laporan->delete($id) || $db->transStatus() === false) {
+                throw new RuntimeException('Gagal menghapus laporan.');
+            }
+
+            $logged = $this->auditLog->catat(
+                'report_deleted',
+                'laporan',
+                $id,
+                $nomorLaporan,
+                [
+                    'status'         => $statusLama,
+                    'judul'          => $judul,
+                    'lampiran_count' => $lampiranCount,
+                ],
+                null,
+                'Laporan dihapus oleh pelapor'
+            );
+
+            if (! $logged) {
+                throw new RuntimeException('Gagal mencatat audit log penghapusan laporan.');
+            }
+
+            if ($db->transStatus() === false) {
                 throw new RuntimeException('Gagal menghapus laporan.');
             }
 
@@ -431,6 +508,7 @@ class LaporanController extends BaseController
     private function dataFormLapor(): array
     {
         $masterModel = new DataMasterModel();
+        $lokasiModel = new LokasiSarprasModel();
 
         $jurusanRows = $masterModel->getInputOptions('jurusan', true);
         $prodiRows   = $masterModel->getInputOptions('program studi', true);
@@ -454,6 +532,7 @@ class LaporanController extends BaseController
             'jabatanOptions'  => $masterModel->getInputOptions('jabatan', true),
             'jenisOptions'    => $masterModel->getInputOptions('jenis', true),
             'dampakOptions'   => $masterModel->getInputOptions('dampak', true),
+            'lokasiOptions'   => $lokasiModel->getDropdownOptions(),
         ];
     }
 

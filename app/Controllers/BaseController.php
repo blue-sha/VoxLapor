@@ -18,6 +18,7 @@ abstract class BaseController extends Controller
 
     // protected $session;
     protected $helpers = ['auth', 'url', 'form'];
+    protected $auditLog;
     /**
      * @param CLIRequest|IncomingRequest $request
      *
@@ -34,5 +35,6 @@ abstract class BaseController extends Controller
 
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
+        $this->auditLog = new \App\Models\AuditLogModel();
     }
 }

@@ -5,6 +5,7 @@ namespace App\Controllers\User;
 use App\Controllers\BaseController;
 use App\Models\DataMasterModel;
 use App\Models\LaporanModel;
+use App\Models\LokasiSarprasModel;
 
 class UserController extends BaseController
 {
@@ -48,6 +49,7 @@ class UserController extends BaseController
     public function lapor()
     {
         $masterModel = new DataMasterModel();
+        $lokasiModel = new LokasiSarprasModel(); // <-- Tambahkan ini
 
         $jurusanRows = $masterModel->getInputOptions('jurusan', true);
         $prodiRows   = $masterModel->getInputOptions('program studi', true);
@@ -71,6 +73,7 @@ class UserController extends BaseController
             'jabatanOptions'  => $masterModel->getInputOptions('jabatan', true),
             'jenisOptions'    => $masterModel->getInputOptions('jenis', true),
             'dampakOptions'   => $masterModel->getInputOptions('dampak', true),
+            'lokasiOptions'   => $lokasiModel->getDropdownOptions(), // <-- Tambahkan ini
         ]);
     }
 }

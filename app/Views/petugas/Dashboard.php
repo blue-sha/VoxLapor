@@ -76,6 +76,17 @@ foreach ($laporanDashboard as &$row) {
 }
 unset($row);
 
+$lokasiMap      = $lokasiMap ?? [];
+$lokasiKeys     = array_keys($lokasiMap);
+$firstLokasiKey = $lokasiKeys[0] ?? '';
+$firstLokasi    = $firstLokasiKey !== '' ? $lokasiMap[$firstLokasiKey] : null;
+$totalLokasi    = count($lokasiMap);
+$totalBerTitik  = 0;
+foreach ($lokasiMap as $loc) {
+    if ($loc['lat'] !== null && $loc['lng'] !== null) {
+        $totalBerTitik++;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -1380,42 +1391,54 @@ unset($row);
 
         <!-- Lokasi Tempat Keluhan -->
         <section class="glass-panel" id="lokasi-keluhan">
-            <h2 class="section-heading">Lokasi tempat <span>keluhan</span></h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+                <h2 class="section-heading" style="margin:0;">Lokasi tempat <span>keluhan</span></h2>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span style="font-size:0.84rem;color:#cbd5e1;font-weight:600;">
+                        Titik di peta: <?= (int) $totalBerTitik ?>/<?= (int) $totalLokasi ?> lokasi (Read-only)
+                    </span>
+                    <button type="button" class="btn-export" onclick="lihatSemuaTitikPetugas()">Lihat Semua Titik</button>
+                </div>
+            </div>
+
             <div class="loc-grid">
                 <div class="map-shell">
                     <div id="petaKampus" aria-label="Peta Lokasi Kampus POLBAN"></div>
                 </div>
 
                 <div class="building-panel">
-                    <div class="building-label">Detail gedung</div>
+                    <div class="building-label">Detail lokasi (hanya lihat)</div>
                     <select id="pilihGedung" class="glass-select" onchange="ubahGedung(true)">
-                        <option value="p2t">Gedung P2T</option>
-                        <option value="pendopo">Pendopo Tonny Soewandito</option>
-                        <option value="direktorat">Gedung Direktorat</option>
+                        <?php if (empty($lokasiMap)): ?>
+                            <option value="">Data lokasi belum tersedia</option>
+                        <?php else: ?>
+                            <?php foreach ($lokasiMap as $key => $loc): ?>
+                                <?php $punyaTitik = ($loc['lat'] !== null && $loc['lng'] !== null); ?>
+                                <option value="<?= esc($key, 'attr') ?>">
+                                    <?= esc($loc['nama']) ?><?= $punyaTitik ? '' : ' • belum ada titik' ?>
+                                </option>
+                            <?php endforeach ?>
+                        <?php endif ?>
                     </select>
-                    <img id="fotoGedung" class="building-photo" src="<?= base_url('assets/gedung-p2t.jpg') ?>" alt="Foto Gedung P2T">
-                    <h3 id="namaGedung" class="building-name">Gedung P2T</h3>
+
+                    <h3 id="namaGedung" class="building-name"><?= esc($firstLokasi['nama'] ?? '-') ?></h3>
                     <div id="infoGedung" class="building-meta">
-                        <div class="building-meta-item">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 3 2 8l10 5 10-5-10-5ZM2 13l10 5 10-5M2 18l10 5 10-5" />
-                            </svg>
-                            <span>3 Lantai</span>
-                        </div>
-                        <div class="building-meta-item">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
-                            </svg>
-                            <span>Gedung Pelayanan Mahasiswa</span>
-                        </div>
-                        <div class="building-meta-item">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                            </svg>
-                            <span>Conference Room, Lab Komputer, Travel Lab, Pojok Bursa, Lab. Inkubator</span>
-                        </div>
+                        <?php if ($firstLokasi): ?>
+                            <div class="building-meta-item"><span><strong>Tipe:</strong> <?= esc($firstLokasi['tipe_lokasi']) ?></span></div>
+                            <div class="building-meta-item"><span><strong>Lantai:</strong> <?= esc($firstLokasi['jumlah_lantai']) ?></span></div>
+                            <div class="building-meta-item"><span><strong>Fungsi:</strong> <?= esc($firstLokasi['fungsi']) ?></span></div>
+                            <div class="building-meta-item"><span><strong>Ruangan:</strong> <?= esc($firstLokasi['ruangan_singkat'] ?: 'Belum tercatat') ?></span></div>
+                        <?php else: ?>
+                            <div class="building-meta-item"><span>Belum ada data lokasi di database.</span></div>
+                        <?php endif ?>
                     </div>
-                    <div id="infoKoordinat" class="coord-note">Gedung P2T -> lat: -6.87185, lng: 107.57395</div>
+                    <div id="infoKoordinat" class="coord-note">
+                        <?php if ($firstLokasi && $firstLokasi['lat'] !== null && $firstLokasi['lng'] !== null): ?>
+                            <?= esc($firstLokasi['nama']) ?> -> lat: <?= esc((string) $firstLokasi['lat']) ?>, lng: <?= esc((string) $firstLokasi['lng']) ?>
+                        <?php else: ?>
+                            Koordinat belum diatur oleh admin.
+                        <?php endif ?>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1570,44 +1593,35 @@ unset($row);
         document.getElementById('cariLaporan')?.addEventListener('input', terapkanFilter);
         document.getElementById('filterTanggal')?.addEventListener('input', terapkanFilter);
 
-        // Peta Kampus POLBAN
-        const dataGedung = {
-            p2t: {
-                nama: 'Gedung P2T',
-                foto: '<?= base_url('assets/gedung-p2t.jpg') ?>',
-                lat: -6.87185,
-                lng: 107.57395,
-                info: `
-                    <div class="building-meta-item"><span>3 Lantai</span></div>
-                    <div class="building-meta-item"><span>Gedung Pelayanan Mahasiswa</span></div>
-                    <div class="building-meta-item"><span>Conference Room, Lab Komputer, Travel Lab, Pojok Bursa, Lab. Inkubator</span></div>
-                `
-            },
-            pendopo: {
-                nama: 'Pendopo Tonny Soewandito',
-                foto: '<?= base_url('assets/gedung-pendopo.jpg') ?>',
-                lat: -6.87235,
-                lng: 107.57405,
-                info: `
-                    <div class="building-meta-item"><span>4 Lantai</span></div>
-                    <div class="building-meta-item"><span>Pendopo Kampus POLBAN</span></div>
-                    <div class="building-meta-item"><span>Lab Jaringan, Ruang Dosen, Ruang Kelas</span></div>
-                `
-            },
-            direktorat: {
-                nama: 'Gedung Direktorat',
-                foto: '<?= base_url('assets/gedung-rektorat.jpg') ?>',
-                lat: -6.87298,
-                lng: 107.57405,
-                info: `
-                    <div class="building-meta-item"><span>5 Lantai</span></div>
-                    <div class="building-meta-item"><span>Pusat Administrasi Kampus</span></div>
-                    <div class="building-meta-item"><span>Ruang Layanan Umum, Aula, Ruang Rapat</span></div>
-                `
-            }
-        };
+        // Peta Kampus POLBAN (Read-Only untuk Petugas — sumber dari tabel lokasi_sarpras)
+        const dataGedung = <?= json_encode($lokasiMap ?? [], JSON_UNESCAPED_UNICODE); ?>;
+        const lokasiKeys = Object.keys(dataGedung);
+        const firstKey = lokasiKeys[0] || '';
 
-        const peta = window.L ? L.map('petaKampus').setView([-6.87235, 107.57405], 18) : null;
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function buildInfoHtml(item) {
+            const jmlLap = Number(item.jumlah_laporan ?? 0);
+            return `
+        <div class="building-meta-item"><span><strong>Jumlah Laporan:</strong> ${jmlLap}</span></div>
+        <div class="building-meta-item"><span><strong>Tipe:</strong> ${escapeHtml(item.tipe_lokasi)}</span></div>
+        <div class="building-meta-item"><span><strong>Lantai:</strong> ${escapeHtml(item.jumlah_lantai)}</span></div>
+        <div class="building-meta-item"><span><strong>Fungsi:</strong> ${escapeHtml(item.fungsi)}</span></div>
+        <div class="building-meta-item"><span><strong>Ruangan:</strong> ${escapeHtml(item.ruangan_singkat || 'Belum tercatat')}</span></div>
+    `;
+        }
+
+        function hasCoord(item) {
+            return item && item.lat !== null && item.lng !== null && !Number.isNaN(Number(item.lat)) && !Number.isNaN(Number(item.lng));
+        }
+
+        const peta = window.L ? L.map('petaKampus').setView([-6.87235, 107.57405], 17) : null;
         const markerMap = {};
 
         if (peta) {
@@ -1616,54 +1630,60 @@ unset($row);
                 attribution: '&copy; OpenStreetMap'
             }).addTo(peta);
 
-            Object.keys(dataGedung).forEach((key) => {
+            lokasiKeys.forEach((key) => {
                 const item = dataGedung[key];
-                const marker = L.marker([item.lat, item.lng])
-                    .addTo(peta)
-                    .bindPopup('<b>' + item.nama + '</b>');
+                if (!hasCoord(item)) return;
 
-                marker.bindTooltip(item.nama, {
-                    permanent: true,
-                    direction: 'top',
-                    offset: [0, -30],
-                    className: 'label-gedung-peta' + (key === 'p2t' ? ' aktif' : '')
-                });
+                const lat = Number(item.lat);
+                const lng = Number(item.lng);
+                const marker = L.marker([lat, lng], {
+                    draggable: false
+                }).addTo(peta);
+
+                const jmlLap = Number(item.jumlah_laporan ?? 0);
+                marker.bindTooltip(
+                    `<div><strong>${escapeHtml(item.nama)}</strong></div>` +
+                    `<div>Laporan: <strong>${jmlLap}</strong></div>` +
+                    `<div>Lat: ${lat}, Lng: ${lng}</div>`, {
+                        direction: 'top',
+                        offset: [0, -28],
+                        sticky: true,
+                        className: 'label-gedung-peta' + (key === firstKey ? ' aktif' : '')
+                    }
+                );
 
                 marker.on('click', () => {
-                    document.getElementById('pilihGedung').value = key;
+                    const sel = document.getElementById('pilihGedung');
+                    if (sel) sel.value = key;
                     ubahGedung(false);
                 });
 
                 markerMap[key] = marker;
-            });
-
-            peta.on('click', function(e) {
-                const key = document.getElementById('pilihGedung').value;
-                const lat = Number(e.latlng.lat.toFixed(6));
-                const lng = Number(e.latlng.lng.toFixed(6));
-
-                dataGedung[key].lat = lat;
-                dataGedung[key].lng = lng;
-                markerMap[key].setLatLng([lat, lng]);
-                tampilkanKoordinatAktif(key);
             });
         }
 
         function tampilkanKoordinatAktif(key) {
             const item = dataGedung[key];
             const elCoord = document.getElementById('infoKoordinat');
-            if (elCoord && item) {
+            if (!elCoord) return;
+
+            if (item && hasCoord(item)) {
                 elCoord.textContent = `${item.nama} -> lat: ${item.lat}, lng: ${item.lng}`;
+            } else if (item) {
+                elCoord.textContent = `${item.nama} -> koordinat belum diatur oleh admin.`;
+            } else {
+                elCoord.textContent = 'Koordinat belum tersedia.';
             }
         }
 
         function ubahGedung(geserPeta = true) {
-            const key = document.getElementById('pilihGedung').value;
-            const item = dataGedung[key] || dataGedung.p2t;
+            const sel = document.getElementById('pilihGedung');
+            const key = sel ? sel.value : firstKey;
+            const item = dataGedung[key];
+            if (!item) return;
+
             document.getElementById('namaGedung').textContent = item.nama;
-            document.getElementById('fotoGedung').src = item.foto;
-            document.getElementById('fotoGedung').alt = 'Foto ' + item.nama;
-            document.getElementById('infoGedung').innerHTML = item.info;
+            document.getElementById('infoGedung').innerHTML = buildInfoHtml(item);
             tampilkanKoordinatAktif(key);
 
             Object.keys(markerMap).forEach((k) => {
@@ -1673,12 +1693,24 @@ unset($row);
                 }
             });
 
-            if (geserPeta && peta) {
-                peta.setView([item.lat, item.lng], peta.getZoom());
+            if (geserPeta && peta && hasCoord(item)) {
+                peta.setView([Number(item.lat), Number(item.lng)], 18);
             }
         }
 
-        tampilkanKoordinatAktif('p2t');
+        function lihatSemuaTitikPetugas() {
+            if (!peta) return;
+            const markers = Object.values(markerMap);
+            if (markers.length === 0) return;
+            const bounds = L.latLngBounds(markers.map((m) => m.getLatLng()));
+            peta.fitBounds(bounds.pad(0.18));
+        }
+
+        if (firstKey) {
+            tampilkanKoordinatAktif(firstKey);
+            lihatSemuaTitikPetugas();
+        }
+
 
         // Statistik mingguan (sinkron dengan total laporan masuk + fallback endpoint CI4)
         const polaMingguanFallback = [

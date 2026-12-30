@@ -41,6 +41,9 @@ $routes->group('admin', ['filter' => 'role:admin'], static function ($routes) {
     $routes->post('settings/save', 'Admin\SettingController::save');
     $routes->get('users/generate-password', 'Admin\UserController::generatePassword');
     $routes->get('users/track/(:num)', 'Admin\UserController::track/$1');
+    $routes->get('settings/lokasi', 'Admin\LokasiSarprasController::index');
+    $routes->post('settings/lokasi/save', 'Admin\LokasiSarprasController::save');
+    $routes->post('settings/lokasi/koordinat', 'Admin\LokasiSarprasController::saveKoordinat');
 });
 
 // KEPALA UNIT ROUTES
@@ -64,6 +67,11 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->post('tanggapan/(:num)', 'Petugas\TanggapanController::simpan/$1');
     $routes->get('lihat/(:num)', 'Petugas\TanggapanController::lihat/$1');
     $routes->post('revisi/(:num)', 'Petugas\TanggapanController::revisi/$1');
+});
+
+$routes->group('admin/settings/lokasi', ['filter' => 'role:petugas'], static function ($routes) {$routes->get('/', 'Admin\LokasiSarprasController::index');
+    $routes->post('create', 'Admin\LokasiSarprasController::create');$routes->post('save', 'Admin\LokasiSarprasController::save');
+    $routes->post('koordinat', 'Admin\LokasiSarprasController::saveKoordinat');$routes->post('delete', 'Admin\LokasiSarprasController::delete');
 });
 
 

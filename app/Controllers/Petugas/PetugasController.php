@@ -7,6 +7,7 @@ use App\Models\FotoDokumentasi;
 use App\Models\LaporanModel;
 use App\Models\PengesahanLaporanModel;
 use App\Models\TanggapanLaporanModel;
+use App\Models\LokasiSarprasModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use DomainException;
 use InvalidArgumentException;
@@ -59,7 +60,16 @@ class PetugasController extends BaseController
             $total += $jumlah;
         }
 
-        $model = new LaporanModel();
+        $model        = new LaporanModel();
+        $lokasiModel  = new LokasiSarprasModel();
+        $lokasiMap    = $lokasiModel->getForDashboardMap();
+        $jumlahGedung = $statModel->getJumlahLaporanPerGedung();
+        foreach ($lokasiMap as &$loc) {
+            $namaKey = mb_strtolower(trim((string) ($loc['nama'] ?? '')));
+            $loc['jumlah_laporan'] = (int) ($jumlahGedung[$namaKey] ?? 0);
+        }
+        unset($loc);
+
         if ($status !== 'semua') {
             $model->where('status', $status);
         }
@@ -76,6 +86,7 @@ class PetugasController extends BaseController
             'laporan'             => $laporan,
             'pager'               => $model->pager,
             'status'              => $status,
+            'lokasiMap' => $lokasiMap,
         ]);
     }
 

@@ -5,10 +5,16 @@ $sisaFoto = max(0, 5 - count($laporanFoto ?? []));
 
 // input lama (setelah validasi gagal) diutamakan, lalu data database
 $isi = static fn(string $field, ?string $kolom = null): string => (string) old($field, $laporan[$kolom ?? $field] ?? '', false);
+$isi = static fn(string $field, ?string $kolom = null): string => (string) old($field, $laporan[$kolom ?? $field] ?? '', false);
 
 $unit = explode('|', (string) ($laporan['unit_program'] ?? ''), 2);
 $prodiLama   = (string) old('unitProgram', trim($unit[1] ?? $unit[0]), false);
 $jurusanLama = (string) old('jurusanUnit', isset($unit[1]) ? trim($unit[0]) : '', false);
+$gedungAwal  = $isi('gedung', 'gedung');
+$lantaiAwal  = $isi('lantai', 'lantai');
+$ruanganAwal = $isi('ruanganLab', 'ruangan');
+$lokasiList  = $lokasiOptions ?? [];
+
 
 $renderMasterSelect = static function (string $name, string $id, string $placeholder, array $rows, string $otherInputName, string $otherPlaceholder, string $selected = '', string $otherValue = ''): void {
     $labels = array_map(static fn($r) => trim((string) ($r['label'] ?? '')), $rows);
@@ -317,15 +323,48 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
                         <div class="row g-3">
                             <div class="col-sm-6">
                                 <label for="gedung" class="form-label">Gedung</label>
-                                <input type="text" name="gedung" id="gedung" value="<?= esc($isi('gedung', 'gedung')) ?>" required class="form-control" placeholder="Masukkan nama gedung">
+                                <select name="gedung" id="gedung" class="form-select" required>
+                                    <option value="" <?= $gedungAwal === '' ? 'selected' : '' ?> disabled>Pilih gedung / lokasi</option>
+                                    <?php foreach ($lokasiList as $lok): ?>
+                                        <?php
+                                        $namaLok  = trim((string) ($lok['nama_lokasi'] ?? ''));
+                                        $jmlLtRaw = trim((string) ($lok['jumlah_lantai'] ?? ''));
+                                        if ($namaLok === '') {
+                                            continue;
+                                        }
+                                        ?>
+                                        <option
+                                            value="<?= esc($namaLok, 'attr') ?>"
+                                            data-lantai="<?= esc($jmlLtRaw, 'attr') ?>"
+                                            <?= $gedungAwal === $namaLok ? 'selected' : '' ?>>
+                                            <?= esc($namaLok) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
                             <div class="col-sm-6">
                                 <label for="lantai" class="form-label">Lantai</label>
-                                <input type="text" name="lantai" id="lantai" value="<?= esc($isi('lantai', 'lantai')) ?>" required class="form-control" placeholder="Masukkan lantai">
+                                <select
+                                    name="lantai"
+                                    id="lantai"
+                                    class="form-select"
+                                    data-initial="<?= esc($lantaiAwal, 'attr') ?>"
+                                    required
+                                    <?= $gedungAwal === '' ? 'disabled' : '' ?>>
+                                    <option value="" selected disabled>Pilih gedung terlebih dahulu</option>
+                                </select>
                             </div>
                             <div class="col-12">
                                 <label for="ruanganLab" class="form-label">Ruangan/Laboratorium</label>
-                                <input type="text" name="ruanganLab" id="ruanganLab" value="<?= esc($isi('ruanganLab', 'ruangan')) ?>" required class="form-control" placeholder="Masukkan nama ruangan">
+                                <input
+                                    type="text"
+                                    name="ruanganLab"
+                                    id="ruanganLab"
+                                    value="<?= esc($ruanganAwal, 'attr') ?>"
+                                    required
+                                    class="form-control"
+                                    placeholder="Masukkan nama ruangan"
+                                    <?= $gedungAwal === '' ? 'disabled' : '' ?>>
                             </div>
                             <div class="col-12">
                                 <label for="objekFasil" class="form-label">Jenis Keluhan</label>
@@ -561,7 +600,74 @@ $renderMasterSelect = static function (string $name, string $id, string $placeho
         ttdDataInput.value = adaTtd ? canvas.toDataURL("image/png") : "";
     });
 </script>
+<script>
+    (function() {
+        const gedungSelect = document.getElementById('gedung');
+        const lantaiSelect = document.getElementById('lantai');
+        const ruanganInput = document.getElementById('ruanganLab');
 
+        if (!gedungSelect || !lantaiSelect || !ruanganInput) return;
+
+        function populateLantai(selectedOpt, preferredValue = '') {
+            if (!selectedOpt || !selectedOpt.value) {
+                lantaiSelect.innerHTML = '<option value="" selected disabled>Pilih gedung terlebih dahulu</option>';
+                lantaiSelect.disabled = true;
+                ruanganInput.disabled = true;
+                return;
+            }
+
+            const rawLantai = String(selectedOpt.dataset.lantai || '').trim();
+            const matchAngka = rawLantai.match(/\d+/);
+            const jumlah = matchAngka ? parseInt(matchAngka[0], 10) : 0;
+
+            lantaiSelect.innerHTML = '';
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Pilih lantai';
+            placeholder.disabled = true;
+            lantaiSelect.appendChild(placeholder);
+
+            if (jumlah > 0) {
+                for (let i = 1; i <= jumlah; i++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(i);
+                    opt.textContent = 'Lantai ' + i;
+                    lantaiSelect.appendChild(opt);
+                }
+            } else {
+                const labelFallback = rawLantai !== '' ? rawLantai : 'Tidak tercatat';
+                const opt = document.createElement('option');
+                opt.value = labelFallback;
+                opt.textContent = labelFallback;
+                lantaiSelect.appendChild(opt);
+            }
+
+            lantaiSelect.disabled = false;
+            ruanganInput.disabled = false;
+
+            if (preferredValue !== '') {
+                const exists = Array.from(lantaiSelect.options).some((o) => o.value === preferredValue);
+                if (exists) {
+                    lantaiSelect.value = preferredValue;
+                    return;
+                }
+            }
+
+            placeholder.selected = true;
+        }
+
+        gedungSelect.addEventListener('change', function() {
+            const selectedOpt = gedungSelect.options[gedungSelect.selectedIndex];
+            populateLantai(selectedOpt, '');
+        });
+
+        // Inisialisasi saat halaman dimuat (berguna untuk mode edit / old() setelah validasi gagal)
+        const initialOpt = gedungSelect.value ? gedungSelect.options[gedungSelect.selectedIndex] : null;
+        const initialLantai = lantaiSelect.dataset.initial || '';
+        populateLantai(initialOpt, initialLantai);
+    })();
+</script>
 <script>
     /* ===== Lampiran foto: kamera + file, bisa lebih dari satu ===== */
     (function() {
