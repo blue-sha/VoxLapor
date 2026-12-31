@@ -73,7 +73,7 @@ class PetugasController extends BaseController
         if ($status !== 'semua') {
             $model->where('status', $status);
         }
-        $laporan = $model->orderBy('created_at', 'DESC')->paginate(5);
+        $laporan = $model->orderBy('created_at', 'DESC')->findAll();
 
         return view('petugas/dashboard', [
             'total'               => $total,
@@ -84,9 +84,9 @@ class PetugasController extends BaseController
             'selesai'             => $counts['selesai'] ?? 0,
             'menunggu_pengesahan' => $counts['menunggu pengesahan'] ?? 0,
             'laporan'             => $laporan,
-            'pager'               => $model->pager,
+            'pager'               => null,
             'status'              => $status,
-            'lokasiMap' => $lokasiMap,
+            'lokasiMap'           => $lokasiMap,
         ]);
     }
 

@@ -374,13 +374,12 @@ class LaporanController extends BaseController
             return redirect()->to('user/detail')
                 ->with('error', 'Laporan yang sudah diproses tidak bisa dihapus.');
         }
-
+        
+        $fotos = $this->fotoDokumentasi->getFotoById($id, null, 'keluhan');
         $statusLama    = (string) ($laporan['status'] ?? '');
         $judul         = (string) ($laporan['objek'] ?? $laporan['keluhan'] ?? '');
         $lampiranCount = count($fotos);
         $nomorLaporan  = (string) ($laporan['nomor_laporan'] ?? '');
-
-        $fotos = $this->fotoDokumentasi->getFotoById($id, null, 'keluhan');
 
         $db = $this->laporan->db;
         $db->transBegin();

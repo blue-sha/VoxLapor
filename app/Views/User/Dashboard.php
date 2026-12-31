@@ -2,344 +2,479 @@
 
 /**
  * @var String $nama
- * /**
  * @var array $laporan
- * @var \CodeIgniter\Pager\Pager $pager
+ * @var \CodeIgniter\Pager\Pager|null $pager
  */
+
 helper('auth');
+
+$laporan = is_array($laporan ?? null) ? $laporan : [];
 $encrypter = \Config\Services::encrypter();
 foreach ($laporan as &$row) {
     $id = (int) ($row['id'] ?? 0);
     $row['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
 }
 unset($row);
+
+$totalLaporan = count($laporan);
+$jmlMasuk = (isset($total) && (int) $total > 0)
+    ? (int) $total
+    : ((isset($pager) && is_object($pager) && method_exists($pager, 'getTotal') && (int) $pager->getTotal() > 0)
+        ? (int) $pager->getTotal()
+        : $totalLaporan);
+
+$statusBadgeMap = [
+    'menunggu'            => 'status-warn',
+    'diproses'            => 'status-purple',
+    'tindak lanjut'       => 'status-orange',
+    'menunggu pengesahan' => 'status-info',
+    'menunggu_pengesahan' => 'status-info',
+    'selesai'             => 'status-success',
+    'ditolak'             => 'status-danger',
+];
+
+$prioritasBadgeMap = [
+    'rendah'          => 'priority-rendah',
+    'sedang'          => 'priority-sedang',
+    'tinggi'          => 'priority-tinggi',
+    'sangat mendesak' => 'priority-mendesak',
+];
 ?>
 <?= $this->extend('layout/main') ?>
+
 <?= $this->section('styles') ?>
 <style>
-    .user-dashboard {
-        background-color: #F4F7FB;
+    .user-hero-desc {
+        max-width: 720px;
+        margin: 1.15rem 0 0;
+        padding: .95rem 1.2rem;
+        border-radius: var(--gt-radius-input);
+        border: 1px solid var(--gt-field-border);
+        background: var(--gt-field);
+        color: var(--gt-muted);
+        font-size: .96rem;
+        line-height: 1.6;
     }
-
-    .user-dashboard .btn-primary {
-        --bs-btn-bg: #1304E3;
-        --bs-btn-border-color: #1304E3;
-        --bs-btn-hover-bg: #1003bd;
-        --bs-btn-hover-border-color: #1003bd;
-        --bs-btn-active-bg: #0e03a8;
-        --bs-btn-active-border-color: #0e03a8;
-        --bs-btn-focus-shadow-rgb: 19, 4, 227;
+    .glass-count-box {
+        display: inline-flex;
+        align-items: baseline;
+        gap: .65rem;
+        padding: .75rem 1.4rem;
+        border-radius: var(--gt-radius-input);
+        border: 1.5px solid color-mix(in srgb, var(--glass-primary) 65%, var(--gt-border));
+        background: var(--gt-field);
+        box-shadow: inset 0 1px 0 var(--gt-shine);
     }
-
-    .user-dashboard-shell {
-        max-width: 1140px;
+    .glass-count-number {
+        color: var(--gt-accent-text);
+        font-size: clamp(2.1rem, 4vw, 2.75rem);
+        font-weight: 800;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
     }
-
-
-    .dashboard-overview {
-        border-radius: 1rem;
-        --dashboard-illustration-max-width: 28rem;
-        background-color: #FFFFFF;
-        border: 1px solid #E3EAF3;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-    }
-
-    .dashboard-overview .img-lapor {
-        display: block;
+    .img-crop-top {
         width: 100%;
-        max-width: var(--dashboard-illustration-max-width);
+        max-width: 340px;
+        max-height: 230px;
+        overflow: hidden;
+        display: inline-block;
+        border-radius: var(--gt-radius-input) var(--gt-radius-input) 0 0;
+    }
+    .img-crop-top img {
+        width: 100%;
         height: auto;
-        margin-inline: auto;
-    }
-
-    .dashboard-filter-button {
-        min-width: 92px;
-    }
-
-
-    .dashboard-filter-button {
-        min-width: clamp(30px, 17vw, 92px);
-        padding-inline: 0.5rem;
-        font-size: clamp(0.72rem, 2.7vw, 0.875rem);
-    }
-
-    .dashboard-history-table {
-        font-size: clamp(0.72rem, 2.7vw, 0.875rem);
-    }
-
-    .dashboard-history-table tbody {
         display: block;
-        padding: 0.5rem;
+        object-fit: cover;
+        object-position: top center;
     }
 
-    .dashboard-history-table tbody tr[data-report-row] {
+    /* Grid kartu laporan seragam di ketiga dashboard (2 kartu per baris desktop) */
+    .dash-report-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0.65rem 0.75rem;
-        margin-bottom: 0.75rem;
-        padding: 1rem;
-        border: 1px solid #334155;
-        border-radius: 0.875rem;
-        background-color: #1e293b;
-        color: #fff;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
     }
-
-    .dashboard-history-table tbody tr[data-report-row] td {
-        display: block;
-        width: auto !important;
+    .dash-report-grid .report-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+        height: 100%;
+    }
+    .dash-report-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: .4rem .65rem;
+        margin-bottom: .5rem;
+    }
+    .dash-report-top .report-code {
         min-width: 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: inherit;
-        box-shadow: none;
         overflow-wrap: anywhere;
     }
-
-    .dashboard-history-table tbody tr[data-report-row] td:nth-child(1) {
-        grid-column: 1;
-        grid-row: 3;
-        align-self: center;
-        color: #6590c4;
-        font-size: 0.75rem;
-    }
-
-    .dashboard-history-table tbody tr[data-report-row] td:nth-child(2) {
-        grid-column: 1;
-        grid-row: 1;
-    }
-
-    .dashboard-history-table .dashboard-history-number {
-        color: #cbd5e1;
-        font-size: 0.75rem;
-    }
-
-    .dashboard-history-table .dashboard-history-object {
-        display: block;
-        margin-top: 0.15rem;
-        font-size: 1rem !important;
-        line-height: 1.35;
-    }
-
-    .dashboard-history-table .dashboard-history-priority {
-        display: inline-block;
-        margin-top: 0.5rem;
-        padding: 0.2rem 0.55rem;
-        border-radius: 999px;
-        background-color: #334155;
-        font-size: 0.75rem;
-    }
-
-    .dashboard-history-table .dashboard-history-job,
-    .dashboard-history-table .dashboard-history-reporter,
-    .dashboard-history-table .dashboard-history-description {
-        display: none;
-    }
-
-    .dashboard-history-table tbody tr[data-report-row] td:nth-child(3) {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        color: #e2e8f0;
-        font-size: 0.875rem;
-    }
-
-    .dashboard-history-table tbody tr[data-report-row] td:nth-child(4) {
-        grid-column: 2;
-        grid-row: 1;
-        justify-self: end;
-    }
-
-    .dashboard-history-table tbody tr[data-report-row] td:nth-child(4) .badge {
-        font-size: 0.7rem;
+    .dash-report-top .status-badge,
+    .dash-report-foot .priority-pill {
+        flex: 0 0 auto;
         white-space: nowrap;
+        max-width: 100%;
+        line-height: 1.25;
+        font-size: .78rem;
+        padding: .3rem .72rem;
     }
-
-    .dashboard-history-table tbody tr[data-report-row] td:nth-child(5) {
-        grid-column: 2;
-        grid-row: 3;
-        justify-self: end;
+    @media (max-width: 420px) {
+        .dash-report-top .status-badge,
+        .dash-report-foot .priority-pill {
+            font-size: .74rem;
+            padding: .26rem .62rem;
+        }
     }
-
-    .dashboard-history-table tbody tr[data-report-row] td:nth-child(5) .btn {
-        padding: 0.3rem 0.7rem !important;
-        font-size: 0.75rem;
-        white-space: nowrap;
+    .dash-report-foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: .6rem;
+        margin-top: auto;
+        padding-top: .35rem;
     }
-
-    .dashboard-history-table tbody tr[data-report-empty] {
-        display: block;
+    .dash-report-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .45rem;
     }
-
-    .dashboard-history-table tbody tr[data-report-empty] td {
-        display: block;
+    .dash-report-actions .btn-detail {
         width: auto;
+        padding: .4rem .85rem;
+        font-size: .82rem;
+    }
+    /* Animasi perpindahan halaman daftar laporan (Directional Glass Glide) */
+    @keyframes dashCardInNext {
+        from { opacity: 0; translate: 14px 4px; scale: .985; }
+        to   { opacity: 1; translate: 0 0; scale: 1; }
+    }
+    @keyframes dashCardInPrev {
+        from { opacity: 0; translate: -14px 4px; scale: .985; }
+        to   { opacity: 1; translate: 0 0; scale: 1; }
+    }
+    @keyframes dashCardInFilter {
+        from { opacity: 0; translate: 0 10px; scale: .985; }
+        to   { opacity: 1; translate: 0 0; scale: 1; }
+    }
+    .dash-report-grid .report-card.is-page-next {
+        animation: dashCardInNext .3s cubic-bezier(.22, 1, .36, 1) both;
+        animation-delay: calc(var(--card-i, 0) * 38ms);
+    }
+    .dash-report-grid .report-card.is-page-prev {
+        animation: dashCardInPrev .3s cubic-bezier(.22, 1, .36, 1) both;
+        animation-delay: calc(var(--card-i, 0) * 38ms);
+    }
+    .dash-report-grid .report-card.is-page-filter {
+        animation: dashCardInFilter .28s cubic-bezier(.22, 1, .36, 1) both;
+        animation-delay: calc(var(--card-i, 0) * 32ms);
+    }
+
+    .dash-report-desc-clamp {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .pagination-wrap button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.3rem;
+        height: 2.3rem;
+        padding: 0 .65rem;
+        border-radius: .7rem;
+        border: 1px solid var(--gt-border);
+        background: linear-gradient(145deg, var(--gt-surface-top), var(--gt-surface-bottom));
+        box-shadow: var(--gt-edge-ring), inset 0 1px 0 var(--gt-shine);
+        color: var(--gt-ink);
+        font-weight: 600;
+        font-size: .88rem;
+        cursor: pointer;
+        transition: border-color .15s ease, background-color .15s ease;
+    }
+    .pagination-wrap button:hover:not(:disabled) {
+        border-color: var(--glass-primary);
+        background: var(--gt-primary-soft);
+    }
+    .pagination-wrap button:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+    }
+    .pagination-wrap li.active button {
+        background: var(--glass-primary);
+        border-color: var(--glass-primary);
+        color: var(--gt-primary-ink);
+        font-weight: 700;
+    }
+
+    @media (max-width: 767.98px) {
+        .dash-report-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    @media print {
+        .dashboard-filter-wrap,
+        .btn-print-export,
+        .pagination-wrap,
+        .dash-report-actions form {
+            display: none !important;
+        }
     }
 </style>
-<?= $this->endsection() ?>
+<?= $this->endSection() ?>
+
 <?= $this->section('content') ?>
-
-<?php if (session()->getFlashdata('error')): ?>
-    <div class="glass-panel" style="padding:14px 20px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">
-        <?= esc(session()->getFlashdata('error')) ?>
+<!-- Hero -->
+<section class="container gt-hero">
+    <div class="gt-hero-top">
+        <div class="hero-badge">Layanan Aspirasi &amp; Pengaduan Sarana Prasarana</div>
     </div>
-<?php endif ?>
-
-<div class="sambutan-hero d-flex align-items-center" id="content-1">
-    <div class="container text-light">
-        <div class="row flex-column align-items-center justify-content-center text-center">
-            <div class="col">
-                <img src="<?= base_url('/assets/Polban.png') ?>" id="Polban" alt="Logo Politeknik Negeri Bandung">
-            </div>
-            <div class="col">
-                <h1 class="">Selamat datang di VoxLapor</h1>
-            </div>
-            <div class="mt-3">
-                <h4 class="text-warning">Suara anda, Perubahan untuk kita</h4>
-                <p class="lead">Sampaikan aspirasi, laporan, dan pengaduan terkait fasilitas serta sarana prasarana kampus dengan mudah dan cepat</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<?php $totalLaporan = count($laporan); ?>
-<section class="user-dashboard py-4 py-lg-5">
-    <div class="container user-dashboard-shell">
-        <div class="dashboard-overview bg-white shadow-sm p-3 p-md-4 mb-5">
-            <h1 class=" fw-bold text-center m-5" style="color: #1304E3;">Layanan Pengaduan/Keluhan Sarana Prasarana</h1>
-            <div class="row  align-items-center g-4 mt-5">
-                <div class="col-md-6 d-flex flex-column align-items-center">
-                    <div class="text-center text-md-start">
-                        <p class="fw-semibold mb-2" style="color: #1304E3;">Total Laporan Saya</p>
-                        <div class="d-inline-flex align-items-center gap-2 mb-3" style="color: #1304E3;">
-                            <span class="fw-bold" style="font-size: 3rem;"><?= $totalLaporan ?></span>
-                            <span class="large">Laporan</span>
-                        </div>
-                        <div>
-                            <a href="<?= site_url('user/lapor') ?>" class="btn btn-primary btn-sm fw-semibold">
-                                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Buat Pengaduan
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <div class=" col-md-6">
-                    <img
-                        src="<?= base_url('assets/formulir-1.svg') ?>"
-                        class="img-lapor"
-                        alt="Ilustrasi formulir pengaduan">
-                </div>
-            </div>
-        </div>
-
-        <section class="bg-white shadow-sm rounded-4 overflow-hidden" aria-labelledby="riwayat-title">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-white px-3 py-2" style="background-color: #1304E3;">
-                <h2 id="riwayat-title" class="h6 fw-bold mb-0">Filter Riwayat</h2>
-                <button type="button" class="btn btn-sm btn-outline-light" onclick="window.print()">
-                    <i class="bi bi-printer me-1" aria-hidden="true"></i>Cetak / Export
-                </button>
-            </div>
-
-            <div class="d-flex flex-nowrap justify-content-center justify-content-md-start gap-2 p-3">
-                <button type="button" class="btn btn-primary dashboard-filter-button" data-report-filter="semua" aria-pressed="true">Semua</button>
-                <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="selesai" aria-pressed="false">Selesai</button>
-                <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="diproses" aria-pressed="false">Diproses</button>
-                <button type="button" class="btn btn-outline-primary dashboard-filter-button" data-report-filter="lainnya" aria-pressed="false">Lainnya</button>
-            </div>
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-white px-3 py-2" style="background-color: #1304E3;">
-                <h2 class="h6 fw-bold mb-0">Daftar Riwayat Pengaduan</h2>
-                <span class="small"><?= $totalLaporan ?> laporan</span>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-hover align-middle dashboard-history-table mb-0">
-                    <tbody>
-                        <?php foreach ($laporan as $l): ?>
-                            <?php
-                            $status = strtolower(trim((string) ($l['status'] ?? 'menunggu')));
-                            $prioritas = strtolower(trim(str_replace('_', ' ', (string) ($l['prioritas'] ?? ''))));
-                            $statusClasses = [
-                                'menunggu' => 'text-bg-light',
-                                'diproses' => 'text-bg-light',
-                                'tindak lanjut' => 'text-bg-light',
-                                'selesai' => 'text-bg-light',
-                                'ditolak' => 'text-bg-light',
-                            ];
-                            $prioritasClasses = [
-                                'rendah' => '',
-                                'sedang' => '',
-                                'tinggi' => '',
-                                'sangat mendesak' => '',
-                            ];
-                            $statusClass = $statusClasses[$status] ?? 'text-bg-light';
-                            $prioritasClass = $prioritasClasses[$prioritas] ?? '';
-                            $prioritasLabel = $prioritas === '' ? '-' : ucwords($prioritas);
-                            ?>
-                            <tr data-report-row data-status="<?= esc($status, 'attr') ?>">
-                                <td class="dashboard-history-reporter">
-                                    <div><?= esc($l['nama_pelapor']) ?></div>
-                                </td>
-                                <td class="small">
-                                    <span class="fw-bold fs-5 dashboard-history-object"><?= esc($l['objek'] ?? '-') ?></span>
-                                    <div class="dashboard-history-priority <?= esc($prioritasClass, 'attr') ?>">Prioritas: <?= esc($prioritasLabel) ?></div>
-                                    <div class="dashboard-history-number"><?= esc($l['nomor_laporan'] ?? '-') ?></div>
-                                </td>
-
-                                <td>
-                                    <div class="fw-semibold"><?= esc($l['gedung'] ?? '-') ?>, Lantai <?= esc($l['lantai'] ?? '-') ?>, <?= esc($l['ruangan'] ?? '-') ?></div>
-                                </td>
-                                <td><span class="badge <?= esc($statusClass, 'attr') ?>"><?= esc(ucfirst($status)) ?></span></td>
-                                <td class="text-center">
-                                    <form id="formBukaDetail" action="<?= base_url('keluhan/detail') ?>" method="post" style="margin:0;">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="ref" id="detRefInput" value="<?= esc($l['ref_token'] ?? '', 'attr') ?>">
-                                        <button type="submit">
-                                            Detail
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                        <tr data-report-empty class="<?= $totalLaporan > 0 ? 'd-none' : '' ?>">
-                            <td colspan="5" class="text-center text-secondary py-4">
-                                <?= $totalLaporan > 0 ? 'Tidak ada laporan yang sesuai dengan filter ini.' : 'Anda belum memiliki laporan.' ?>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+    <h1 class="gt-hero-title">Vox<span class="gt-accent">Lapor</span></h1>
+    <p class="gt-hero-welcome">Suara Anda, Perubahan <span class="gt-accent">Untuk Kita.</span></p>
+    <p class="user-hero-desc">
+        Sampaikan aspirasi, laporan, dan pengaduan terkait fasilitas serta sarana prasarana kampus Politeknik Negeri Bandung—mulai dari ruang kelas, laboratorium, jaringan internet, toilet, hingga fasilitas umum dan struktur bangunan.
+    </p>
+    <div class="mt-4">
+        <a href="<?= site_url('user/lapor') ?>" class="btn btn-glass-primary d-inline-flex align-items-center gap-2">
+            <i class="bi bi-megaphone" aria-hidden="true"></i>
+            <span>Buat Pengaduan</span>
+        </a>
     </div>
 </section>
+
+<div class="container d-flex flex-column gap-4 pb-5">
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="alert alert-danger alert-dismissible fade show glass-alert mb-0" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i><?= esc(session()->getFlashdata('error')) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    <?php endif ?>
+
+    <!-- Ringkasan Total Laporan -->
+    <section class="glass-panel" aria-labelledby="ringkasan-user-title">
+        <h2 id="ringkasan-user-title" class="section-heading">
+            Layanan Pengaduan/Keluhan <span>Sarana Prasarana</span>
+        </h2>
+
+        <div class="row align-items-center g-4">
+            <div class="col-md-6">
+                <p class="fw-semibold gt-muted mb-3">Total Laporan Saya</p>
+                <div class="glass-count-box">
+                    <span class="glass-count-number" id="userTotalCount"><?= (int) $jmlMasuk ?></span>
+                    <span class="fs-5 fw-bold">Laporan</span>
+                </div>
+            </div>
+            <div class="col-md-6 text-center text-md-end">
+                <div class="img-crop-top">
+                    <img src="<?= base_url('assets/formulir-1.svg') ?>" class="img-lapor" alt="Ilustrasi formulir pengaduan">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filter & Daftar Riwayat Pengaduan -->
+    <section class="glass-panel" id="user-daftar-section" aria-labelledby="riwayat-title">
+        <div class="dashboard-filter-wrap mb-4">
+            <h2 id="riwayat-title" class="section-heading">Filter <span>Riwayat</span></h2>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-glass-primary btn-sm px-4 dashboard-filter-button" data-report-filter="semua" aria-pressed="true">Semua</button>
+                <button type="button" class="btn btn-glass-secondary btn-sm px-4 dashboard-filter-button" data-report-filter="selesai" aria-pressed="false">Selesai</button>
+                <button type="button" class="btn btn-glass-secondary btn-sm px-4 dashboard-filter-button" data-report-filter="diproses" aria-pressed="false">Diproses</button>
+                <button type="button" class="btn btn-glass-secondary btn-sm px-4 dashboard-filter-button" data-report-filter="lainnya" aria-pressed="false">Lainnya</button>
+            </div>
+        </div>
+
+        <div class="section-head">
+            <h2 class="section-heading">
+                Daftar Riwayat <span>Pengaduan</span>
+                <small class="ms-2 gt-muted fw-semibold" style="font-size: .88rem;">(<span id="userVisibleCount"><?= (int) $totalLaporan ?></span> laporan)</small>
+            </h2>
+            <button type="button" class="btn btn-glass-secondary btn-sm btn-print-export" onclick="window.print()">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>Cetak / Export
+            </button>
+        </div>
+
+        <div id="user-wadah-tabel" data-ajax-pagination>
+            <div class="dash-report-grid" id="userReportList">
+                <?php foreach ($laporan as $l): ?>
+                    <?php
+                    $status = strtolower(trim((string) ($l['status'] ?? 'menunggu')));
+                    $statusLbl = ucfirst(str_replace('_', ' ', $status));
+                    $prioritas = strtolower(trim(str_replace('_', ' ', (string) ($l['prioritas'] ?? ''))));
+                    $statusCls = $statusBadgeMap[$status] ?? '';
+                    $prioritasCls = $prioritasBadgeMap[$prioritas] ?? 'priority-rendah';
+                    $prioritasLabel = $prioritas === '' ? '-' : ucwords($prioritas);
+                    ?>
+                    <article class="report-card" data-report-row data-status="<?= esc($status, 'attr') ?>">
+                        <div class="report-body">
+                            <div class="dash-report-top">
+                                <span class="report-code mb-0"><?= esc($l['nomor_laporan'] ?? '-') ?></span>
+                                <span class="status-badge <?= esc($statusCls, 'attr') ?>"><?= esc($statusLbl) ?></span>
+                            </div>
+
+                            <h3 class="report-title"><?= esc($l['objek'] ?? '-') ?></h3>
+                            <div class="report-loc">
+                                <i class="bi bi-geo-alt me-1 gt-accent" aria-hidden="true"></i>
+                                <?= esc($l['gedung'] ?? '-') ?>, Lantai <?= esc($l['lantai'] ?? '-') ?>, <?= esc($l['ruangan'] ?? '-') ?>
+                            </div>
+
+                            <?php if (!empty($l['keluhan'])): ?>
+                                <p class="report-desc mb-0 dash-report-desc-clamp">
+                                    <?= esc($l['keluhan']) ?>
+                                </p>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="dash-report-foot">
+                            <span class="priority-pill <?= esc($prioritasCls, 'attr') ?>">
+                                Prioritas: <?= esc($prioritasLabel) ?>
+                            </span>
+
+                            <div class="dash-report-actions">
+                                <form action="<?= base_url('keluhan/detail') ?>" method="post" class="m-0">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="ref" value="<?= esc($l['ref_token'] ?? '', 'attr') ?>">
+                                    <button type="submit" class="btn-detail">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>Detail
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+
+            <div data-report-empty class="text-center gt-muted py-5 <?= $totalLaporan > 0 ? 'd-none' : '' ?>">
+                <?= $totalLaporan > 0 ? 'Tidak ada laporan yang sesuai dengan filter ini.' : 'Anda belum memiliki laporan.' ?>
+            </div>
+
+            <div class="pagination-wrap" id="userClientPagination" hidden></div>
+            <?php if (isset($pager) && $pager !== null && $totalLaporan <= 6): ?>
+                <div class="pagination-wrap">
+                    <?= $pager->links() ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+</div>
+
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const filterButtons = document.querySelectorAll('[data-report-filter]');
-        const reportRows = document.querySelectorAll('[data-report-row]');
+document.addEventListener('DOMContentLoaded', function() {
+    const PER_PAGE = 6;
+    let activeFilter = 'semua';
+    let currentPage = 1;
+    let lastDirection = 0;
+
+    const filterButtons = document.querySelectorAll('[data-report-filter]');
+    const paginationWrap = document.getElementById('userClientPagination');
+    const listSection = document.getElementById('user-daftar-section');
+    const visibleCountEl = document.getElementById('userVisibleCount');
+
+    function animateVisibleCards(cards, direction) {
+        const reduced = document.documentElement.dataset.reducedMotion === 'true';
+        const animClass = direction > 0 ? 'is-page-next' : (direction < 0 ? 'is-page-prev' : 'is-page-filter');
+        cards.forEach((card, i) => {
+            card.classList.remove('is-page-next', 'is-page-prev', 'is-page-filter');
+            card.style.setProperty('--card-i', String(i));
+            if (reduced) return;
+            void card.offsetWidth;
+            card.classList.add(animClass);
+        });
+    }
+
+    function renderPagination(totalItems) {
+        if (!paginationWrap) return;
+        const totalPages = Math.ceil(totalItems / PER_PAGE);
+        paginationWrap.innerHTML = '';
+        if (totalPages <= 1) {
+            paginationWrap.hidden = true;
+            return;
+        }
+        paginationWrap.hidden = false;
+        const nav = document.createElement('nav');
+        nav.setAttribute('aria-label', 'Navigasi halaman laporan');
+        const ul = document.createElement('ul');
+
+        const createBtn = (label, page, disabled = false, active = false, ariaLabel = '') => {
+            const li = document.createElement('li');
+            if (active) li.className = 'active';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = label;
+            btn.disabled = disabled;
+            if (ariaLabel) btn.setAttribute('aria-label', ariaLabel);
+            if (active) btn.setAttribute('aria-current', 'page');
+            btn.addEventListener('click', () => {
+                if (page === currentPage || disabled) return;
+                lastDirection = page > currentPage ? 1 : -1;
+                currentPage = page;
+                applyFilterAndPage(false);
+                listSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            li.appendChild(btn);
+            return li;
+        };
+
+        ul.appendChild(createBtn('‹', currentPage - 1, currentPage === 1, false, 'Halaman sebelumnya'));
+        for (let p = 1; p <= totalPages; p++) {
+            ul.appendChild(createBtn(String(p), p, false, p === currentPage, `Halaman ${p}`));
+        }
+        ul.appendChild(createBtn('›', currentPage + 1, currentPage === totalPages, false, 'Halaman berikutnya'));
+
+        nav.appendChild(ul);
+        paginationWrap.appendChild(nav);
+    }
+
+    function applyFilterAndPage(resetPage = false) {
+        if (resetPage) { currentPage = 1; lastDirection = 0; }
+        const allRows = Array.from(document.querySelectorAll('#userReportList [data-report-row]'));
         const emptyRow = document.querySelector('[data-report-empty]');
 
-        filterButtons.forEach(function(button) {
-            button.addEventListener('click', function() {
-                const filter = button.dataset.reportFilter;
-                let visibleRows = 0;
+        const matched = allRows.filter(function(row) {
+            const status = row.dataset.status;
+            return activeFilter === 'semua' ||
+                status === activeFilter ||
+                (activeFilter === 'lainnya' && status !== 'selesai' && status !== 'diproses');
+        });
 
-                reportRows.forEach(function(row) {
-                    const status = row.dataset.status;
-                    const matches = filter === 'semua' ||
-                        status === filter ||
-                        (filter === 'lainnya' && status !== 'selesai' && status !== 'diproses');
+        const totalPages = Math.max(1, Math.ceil(matched.length / PER_PAGE));
+        if (currentPage > totalPages) currentPage = totalPages;
 
-                    row.classList.toggle('d-none', !matches);
-                    if (matches) visibleRows++;
-                });
+        const start = (currentPage - 1) * PER_PAGE;
+        const end = start + PER_PAGE;
 
-                emptyRow.classList.toggle('d-none', visibleRows > 0);
-                filterButtons.forEach(function(fb) {
-                    const active = fb === button;
-                    fb.classList.toggle('btn-primary', active);
-                    fb.classList.toggle('btn-outline-primary', !active);
-                    fb.setAttribute('aria-pressed', active ? 'true' : 'false');
-                });
+        const visibleCards = matched.slice(start, end);
+        allRows.forEach((row) => {
+            row.classList.add('d-none');
+            row.classList.remove('is-page-next', 'is-page-prev', 'is-page-filter');
+        });
+        visibleCards.forEach((row) => row.classList.remove('d-none'));
+        animateVisibleCards(visibleCards, lastDirection);
+
+        if (visibleCountEl) visibleCountEl.textContent = String(matched.length);
+        if (emptyRow) emptyRow.classList.toggle('d-none', matched.length > 0);
+        renderPagination(matched.length);
+    }
+
+    filterButtons.forEach(function(button) {
+        button.addEventListener('click', function() {
+            activeFilter = button.dataset.reportFilter || 'semua';
+            filterButtons.forEach(function(filterButton) {
+                const active = filterButton === button;
+                filterButton.classList.toggle('btn-glass-primary', active);
+                filterButton.classList.toggle('btn-glass-secondary', !active);
+                filterButton.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
+            applyFilterAndPage(true);
         });
     });
+
+    applyFilterAndPage(true);
+});
 </script>
-<?= $this->endsection() ?>
+<?= $this->endSection() ?>

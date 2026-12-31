@@ -5,185 +5,176 @@ foreach ($laporanExportable as &$row) {
     $row['ref_token'] = $id > 0 ? bin2hex($encrypter->encrypt((string) $id)) : '';
 }
 unset($row);
+
+$statusClasses = [
+    'selesai'             => 'status-success',
+    'ditolak'             => 'status-danger',
+    'menunggu'            => '',
+    'menunggu_pengesahan' => 'status-info',
+    'diproses'            => 'status-orange',
+];
 ?>
-<!DOCTYPE html>
-<html lang="id">
+<?= $this->extend('layout/main') ?>
+<?= $this->section('styles') ?>
+<style>
+    .ex-table {
+        --bs-table-bg: transparent;
+        --bs-table-color: var(--gt-ink);
+        --bs-table-border-color: var(--gt-border);
+        margin: 0;
+        white-space: nowrap;
+        text-align: center;
+        vertical-align: middle;
+    }
+    .ex-table .form-check-input,
+    .ex-panel .form-check-input {
+        background-color: var(--gt-field);
+        border-color: var(--gt-muted);
+    }
+    .ex-table .form-check-input:is(:checked, :indeterminate),
+    .ex-panel .form-check-input:checked {
+        background-color: var(--glass-primary);
+        border-color: var(--glass-primary);
+    }
+    .ex-table .btn-detail { width: auto; }
+    .ex-list {
+        max-height: 220px;
+        overflow-y: auto;
+    }
+    .ex-list li { border-bottom: 1px solid var(--gt-field-border); }
+</style>
+<?= $this->endSection() ?>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Export Laporan</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-        }
-
-        .panel {
-            border: 1px solid #ccc;
-            padding: 6px;
-            margin-bottom: 16px;
-            border-radius: 6px;
-        }
-
-        .row-flex {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        table {
-            border-collapse: collapse;
-            width: 100%;
-            margin-top: 10px;
-        }
-
-        th,
-        td {
-            border: 1px solid #ccc;
-            padding: 8px;
-            text-align: left;
-        }
-
-        .alert-err {
-            background: #fde8e8;
-            color: #9b1c1c;
-            padding: 10px;
-            margin-bottom: 12px;
-        }
-
-        .checkout-list {
-            list-style: none;
-            padding: 0;
-            margin: 8px 0;
-        }
-
-        .checkout-list li {
-            display: flex;
-            justify-content: space-between;
-            padding: 4px 0;
-            border-bottom: 1px dashed #ddd;
-        }
-    </style>
-</head>
-
-<body>
-    <nav>
-        <a href="<?= base_url('beranda'); ?>">Beranda</a>
-        <a href="<?= base_url('dashboard'); ?>">Dashboard</a>
-    </nav>
-    <h1>Export Laporan</h1>
+<?= $this->section('content') ?>
+<div class="container py-5">
+    <h1 class="fw-bold display-6 mb-4">Export</h1>
 
     <?php if (session()->getFlashdata('error')): ?>
-        <div class="alert-err"><?= esc(session()->getFlashdata('error')); ?></div>
+        <div class="alert alert-danger glass-alert"><?= esc(session()->getFlashdata('error')); ?></div>
     <?php endif; ?>
 
     <!-- Opsi Ekspor Periode -->
-    <div class="panel row-flex">
-        <form action="<?= base_url('ekspor/mingguan'); ?>" method="get" class="row-flex">
-            <strong>Mingguan (<?= esc($weeklyRange ?? ''); ?>):</strong>
-            <label><input type="checkbox" name="dokumentasi" value="1"> + Dokumentasi (.zip)</label>
-            <button type="submit">Ekspor Mingguan</button>
-        </form>
-
-        <form action="<?= base_url('ekspor/bulanan'); ?>" method="get" class="row-flex">
-            <strong>Bulanan:</strong>
-            <select name="bulan">
-                <?php $months = $bulanTersedia ?: [$defaultMonth ?? date('Ym')]; ?>
-                <?php foreach ($months as $ym): ?>
-                    <option value="<?= esc($ym); ?>" <?= $ym === ($defaultMonth ?? '') ? 'selected' : ''; ?>>
-                        <?= esc(substr($ym, 0, 4) . '-' . substr($ym, 4, 2)); ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-            <label><input type="checkbox" name="dokumentasi" value="1"> + Dokumentasi (.zip)</label>
-            <button type="submit">Ekspor Bulanan</button>
-        </form>
+    <div class="glass-panel ex-panel mb-3">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <form action="<?= base_url('ekspor/mingguan'); ?>" method="get">
+                    <div class="fw-bold mb-2">Mingguan (<?= esc($weeklyRange ?? ''); ?>)</div>
+                    <label class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" name="dokumentasi" value="1">
+                        <span class="form-check-label">+ Dokumentasi (.zip)</span>
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-glass-primary">Ekspor Mingguan</button>
+                </form>
+            </div>
+            <div class="col-lg-6">
+                <form action="<?= base_url('ekspor/bulanan'); ?>" method="get">
+                    <div class="fw-bold mb-2">Bulanan</div>
+                    <div class="glass-input-group mb-2">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        <select name="bulan" class="form-select" aria-label="Pilih bulan">
+                            <?php $months = $bulanTersedia ?: [$defaultMonth ?? date('Ym')]; ?>
+                            <?php foreach ($months as $ym): ?>
+                                <option value="<?= esc($ym); ?>" <?= $ym === ($defaultMonth ?? '') ? 'selected' : ''; ?>>
+                                    <?= esc(substr($ym, 0, 4) . '-' . substr($ym, 4, 2)); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <label class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" name="dokumentasi" value="1">
+                        <span class="form-check-label">+ Dokumentasi (.zip)</span>
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-glass-primary">Ekspor Bulanan</button>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Form Checkout Laporan Pilihan -->
     <form id="formPilihan" action="<?= base_url('ekspor/pilihan'); ?>" method="post">
         <?= csrf_field(); ?>
 
-        <div class="panel">
-            <strong>Checkout Laporan Pilihan (<span id="selectedCount">0</span> dipilih)</strong>
-            <ul id="checkoutList" class="checkout-list"></ul>
-            <div class="row-flex">
-                <button type="submit" name="mode" value="pdf">Ekspor Pilihan (PDF Only)</button>
-                <button type="submit" name="mode" value="zip">Ekspor Pilihan (+ Dokumentasi .zip)</button>
-                <button type="button" id="btnClear">Kosongkan Pilihan</button>
+        <div id="checkoutPanel" hidden>
+            <div class="glass-panel mb-3">
+                <div class="fw-bold mb-2">Checkout Laporan Pilihan (<span id="selectedCount">0</span> dipilih)</div>
+                <ul id="checkoutList" class="ex-list list-unstyled mb-3"></ul>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" name="mode" value="pdf" class="btn btn-sm btn-glass-primary">Ekspor Pilihan (PDF Only)</button>
+                    <button type="submit" name="mode" value="zip" class="btn btn-sm btn-glass-secondary">Ekspor Pilihan (+ Dokumentasi .zip)</button>
+                    <button type="button" id="btnClear" class="btn btn-sm btn-glass-danger">Kosongkan Pilihan</button>
+                </div>
             </div>
         </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 40px;"><input type="checkbox" id="checkAll"></th>
-                    <th>Nomor Laporan</th>
-                    <th>Pelapor</th>
-                    <th>Tanggal</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                    <th>Ekspor</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($laporanExportable as $exportable): ?>
-                    <?php
-                    $id          = (int) $exportable['id'];
-                    $nomor       = (string) $exportable['nomor_laporan'];
-                    $revisiBadge = $exportable['revisi_badge'] ?? null;
-                    ?>
-                    <tr>
-                        <td>
-                            <input type="checkbox"
-                                class="row-check"
-                                name="laporan_ids[]"
-                                value="<?= $id; ?>"
-                                data-nomor="<?= esc($nomor); ?>"
-                                data-pelapor="<?= esc($exportable['nama_pelapor']); ?>">
-                        </td>
-                        <td><?= esc($nomor); ?></td>
-                        <td><?= esc($exportable['nama_pelapor']); ?></td>
-                        <td><?= esc($exportable['tanggal_laporan']); ?></td>
-                        <td>
-                            <?= esc($exportable['status']); ?>
-                            <?php if ($revisiBadge !== null): ?>
-                                (<?= esc($revisiBadge); ?>)
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <button type="button"
-                                class="btn-buka-detail"
-                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
-                                Detail
-                            </button>
-                        </td>
-                        <td>
-                            <button type="button"
-                                class="btn-ekspor-ref"
-                                data-action="preview"
-                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
-                                Preview PDF
-                            </button> |
-                            <button type="button"
-                                class="btn-ekspor-ref"
-                                data-action="download"
-                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
-                                Download PDF
-                            </button> |
-                            <button type="button"
-                                class="btn-ekspor-ref"
-                                data-action="zip"
-                                data-ref="<?= esc($exportable['ref_token'] ?? '', 'attr'); ?>">
-                                ZIP + Dokumentasi
-                            </button>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div class="glass-card p-3">
+            <div class="table-responsive">
+                <table class="table table-bordered ex-table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="checkAll" class="form-check-input" aria-label="Pilih semua di halaman ini"></th>
+                            <th>Nomor Laporan</th>
+                            <th>Nama Lengkap</th>
+                            <th>Tanggal Laporan</th>
+                            <th>Status</th>
+                            <th>Detail</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($laporanExportable)): ?>
+                            <tr><td colspan="7" class="gt-muted py-4">Belum ada laporan yang bisa diekspor.</td></tr>
+                        <?php endif; ?>
+                        <?php foreach ($laporanExportable as $exportable): ?>
+                            <?php
+                            $id          = (int) $exportable['id'];
+                            $nomor       = (string) $exportable['nomor_laporan'];
+                            $revisiBadge = $exportable['revisi_badge'] ?? null;
+                            $statusKey   = str_replace(' ', '_', strtolower((string) $exportable['status']));
+                            $waktu       = strtotime((string) $exportable['tanggal_laporan']);
+                            $ref         = $exportable['ref_token'] ?? '';
+                            ?>
+                            <tr class="ex-row">
+                                <td>
+                                    <input type="checkbox"
+                                        class="form-check-input row-check"
+                                        name="laporan_ids[]"
+                                        value="<?= $id; ?>"
+                                        aria-label="Pilih <?= esc($nomor, 'attr'); ?>"
+                                        data-nomor="<?= esc($nomor); ?>"
+                                        data-pelapor="<?= esc($exportable['nama_pelapor']); ?>">
+                                </td>
+                                <td><?= esc($nomor); ?></td>
+                                <td><?= esc($exportable['nama_pelapor']); ?></td>
+                                <td><?= esc($waktu ? date('d-m-Y', $waktu) : $exportable['tanggal_laporan']); ?></td>
+                                <td>
+                                    <span class="status-badge <?= $statusClasses[$statusKey] ?? ''; ?>">
+                                        <?= esc(ucwords(str_replace('_', ' ', $statusKey))); ?>
+                                        <?php if ($revisiBadge !== null): ?>
+                                            (<?= esc($revisiBadge); ?>)
+                                        <?php endif; ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-detail btn-buka-detail" data-ref="<?= esc($ref, 'attr'); ?>">Detail</button>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-glass-secondary btn-ekspor-ref" data-action="download" data-ref="<?= esc($ref, 'attr'); ?>" title="Download PDF" aria-label="Download PDF">
+                                        <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> PDF
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-glass-secondary btn-ekspor-ref" data-action="preview" data-ref="<?= esc($ref, 'attr'); ?>" title="Preview PDF" aria-label="Preview PDF">
+                                        <i class="bi bi-eye" aria-hidden="true"></i> PDF
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-glass-secondary btn-ekspor-ref" data-action="zip" data-ref="<?= esc($ref, 'attr'); ?>" title="ZIP + Dokumentasi">
+                                        <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> ZIP + DOC
+                                    </button>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-wrap"><nav aria-label="Halaman laporan"><ul id="pager"></ul></nav></div>
+        </div>
     </form>
 
     <form id="formBukaDetail" action="<?= base_url('keluhan/detail'); ?>" method="post" style="display:none;">
@@ -196,21 +187,38 @@ unset($row);
         <input type="hidden" name="ref" id="expRefInput" value="">
         <input type="hidden" name="action" id="expActionInput" value="preview">
     </form>
+</div>
 
-
-    <script>
+<script>
+    (() => {
+        const PER_PAGE = 5;
+        const rows = Array.from(document.querySelectorAll('.ex-row'));
         const checks = Array.from(document.querySelectorAll('.row-check'));
         const checkAll = document.getElementById('checkAll');
+        const panel = document.getElementById('checkoutPanel');
         const listEl = document.getElementById('checkoutList');
         const countEl = document.getElementById('selectedCount');
         const btnClear = document.getElementById('btnClear');
+        const pager = document.getElementById('pager');
         const formDetail = document.getElementById('formBukaDetail');
         const detRefInput = document.getElementById('detRefInput');
         const formEksporRef = document.getElementById('formEksporRef');
         const expRefInput = document.getElementById('expRefInput');
         const expActionInput = document.getElementById('expActionInput');
+        const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+        let page = 1;
 
         document.addEventListener('click', (event) => {
+            const detailBtn = event.target.closest('.btn-buka-detail');
+            if (detailBtn) {
+                const ref = detailBtn.dataset.ref || '';
+                if (!ref) return;
+
+                detRefInput.value = ref;
+                formDetail.submit();
+                return;
+            }
+
             const btn = event.target.closest('.btn-ekspor-ref');
             if (!btn) return;
 
@@ -225,39 +233,88 @@ unset($row);
             formEksporRef.submit();
         });
 
+        const pageChecks = () => checks.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+        function syncCheckAll() {
+            const visible = pageChecks();
+            const total = visible.filter(c => c.checked).length;
+            checkAll.checked = visible.length > 0 && total === visible.length;
+            checkAll.indeterminate = total > 0 && total < visible.length;
+        }
 
         function renderCheckout() {
             const selected = checks.filter(c => c.checked);
             countEl.textContent = selected.length;
+            panel.hidden = selected.length === 0;
             listEl.innerHTML = '';
 
             selected.forEach(c => {
                 const li = document.createElement('li');
-                li.innerHTML = `<span><strong>${c.dataset.nomor}</strong> — ${c.dataset.pelapor}</span>`;
+                li.className = 'd-flex justify-content-between align-items-center gap-2 py-2';
+
+                const text = document.createElement('span');
+                const nomor = document.createElement('strong');
+                nomor.textContent = c.dataset.nomor;
+                text.append(nomor, ` — ${c.dataset.pelapor}`);
+
                 const rm = document.createElement('button');
                 rm.type = 'button';
+                rm.className = 'btn btn-glass-clear';
                 rm.textContent = 'Hapus';
                 rm.onclick = () => {
                     c.checked = false;
                     renderCheckout();
                 };
-                li.appendChild(rm);
+
+                li.append(text, rm);
                 listEl.appendChild(li);
             });
 
-            checkAll.checked = checks.length > 0 && selected.length === checks.length;
+            syncCheckAll();
+        }
+
+        function pageItem(label, target, disabled) {
+            const li = document.createElement('li');
+            if (target === page && typeof label === 'number') li.className = 'active';
+            const el = document.createElement(disabled ? 'span' : 'a');
+            el.textContent = label;
+            if (disabled) {
+                el.style.opacity = '.45';
+            } else {
+                el.href = '#';
+                el.onclick = (event) => {
+                    event.preventDefault();
+                    showPage(target);
+                };
+            }
+            li.appendChild(el);
+            return li;
+        }
+
+        function showPage(target) {
+            page = target;
+            rows.forEach((row, i) => row.hidden = Math.floor(i / PER_PAGE) !== page - 1);
+            pager.innerHTML = '';
+            if (totalPages > 1) {
+                pager.appendChild(pageItem('‹', page - 1, page === 1));
+                for (let i = 1; i <= totalPages; i++) pager.appendChild(pageItem(i, i, false));
+                pager.appendChild(pageItem('›', page + 1, page === totalPages));
+            }
+            syncCheckAll();
         }
 
         checks.forEach(c => c.addEventListener('change', renderCheckout));
         checkAll.addEventListener('change', () => {
-            checks.forEach(c => c.checked = checkAll.checked);
+            pageChecks().forEach(c => c.checked = checkAll.checked);
             renderCheckout();
         });
         btnClear.addEventListener('click', () => {
             checks.forEach(c => c.checked = false);
             renderCheckout();
         });
-    </script>
-</body>
 
-</html>
+        showPage(1);
+        renderCheckout();
+    })();
+</script>
+<?= $this->endSection() ?>
