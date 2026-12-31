@@ -224,18 +224,23 @@
 
 <body>
     <nav>
-        <a href="<?= base_url('admin/settings'); ?>">&larr; Kembali ke Data Master (settings)</a>
+        <a href="<?= base_url('beranda'); ?>">Beranda</a>
         <a href="<?= base_url('admin/dashboard'); ?>">Dashboard</a>
-        <a href="<?= base_url('lapor'); ?>">Form Lapor</a>
+        <a href="<?= base_url('admin/users'); ?>">Pengguna</a>
+        <a href="<?= base_url('ekspor'); ?>">Ekspor</a>
+    </nav>
+    <nav>
+        <a href="<?= base_url('admin/settings'); ?>">Konfigurasi Input Form</a>
+        <a href="<?= base_url('admin/settings/lokasi'); ?>">Konfigurasi Lokasi SarPra</a>
     </nav>
 
     <div class="card" id="lokasiCard">
         <div class="toolbar">
             <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
-                <label for="lokasiSelect"><strong>Lokasi (Parent):</strong></label>
+                <label for="lokasiSelect"><strong>Lokasi:</strong></label>
                 <select id="lokasiSelect" style="min-width:290px;"></select>
                 <button type="button" id="openCreateBtn">+ Tambah Lokasi</button>
-                <button type="button" class="danger" id="deleteLokasiBtn">Hapus</button>
+                <button type="button" class="danger" id="deleteLokasiBtn">Hapus Lokasi</button>
             </div>
             <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
                 <span id="coordCounter" style="font-size:0.84rem;color:#374151;font-weight:600;"></span>
@@ -251,19 +256,23 @@
 
                 <div class="grid">
                     <div class="field">
-                        <label for="namaLokasi"><strong>Nama Lokasi (Parent)</strong></label>
+                        <label for="namaLokasi"><strong>Nama Lokasi</strong></label>
                         <input type="text" name="nama_lokasi" id="namaLokasi" required>
                     </div>
                     <div class="field">
                         <label for="tipeLokasi"><strong>Tipe Lokasi</strong></label>
-                        <input type="text" name="tipe_lokasi" id="tipeLokasi" required>
+                        <select name="tipe_lokasi" id="tipeLokasi" required>
+                            <?php foreach ($tipeLokasiOptions as $opt): ?>
+                                <option value="<?= esc($opt); ?>"><?= esc($opt); ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                     <div class="field">
-                        <label for="fungsiLokasi"><strong>Fungsi Lokasi (Child)</strong></label>
+                        <label for="fungsiLokasi"><strong>Fungsi Lokasi</strong></label>
                         <input type="text" name="fungsi_lokasi" id="fungsiLokasi" required>
                     </div>
                     <div class="field">
-                        <label for="jumlahLantai"><strong>Jumlah Lantai (Child)</strong></label>
+                        <label for="jumlahLantai"><strong>Jumlah Lantai</strong></label>
                         <input type="text" name="jumlah_lantai" id="jumlahLantai" required>
                     </div>
                     <div class="field">
@@ -275,7 +284,7 @@
                         <input type="number" step="0.0000001" min="-180" max="180" name="longitude" id="longitude" placeholder="107.5740500">
                     </div>
                     <div class="field full">
-                        <label for="ruanganSingkat"><strong>Ruangan Singkat (Child)</strong></label>
+                        <label for="ruanganSingkat"><strong>Ruangan Singkat</strong></label>
                         <textarea name="ruangan_singkat" id="ruanganSingkat" rows="4"></textarea>
                     </div>
                 </div>
@@ -311,7 +320,11 @@
                 </div>
                 <div class="field">
                     <label for="newTipe"><strong>Tipe Lokasi</strong></label>
-                    <input type="text" name="tipe_lokasi" id="newTipe" value="Gedung" required>
+                    <select name="tipe_lokasi" id="newTipe" required>
+                        <?php foreach ($tipeLokasiOptions as $opt): ?>
+                            <option value="<?= esc($opt); ?>"><?= esc($opt); ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="newLantai"><strong>Jumlah Lantai</strong></label>

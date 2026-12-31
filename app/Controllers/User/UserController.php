@@ -53,6 +53,18 @@ class UserController extends BaseController
 
         $jurusanRows = $masterModel->getInputOptions('jurusan', true);
         $prodiRows   = $masterModel->getInputOptions('program studi', true);
+        $tipeLokasiRows   = $masterModel->getInputOptions('tipe_lokasi', false);
+        $jenisByTipeLokasi = [];
+
+        foreach ($tipeLokasiRows as $tipe) {
+            $tipeId    = (int) ($tipe['id'] ?? 0);
+            $tipeLabel = trim((string) ($tipe['label'] ?? ''));
+            if ($tipeId <= 0 || $tipeLabel === '') {
+                continue;
+            }
+            $masterModel->ensureLainnyaExists('jenis', $tipeId);
+            $jenisByTipeLokasi[$tipeLabel] = $masterModel->getInputOptions('jenis', false, $tipeId);
+        }
 
         $prodiByParent = [];
         foreach ($prodiRows as $row) {
@@ -74,6 +86,7 @@ class UserController extends BaseController
             'jenisOptions'    => $masterModel->getInputOptions('jenis', true),
             'dampakOptions'   => $masterModel->getInputOptions('dampak', true),
             'lokasiOptions'   => $lokasiModel->getDropdownOptions(), // <-- Tambahkan ini
+            'jenisByTipeLokasi' => $jenisByTipeLokasi,
         ]);
     }
 }

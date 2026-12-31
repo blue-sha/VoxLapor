@@ -67,7 +67,7 @@ $routes->group('petugas', ['filter' => 'role:petugas'], function ($routes) {
     $routes->post('revisi/(:num)', 'Petugas\TanggapanController::revisi/$1');
 });
 
-$routes->group('admin/settings/lokasi', ['filter' => 'role:petugas'], static function ($routes) {$routes->get('/', 'Admin\LokasiSarprasController::index');
+$routes->group('admin/settings/lokasi', ['filter' => 'role:admin'], static function ($routes) {$routes->get('/', 'Admin\LokasiSarprasController::index');
     $routes->post('create', 'Admin\LokasiSarprasController::create');$routes->post('save', 'Admin\LokasiSarprasController::save');
     $routes->post('koordinat', 'Admin\LokasiSarprasController::saveKoordinat');$routes->post('delete', 'Admin\LokasiSarprasController::delete');
 });

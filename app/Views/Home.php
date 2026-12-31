@@ -133,7 +133,7 @@
             <a href="<?= base_url('user/lapor') ?>" class="btn btn-glass-primary">
                 <i class="bi bi-megaphone me-2" aria-hidden="true"></i>Laporkan Sekarang
             </a>
-            <a href="<?= base_url('user/dashboard') ?>" class="btn btn-glass-secondary">
+            <a href="<?= base_url('dashboard') ?>" class="btn btn-glass-secondary">
                 <i class="bi bi-grid me-2" aria-hidden="true"></i>Lihat Dashboard
             </a>
         </div>

@@ -2,10 +2,12 @@
 $roleSidebar = strtolower((string) ($roleSidebar ?? 'admin'));
 $isAdmin = $roleSidebar === 'admin';
 $isPetugas = $roleSidebar === 'petugas';
+$isKepalaUnit = $roleSidebar === 'kepalaunit';
 $isPublic = $roleSidebar === 'public';
 $roleLabel = match ($roleSidebar) {
     'admin' => 'Administrator',
     'petugas' => 'Petugas',
+    'kepalaunit' => 'Kepala Unit',
     'user' => 'Pengguna',
     default => 'Pengunjung',
 };
@@ -27,7 +29,7 @@ $items = match ($roleSidebar) {
         ['label' => 'Beranda', 'url' => 'beranda', 'icon' => 'bi-house-door'],
         ['label' => 'Dashboard', 'url' => 'admin/dashboard', 'icon' => 'bi-speedometer2'],
         ['label' => 'Pengguna', 'url' => 'admin/users', 'icon' => 'bi-people'],
-        ['label' => 'Pengaturan', 'url' => 'admin/settings', 'icon' => 'bi-gear'],
+        ['label' => 'Konfigurasi', 'url' => 'admin/settings', 'icon' => 'bi-gear'],
         ['label' => 'Ekspor', 'url' => 'ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
         ['label' => 'Profil', 'url' => 'avatar/profil', 'icon' => 'bi-person'],
     ],
@@ -41,6 +43,13 @@ $items = match ($roleSidebar) {
         ['label' => 'Beranda', 'url' => 'beranda', 'icon' => 'bi-house-door'],
         ['label' => 'Dashboard', 'url' => 'user/dashboard', 'icon' => 'bi-speedometer2'],
         ['label' => 'Lapor', 'url' => 'user/lapor', 'icon' => 'bi-megaphone'],
+        ['label' => 'Ekspor', 'url' => 'ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
+        ['label' => 'Profil', 'url' => 'avatar/profil', 'icon' => 'bi-person'],
+    ],
+    'kepalaunit' => [
+        ['label' => 'Beranda', 'url' => 'beranda', 'icon' => 'bi-house-door'],
+        ['label' => 'Dashboard', 'url' => 'kepalaunit/dashboard', 'icon' => 'bi-speedometer2'],
+        ['label' => 'Pengesahan', 'url' => 'kepalaunit/pengesahan', 'icon' => 'bi-patch-check'],
         ['label' => 'Ekspor', 'url' => 'ekspor', 'icon' => 'bi-file-earmark-arrow-down'],
         ['label' => 'Profil', 'url' => 'avatar/profil', 'icon' => 'bi-person'],
     ],
@@ -598,6 +607,8 @@ body.role-sidebar-page {
                 $isCurrent = true;
             } elseif ($isPetugas && $itemPath === 'petugas/keluhan' && preg_match('~^petugas/(detail|tanggap|lihat)/~', $currentPath)) {
                 $isCurrent = true;
+            } elseif ($isKepalaUnit && $itemPath === 'kepalaunit/dashboard' && str_starts_with($currentPath, 'kepalaunit/detail/')) {
+                $isCurrent = true;
             }
             ?>
             <a href="<?= site_url($item['url']) ?>" aria-label="<?= esc($item['label'], 'attr') ?>" data-tooltip="<?= esc($item['label'], 'attr') ?>" <?= ! empty($item['activeFragment']) ? 'data-active-fragment="' . esc($item['activeFragment'], 'attr') . '"' : '' ?> <?= $isCurrent ? 'aria-current="page"' : '' ?>>
@@ -608,11 +619,6 @@ body.role-sidebar-page {
     </nav>
 
     <div class="role-sidebar-footer">
-        <button class="role-sidebar-hide" id="roleSidebarHide" type="button" aria-label="Sembunyikan sidebar" data-tooltip="Sembunyikan sidebar">
-            <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
-            <span>Sembunyikan</span>
-        </button>
-
         <?php if ($isPublic): ?>
             <a href="<?= url_to('login') ?>" aria-label="Masuk" data-tooltip="Masuk">
                 <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
@@ -793,12 +799,6 @@ body.role-sidebar-page {
         if (!roleSidebar.classList.contains('is-collapsing-to-logo')) {
             setLogoOnly(!roleSidebar.classList.contains('is-logo-only'));
         }
-    });
-
-    // Tombol manual sembunyikan & tampilkan
-    roleSidebarHide.addEventListener('click', () => {
-        hideSidebar(true);
-        peekHandle.focus();
     });
 
     peekHandle.addEventListener('click', (event) => {
@@ -1077,6 +1077,8 @@ document.addEventListener('pointermove', (event) => {
             activeLink = links.find((link) => new URL(link.href).pathname.endsWith('/admin/dashboard'));
         } else if (!activeLink && /\/petugas\/(detail|tanggap|lihat)\//.test(currentUrl.pathname)) {
             activeLink = links.find((link) => new URL(link.href).pathname.endsWith('/petugas/keluhan'));
+        } else if (!activeLink && currentUrl.pathname.includes('/kepalaunit/detail/')) {
+            activeLink = links.find((link) => new URL(link.href).pathname.endsWith('/kepalaunit/dashboard'));
         }
         if (activeLink) {
             activeLink.setAttribute('aria-current', 'page');

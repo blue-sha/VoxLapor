@@ -1879,6 +1879,8 @@ html[data-reduced-motion="true"]::view-transition-new(*){animation:none!importan
                 $navbarRole = 'admin';
             } elseif (in_groups('petugas')) {
                 $navbarRole = 'petugas';
+            } elseif (in_groups('kepalaunit')) {
+                $navbarRole = 'kepalaunit';
             } elseif (in_groups('user')) {
                 $navbarRole = 'user';
             }

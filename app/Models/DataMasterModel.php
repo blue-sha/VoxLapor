@@ -26,17 +26,16 @@ class DataMasterModel extends Model
     public const CATEGORIES = [
         'program studi' => 'Unit Program Studi',
         'jurusan'       => 'Jurusan',
+        'jenis'         => 'Jenis Keluhan / Objek',
+        'tipe_lokasi'   => 'Tipe Lokasi',
         'jabatan'       => 'Jabatan',
-        'gedung'        => 'Gedung',
-        'lantai'        => 'Lantai',
-        'ruangan/lab'   => 'Ruangan / Lab',
-        'jenis'         => 'Jenis Keluhan',
         'dampak'        => 'Dampak',
     ];
 
     public const STRICT_CATEGORIES = [
         'jurusan',
         'program studi',
+        'tipe_lokasi',
     ];
 
     public function isStrictCategory(string $kategori): bool
@@ -112,9 +111,10 @@ class DataMasterModel extends Model
             throw new InvalidArgumentException("Kategori '{$kategori}' tidak valid.");
         }
 
-        $effectiveParentId = ($kategori === 'program studi') ? $parentId : null;
-        if ($kategori === 'program studi' && ($effectiveParentId === null || $effectiveParentId <= 0)) {
-            throw new InvalidArgumentException('Jurusan (parent_id) wajib dipilih untuk kategori program studi.');
+        $hasParentCategory = in_array($kategori, ['program studi', 'jenis'], true);
+        $effectiveParentId = $hasParentCategory ? $parentId : null;
+        if ($hasParentCategory && ($effectiveParentId === null || $effectiveParentId <= 0)) {
+            throw new InvalidArgumentException("Parent wajib dipilih untuk kategori '{$kategori}'.");
         }
 
         $db = $this->db;
@@ -195,6 +195,55 @@ class DataMasterModel extends Model
                 'label'     => 'Lainnya',
                 'urutan'    => $urutanCounter++,
                 'is_aktif'  => $effectiveLainnya ? 1 : 0,
+            ]);
+        }
+
+        $db->transComplete();
+    }
+
+    public function syncTipeLokasiAcrossTables(string $oldLabel, string $newLabel): void
+    {
+        $oldClean = trim($oldLabel);
+        $newClean = trim($newLabel);
+        if ($newClean === '') {
+            return;
+        }
+
+        $db = $this->db;
+        $db->transStart();
+
+        if ($oldClean !== '' && strcasecmp($oldClean, $newClean) !== 0) {
+            $db->table('data_master')
+                ->where('kategori', 'tipe_lokasi')
+                ->where('LOWER(label)', mb_strtolower($oldClean))
+                ->update(['label' => $newClean, 'updated_at' => date('Y-m-d H:i:s')]);
+
+            $db->table('lokasi_sarpras')
+                ->where('LOWER(tipe_lokasi)', mb_strtolower($oldClean))
+                ->update(['tipe_lokasi' => $newClean, 'updated_at' => date('Y-m-d H:i:s')]);
+        }
+
+        $exists = $db->table('data_master')
+            ->where('kategori', 'tipe_lokasi')
+            ->where('LOWER(label)', mb_strtolower($newClean))
+            ->get()
+            ->getRowArray();
+
+        if (! $exists) {
+            $maxUrutan = (int) ($db->table('data_master')
+                ->selectMax('urutan')
+                ->where('kategori', 'tipe_lokasi')
+                ->get()
+                ->getRowArray()['urutan'] ?? 0);
+
+            $db->table('data_master')->insert([
+                'kategori'   => 'tipe_lokasi',
+                'parent_id'  => null,
+                'label'      => $newClean,
+                'urutan'     => $maxUrutan + 1,
+                'is_aktif'   => 1,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
             ]);
         }
 

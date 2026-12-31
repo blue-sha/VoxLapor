@@ -5,6 +5,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\BaseController;
 use App\Models\LokasiSarprasModel;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Models\DataMasterModel;
 
 class LokasiSarprasController extends BaseController
 {
@@ -18,9 +19,25 @@ class LokasiSarprasController extends BaseController
     public function index()
     {
         $lokasiList = $this->lokasiModel->getAllOrdered();
+        $tipeRows   = (new DataMasterModel())->getInputOptions('tipe_lokasi', true);
+
+        $tipeLokasiOptions = array_map(
+            static fn(array $r): string => (string) $r['label'],
+            $tipeRows
+        );
+        if ($tipeLokasiOptions === []) {
+            $tipeLokasiOptions = [
+                'Gedung',
+                'Fasilitas Umum',
+                'Area Terbuka & Olahraga',
+                'Sanitasi & Air',
+                'Utilitas & Energi',
+            ];
+        }
 
         return view('Admin/lokasi_sarpras', [
-            'lokasiList' => $lokasiList,
+            'lokasiList'        => $lokasiList,
+            'tipeLokasiOptions' => $tipeLokasiOptions,
         ]);
     }
 

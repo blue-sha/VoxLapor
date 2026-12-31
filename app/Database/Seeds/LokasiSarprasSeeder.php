@@ -10,6 +10,69 @@ class LokasiSarprasSeeder extends Seeder
     public function run()
     {
         $model = new LokasiSarprasModel();
+        $now   = date('Y-m-d H:i:s');
+
+        // Ambil daftar tipe_lokasi aktif dari data_master (jika ada)
+        $masterRows = $this->db->table('data_master')
+            ->select('label')
+            ->where('kategori', 'tipe_lokasi')
+            ->where('is_aktif', 1)
+            ->orderBy('urutan', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $masterTipeMap = [];
+        foreach ($masterRows as $r) {
+            $lbl = trim((string) ($r['label'] ?? ''));
+            if ($lbl !== '') {
+                $masterTipeMap[mb_strtolower($lbl)] = $lbl;
+            }
+        }
+
+        $fallbackTipe = [
+            'Gedung',
+            'Fasilitas Umum',
+            'Area Terbuka & Olahraga',
+            'Sanitasi & Air',
+            'Utilitas & Energi',
+        ];
+        if ($masterTipeMap === []) {
+            foreach ($fallbackTipe as $lbl) {
+                $masterTipeMap[mb_strtolower($lbl)] = $lbl;
+            }
+        }
+
+        $aliasToMaster = [
+            'gedung'              => 'Gedung',
+            'laboratorium'        => 'Gedung',
+            'fasilitas umum'      => 'Fasilitas Umum',
+            'fasilitas ibadah'    => 'Fasilitas Umum',
+            'fasilitas pendukung' => 'Fasilitas Umum',
+            'area parkir'         => 'Fasilitas Umum',
+            'hunian'              => 'Fasilitas Umum',
+            'sarana olahraga'     => 'Area Terbuka & Olahraga',
+            'taman'               => 'Area Terbuka & Olahraga',
+            'sanitasi & air'      => 'Sanitasi & Air',
+            'utilitas & energi'   => 'Utilitas & Energi',
+        ];
+
+        $defaultMasterLabel = $masterTipeMap['gedung'] ?? reset($masterTipeMap);
+
+        $resolveTipeLokasi = static function (string $rawTipe) use ($masterTipeMap, $aliasToMaster, $defaultMasterLabel): string {
+            $key = mb_strtolower(trim($rawTipe));
+            if ($key !== '' && isset($masterTipeMap[$key])) {
+                return $masterTipeMap[$key];
+            }
+            $mapped = $aliasToMaster[$key] ?? null;
+            if ($mapped !== null) {
+                $mappedKey = mb_strtolower($mapped);
+                if (isset($masterTipeMap[$mappedKey])) {
+                    return $masterTipeMap[$mappedKey];
+                }
+                return $mapped;
+            }
+            return $defaultMasterLabel;
+        };
 
         // Koordinat disinkronkan dari ekspor lokasi_sarpras.json (45 lokasi).
         $items = [
@@ -421,9 +484,50 @@ class LokasiSarprasSeeder extends Seeder
         ];
 
         $this->db->transStart();
+
+        // Pastikan label hasil pemetaan ada di data_master agar konsisten lintas tabel
+        $usedLabels = [];
+        foreach ($items as &$item) {
+            $item['tipe_lokasi'] = $resolveTipeLokasi((string) $item['tipe_lokasi']);
+            $usedLabels[mb_strtolower($item['tipe_lokasi'])] = $item['tipe_lokasi'];
+        }
+        unset($item);
+
+        $existingMaster = $this->db->table('data_master')
+            ->select('label')
+            ->where('kategori', 'tipe_lokasi')
+            ->get()
+            ->getResultArray();
+        $existingKeys = [];
+        foreach ($existingMaster as $er) {
+            $existingKeys[mb_strtolower(trim((string) $er['label']))] = true;
+        }
+
+        $maxRow = $this->db->table('data_master')
+            ->selectMax('urutan')
+            ->where('kategori', 'tipe_lokasi')
+            ->get()
+            ->getRowArray();
+        $nextUrutan = (int) ($maxRow['urutan'] ?? 0) + 1;
+
+        foreach ($usedLabels as $key => $label) {
+            if (! isset($existingKeys[$key])) {
+                $this->db->table('data_master')->insert([
+                    'kategori'   => 'tipe_lokasi',
+                    'parent_id'  => null,
+                    'label'      => $label,
+                    'urutan'     => $nextUrutan++,
+                    'is_aktif'   => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
+
         foreach ($items as $item) {
             $model->upsertByNama($item);
         }
+
         $this->db->transComplete();
     }
 }

@@ -120,6 +120,48 @@ class InputConfig extends Seeder
             ],
         ];
 
+        $objekByTipeLokasi = [
+            'Gedung' => [
+                'AC',
+                'Komputer',
+                'Proyektor',
+                'Lampu Penerangan',
+                'Pintu/Jendela',
+                'Lantai/Keramik',
+                'Meja/Kursi',
+                'Lift/Tangga',
+            ],
+            'Fasilitas Umum' => [
+                'Aspal/Trotoar',
+                'Rambu/Marka',
+                'Pagar/Gerbang',
+                'Kanopi/Selasar',
+                'Penerangan Jalan',
+                'Drainase',
+            ],
+            'Area Terbuka & Olahraga' => [
+                'Pohon/Lansekap',
+                'Bangku Taman',
+                'Lapangan/Ring/Gawang',
+                'Area Parkir Terbuka',
+                'Tempat Sampah',
+            ],
+            'Sanitasi & Air' => [
+                'Toilet/Kloset',
+                'Wastafel/Keran',
+                'Saluran Air/Septik',
+                'Dispenser/Water Cooler',
+                'Pompa/Tandon Air',
+            ],
+            'Utilitas & Energi' => [
+                'Panel/Stop Kontak',
+                'Genset/UPS',
+                'Jaringan Internet/Wi-Fi',
+                'APAR/Hydran',
+                'CCTV/Access Control',
+            ],
+        ];
+
         $categories = [
             'jabatan' => [
                 'Dosen',
@@ -240,6 +282,45 @@ class InputConfig extends Seeder
 
         if ($prodiRows !== []) {
             $builder->insertBatch($prodiRows);
+        }
+
+        // Insert tipe_lokasi (parent_id = null)
+        $tipeIds = [];
+        $urutanTipe = 1;
+        foreach (array_keys($objekByTipeLokasi) as $tipe) {
+            $builder->insert([
+                'kategori'   => 'tipe_lokasi',
+                'parent_id'  => null,
+                'label'      => $tipe,
+                'urutan'     => $urutanTipe++,
+                'is_aktif'   => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $tipeIds[$tipe] = (int) $this->db->insertID();
+        }
+
+        // Insert jenis (parent_id = id tipe_lokasi)
+        $jenisRows = [];
+        foreach ($objekByTipeLokasi as $tipe => $items) {
+            $parentId = $tipeIds[$tipe] ?? null;
+            if (! $parentId) {
+                continue;
+            }
+            foreach ($items as $idx => $label) {
+                $jenisRows[] = [
+                    'kategori'   => 'jenis',
+                    'parent_id'  => $parentId,
+                    'label'      => $label,
+                    'urutan'     => $idx + 1,
+                    'is_aktif'   => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+        }
+        if ($jenisRows !== []) {
+            $builder->insertBatch($jenisRows);
         }
     }
 }
